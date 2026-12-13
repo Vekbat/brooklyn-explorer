@@ -17,9 +17,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        include:
+          - {browser: chromium, screen: all}
+          - {browser: webkit, screen: desktop}
+          - {browser: webkit, screen: portrait}
+          - {browser: webkit, screen: landscape}
     env:
       CI_BROWSER: ${{ matrix.browser }}
+      CI_SCREEN: ${{ matrix.screen }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

@@ -4,10 +4,17 @@ import assert from 'node:assert/strict'
 import {setup} from './browser.mjs'
 
 const targets=process.env.CI_BROWSER?[process.env.CI_BROWSER]:['chromium','webkit']
+// Linux WebKit can retain the portrait viewport after a headed window resize.
+// Start each hosted WebKit orientation in a dedicated context. Local runs
+// and hosted Chromium also exercise rotation in the existing context.
+const screen=process.env.CI_SCREEN||'all'
+assert(['all','desktop','portrait','landscape'].includes(screen))
 for(const engine of targets)for(const phone of [false,true]){
  assert(['chromium','webkit'].includes(engine))
  const wk=engine==='webkit'
- const sizes=phone?[[380,580],[580,380]]:[[1024,680]]
+ const sizes=(phone?[[380,580],[580,380]]:[[1024,680]]).filter(([w,h])=>
+  screen==='all'||screen===(!phone?'desktop':w<h?'portrait':'landscape'))
+ if(!sizes.length)continue
  const t=await setup({wk,phone,width:sizes[0][0],height:sizes[0][1]})
  const {p}=t
  const activate=async selector=>{
@@ -29,7 +36,8 @@ for(const engine of targets)for(const phone of [false,true]){
   console.log('Scene ready',await p.evaluate(()=>window.bk.timing.frames))
   assert.equal(await p.locator('#where').textContent(),'City Point')
   for(const [width,height] of sizes){
-   await p.setViewportSize({width,height})
+   if(p.viewportSize().width!==width||p.viewportSize().height!==height)await p.setViewportSize({width,height})
+   console.log('Viewport',width,height,await p.evaluate(()=>[innerWidth,innerHeight,window.bk.cam.aspect]))
    await p.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h&&Math.abs(window.bk.cam.aspect-w/h)<.001,[width,height])
    const place=width>height?'Boerum Hill':'7 DeKalb'
    await activate('.location[data-action=places]')
