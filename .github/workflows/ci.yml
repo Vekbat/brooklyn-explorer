@@ -27,7 +27,14 @@ jobs:
       - run: npm ci
       - run: npm run check:release
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
+      - name: Install browser dependencies from Ubuntu
+        run: |
+          # An unrelated vendor repository can block apt update on hosted runners.
+          mkdir -p "$RUNNER_TEMP/ubuntu-sources"
+          cp /etc/apt/sources.list.d/ubuntu.sources "$RUNNER_TEMP/ubuntu-sources/"
+          printf 'Dir::Etc::sourceparts "%s/ubuntu-sources";\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/ubuntu.conf"
+          sudo env APT_CONFIG="$RUNNER_TEMP/ubuntu.conf" ./node_modules/.bin/playwright install-deps chromium webkit
+          npx playwright install chromium webkit
       - name: Check release playback and desktop and touch navigation
         env:
           BUNDLED_CHROMIUM: '1'
