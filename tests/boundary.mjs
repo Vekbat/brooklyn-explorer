@@ -18,12 +18,12 @@ try{
   check(field.width===512&&field.height===512&&field.data.length===512*512,'single-channel field')
   check(n.coverage.inside(-31,130)&&!n.coverage.inside(1160,0),'exact core')
   check(n.validLand(1160,0)&&!n.validLand(1180,0)&&!n.validLand(1320,0),'street-width margin')
-  for(const x of [1160,1180,1240,1380,1460,1500]){
+  for(const x of [1160,1180,1240,1280,1300]){
    const d=edge(x,0),min=n.streets.heights.at(x,0)+1.72+Math.min(130,d*.45)
    check(Math.abs(n.flyFloor(x,0)-min)<1e-5&&!n.fits(x,0,min-.2)&&n.fits(x,0,min+.2),'bowl at '+x)
   }
-  check(!n.fits(1540,0,260),'high outer limit')
-  const scenic=['NYC Ferry','East River','New York Harbor','Ferry gangway','Manhattan Bridge arch','The Promenade','Roebling Rink']
+  for(const x of [1320,1380,1460,1540])check(edge(x,0)>160&&!n.fits(x,0,1400),'high outer limit '+x)
+  const scenic=['NYC Ferry','East River','New York Harbor','The waterfront','Manhattan Bridge','The Promenade','Roebling Rink']
   for(const title of scenic){
    const p=hud.places.find(a=>a.title===title).point
    check(edge(p.x,p.z)<.001,title+' scenic corridor')
@@ -32,14 +32,14 @@ try{
   }
   const fly=(x,h=212)=>({mode:'fly',x,z:0,h,yaw:90,pitch:0})
   n.jump(fly(1750,2),'',true)
-  check(Math.abs(edge(n.pos.x,n.pos.z)-350)<.06&&n.h>=131.71,'project distant saved view')
-  n.jump(fly(1410),'',true)
+  check(Math.abs(edge(n.pos.x,n.pos.z)-160)<.06&&n.h>=73.71,'project distant saved view')
+  n.jump(fly(1250),'',true)
   const initial=n.pos.x
   n.keys.add('KeyW');n.keys.add('ShiftLeft')
   for(let i=0;i<65;i++)n.step(.04)
   n.keys.clear()
   const peak=edge(n.pos.x,n.pos.z)
-  check(n.pos.x>initial&&peak>308&&peak<350,'damp outward motion')
+  check(n.pos.x>initial&&peak>139&&peak<160,'damp outward motion')
   check(document.getElementById('note').textContent.includes('Edge of modeled Brooklyn'),'edge notice')
   const reduced=n.reduced
   n.reduced=false
@@ -51,8 +51,47 @@ try{
   for(let j=0;j<90;j++){
    n.turn(6,-1.7)
    const {x,y,z}=n.pos
-   if(edge(x,z)>350.001||y<n.flyFloor(x,z,y)-.01)throw Error('orbit escaped bowl')
+   if(edge(x,z)>160.001||y<n.flyFloor(x,z,y)-.01)throw Error('orbit escaped bowl')
   }
+  const onShore=(x,z)=>['Lower Manhattan','Governors Island'].includes(window.bk.chart.district(x,z))
+  for(const [name,x,z] of [
+   ['FiDi',-2000,-1960],['South Street Seaport',-1600,-1800],['Chinatown',-1460,-2450],
+   ['Civic Center',-2340,-2650],['Battery Park',-2830,-1260],['Governors Island',-3030,322]
+  ]){
+   check(onShore(x,z)&&!n.validLand(x,z)&&!n.fits(x,z,n.floor(x,z)+1.72,true),name+' walk')
+   const p=n.coverage.limit(x,z)
+   check(p.x>x&&!onShore(p.x,p.z)&&n.fits(p.x,p.z,450),name+' projection')
+   for(const mode of ['fly','orbit']){
+    n.jump({...fly(x,450),z,mode},'',true)
+    check(!n.fits(x,z,450)&&n.pos.x===p.x&&n.pos.z===p.z,name+' '+mode)
+    if(mode==='orbit')check(edge(n.pivot.x,n.pivot.z)<=35.001,name+' pivot')
+   }
+  }
+  n.reduced=false
+  for(const title of ['Manhattan Bridge path','Manhattan Bridge arch']){
+   const q=hud.places.find(a=>a.title===title).point
+   const p=n.coverage.limit(q.x,q.z)
+   for(const [mode,lift] of [['fly',false],['fly',true],['orbit',false]]){
+    n.jump(q,title)
+    check(!n.tween&&n.mode==='walk'&&n.deck(q.x,q.z)>0&&n.fits(q.x,q.z,n.pos.y,true),title+' walk')
+    check(!n.validLand(q.x+45,q.z)&&!n.fits(q.x,q.z,450),title+' deck only')
+    n.switch(mode,lift)
+    check(!n.tween&&n.mode===mode&&n.pos.x===p.x&&n.pos.z===p.z&&n.fits(p.x,p.z,n.pos.y),title+' '+mode)
+    if(mode==='orbit'){
+     for(let j=0;j<120;j++){
+      n.turn(4,0);n.dolly(.95)
+      const {x,y,z}=n.pos
+      if(!n.fits(x,z,y)||onShore(x,z)||onShore(n.pivot.x,n.pivot.z))throw Error(title+' orbit escaped')
+     }
+    }else{
+     n.keys.add('KeyW');n.step(.05);n.keys.clear()
+     check(Math.hypot(n.pos.x-p.x,n.pos.z-p.z)>.1,title+' can leave edge')
+    }
+   }
+   n.jump(q,title);n.jump(original,'City Point')
+   check(!n.tween&&n.mode==='walk'&&n.pos.x===original.x,title+' return')
+  }
+  n.reduced=reduced
   n.jump(original,'City Point',true)
   return {checks:checks.length,peak}
  })
@@ -197,8 +236,7 @@ try{
  await tick(270);assert.deepEqual(await bodies(),frozen,'distance cull')
  results.skaters=after.length
 
- // A camera can travel north of the legacy rectangle over the bridge.
- // Its bookmark must survive a reload. A title must never determine the lens.
+ // Restore old bridge, fringe and Manhattan bookmarks after a real reload.
  await p.emulateMedia({reducedMotion:'reduce'})
  await p.waitForFunction(()=>window.bk.nav.reduced)
  const save=async title=>{
@@ -215,27 +253,36 @@ try{
  assert(await p.evaluate(()=>{
   const n=window.bk.nav
   n.jump({mode:'fly',x:-1038,z:-3030,h:225,yaw:160,pitch:-4},'',true)
-  return n.pos.z===-3030&&n.fits(n.pos.x,n.pos.z,n.pos.y)
+  return n.pos.z> -2100&&n.fits(n.pos.x,n.pos.z,n.pos.y)
  }))
  const north=await camera()
  await save('North of Canal')
  await p.evaluate(()=>{
   const key='brooklyn.city.views.v1',saved=JSON.parse(localStorage.getItem(key))
   const old={title:'Old fringe',sub:'Walk',point:{mode:'walk',x:1320,z:0,h:1.72,yaw:90,pitch:0}}
-  saved.push(old,{...old,title:'Invalid position',point:{...old.point,x:1e6}})
+  // Simulate a bookmark written before the bridge corridor was retired.
+  Object.assign(saved[0].point,{x:-1038,z:-3030})
+  saved.push(old,{...old,title:'Seaport',point:{...old.point,x:-1600,z:-1800,mode:'fly'}},
+   {...old,title:'Invalid position',point:{...old.point,x:1e6}})
   localStorage.setItem(key,JSON.stringify(saved))
  })
  await p.reload({waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>window.bk?.land.loaded>0)
  await list()
  results.bookmarks=await p.locator('#results .place').evaluateAll(a=>a.map(v=>v.getAttribute('aria-label')))
- assert.deepEqual(results.bookmarks,['North of Canal','My square','Old fringe'])
+ assert.deepEqual(results.bookmarks,['North of Canal','My square','Old fringe','Seaport'])
  await id('place-0');assert.deepEqual(await camera(),north)
  await list();await id('place-1');assert.deepEqual(await camera(),square)
  await list();await id('place-2')
  assert(await p.evaluate(()=>{
   const n=window.bk.nav
-  return n.mode==='fly'&&n.pos.x===1320&&n.fits(n.pos.x,n.pos.z,n.pos.y)
+  const {x,z}=n.coverage.limit(1320,0)
+  return n.mode==='fly'&&n.pos.x===x&&n.pos.z===z&&x<1320&&n.fits(x,z,n.pos.y)
+ }))
+ await list();await id('place-3')
+ assert(await p.evaluate(()=>{
+  const n=window.bk.nav,{x,z}=n.coverage.limit(-1600,-1800)
+  return n.mode==='fly'&&n.pos.x===x&&n.pos.z===z&&n.fits(x,z,n.pos.y)
  }))
  if(phone)assert(square.fov>north.fov)
  results.portraitFov=square.fov

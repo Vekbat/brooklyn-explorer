@@ -3,6 +3,7 @@
 import {setup} from './browser.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+const course=JSON.parse(fs.readFileSync('data/ferry.json','utf8'))
 const opts=process.argv.slice(2),wk=opts.includes('wk'),wide=opts.includes('wide')
 const id=wk?wide?'landscape':'portrait':'chrome'
 const root=process.env.APP||'http://127.0.0.1:5178'
@@ -68,6 +69,29 @@ try{
  assert(recalled.visible&&Math.abs(recalled.center[0])<.075&&Math.abs(recalled.center[1])<.075)
  results.recalled=recalled
  console.log('motion OK')
+ // Exercise the actual spline and both camera lead settings at 10 cm
+ // intervals. The water polygon alone must contain every point.
+ results.corridor=await p.evaluate(length=>{
+  const {nav,cam,ferry:f,hud}=window.bk
+  const water=new Path2D(),r=nav.coverage.river,ctx=document.createElement('canvas').getContext('2d')
+  water.moveTo(r[0],r[1])
+  for(let i=2;i<r.length;i+=2)water.lineTo(r[i],r[i+1])
+  water.closePath()
+  const view=hud.places.find(place=>place.title==='NYC Ferry')
+  const start=f.distance,far=cam.clone(),steps=Math.ceil(length*10)
+  far.position.y=5000 // Skip the wake while sweeping the route.
+  for(const moving of [false,true]){
+   f.update(far,0,moving)
+   for(let i=0;i<steps;i++){
+    f.distance=length*i/steps;f.arrange()
+    for(const {x,z} of [f.body.position,f.deckPose().pos,view.point]){
+     if(!ctx.isPointInPath(water,x,z))throw Error('Outside river at '+f.distance+' m: '+[x,z,moving])
+    }
+   }
+  }
+  f.distance=start;f.arrange();f.update(cam,0,false)
+  return {steps,length}
+ },course.length)
  const inspection=await p.evaluate(()=>{
   const {ferry:f,nav,cam,hud,streets}=window.bk
   const s=f.distance,t=f.clock

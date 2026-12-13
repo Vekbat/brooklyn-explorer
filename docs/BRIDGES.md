@@ -13,7 +13,7 @@ The app's DUMBO view looks up Washington Street at the Manhattan Bridge. On the 
 | Brooklyn Bridge boardwalk | `-915.28,-1407.46,1.72,316.2,14` | Desktop · Portrait |
 | Manhattan Bridge from Washington Street | `-557.3,-1346.8,1.72,3.7,9` | Street |
 | Manhattan Bridge from the East River | `-693,-1719,57,125,-6` | Air |
-| Both bridges looking toward Brooklyn | `-1600,-1800,195,111,-15` | Air |
+| Both bridges looking toward Brooklyn | `-1350,-1580,195,89,-16` | Air |
 | Promenade | `-1192.6,-774.4,1.72,12,0` | Desktop · Landscape |
 | Empire Fulton Ferry lawn | `-785,-1454,1.72,306,6` | Carousel and bridge |
 | Fulton Ferry Landing | `-1040,-1363,1.72,28,13` | Portrait |

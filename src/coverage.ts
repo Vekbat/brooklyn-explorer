@@ -1,18 +1,15 @@
 import {clamp,contains,winding} from './data'
 
-// The shore, open water, both spans and the small modeled Canal Street approach.
-// Coordinates in metres east and south, following the ferry's full turning basin.
-// This corridor widens the flight envelope only. It never grants walking clearance.
+// Hard water boundary in metres east and south. Only the Brooklyn core
+// receives a flight margin. Bridge walks use the modeled deck independently.
 const river=[
- -2270,-1110,-1940,-1520,-1630,-1870,-1250,-2040,-900,-2180,-620,-2110,
- -200,-2045,225,-2110,510,-2110,520,-1810,295,-1695,-145,-1550,
- -660,-1445,-1060,-1250,-1270,-910,-1300,-520,-1540,-205,-1930,-125,-2300,-375
+ -2020,-1070,-1880,-1260,-1855,-1342,-1680,-1430,-1460,-1590,-1240,-1910,-1000,-1980,
+ -680,-2020,-300,-1990,120,-2060,470,-2120,500,-1810,295,-1695,-145,-1550,
+ -660,-1445,-1060,-1250,-1270,-910,-1300,-520,-1540,-205,-1850,-340,-2020,-720
 ]
-const crossings=[
- [-955,-1455,-1835,-2375,49],[-543,-1565,-1038,-2730,59]
-]
-export const flightLimit=350
+export const flightLimit=160
 export const walkMargin=28
+const tolerance=1e-8
 type Edge={x:number,z:number,d:number}
 
 function closest(r:number[],x:number,z:number,hit:Edge){
@@ -28,6 +25,7 @@ function closest(r:number[],x:number,z:number,hit:Edge){
 }
 
 export class Coverage{
+ readonly river=river
  constructor(public polygons:number[][][]){}
  inside(x:number,z:number){return this.polygons.some(r=>contains(r,x,z))}
  edge(x:number,z:number,scenic=true):Edge{
@@ -35,13 +33,12 @@ export class Coverage{
   if(this.inside(x,z)||scenic&&winding(river,x,z))return hit
   hit.d=Infinity
   for(const polygon of this.polygons)for(const ring of polygon)closest(ring,x,z,hit)
-  if(!scenic)return hit
-  closest(river,x,z,hit)
-  for(const [a,b,c,e,r] of crossings){
-   const dx=c-a,dz=e-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
-   const u=a+t*dx,v=b+t*dz,d=Math.hypot(u-x,v-z)
-   if(d<=r)return {x,z,d:0}
-   if(d-r<hit.d){hit.x=u+(x-u)*r/d;hit.z=v+(z-v)*r/d;hit.d=d-r}
+  // An exact projection onto a river segment may round to either side
+  // of the winding test. Include the segment itself without adding a halo.
+  if(scenic){
+   const water={x,z,d:Infinity}
+   closest(river,x,z,water)
+   if(water.d<tolerance)return {x,z,d:0}
   }
   return hit
  }
@@ -49,12 +46,19 @@ export class Coverage{
  // project them safely, and accept every point in the current flight envelope.
  canRestore(x:number,z:number){
   const legacy=x>=-3100&&x<=1750&&z>=-3000&&z<=1650
-  return legacy||this.edge(x,z).d<=flightLimit+.001
+  // The previous bridge flight area allowed saved views north of the rectangle.
+  const canal=z< -3000&&Math.hypot(x+1038,z+2730)<=409
+  return legacy||canal||this.edge(x,z).d<=flightLimit+tolerance
  }
- // Projection onto the allowed offset keeps the direction of the camera intact.
+ // Compare distances to the actual boundaries, after expanding only the core.
  limit(x:number,z:number,margin=flightLimit){
-  const p=this.edge(x,z)
-  if(p.d<=margin)return {x,z}
+  if(winding(river,x,z))return {x,z}
+  const p=this.edge(x,z,false)
+  if(p.d<=margin+tolerance)return {x,z}
+  const water={x,z,d:Infinity}
+  closest(river,x,z,water)
+  if(water.d<tolerance)return {x,z}
+  if(water.d<=p.d-margin)return {x:water.x,z:water.z}
   const f=margin/p.d
   return {x:p.x+(x-p.x)*f,z:p.z+(z-p.z)*f}
  }

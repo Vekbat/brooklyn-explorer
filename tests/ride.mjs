@@ -91,6 +91,8 @@ try{
    const r=b.rows[i],prev=r.u
    for(let j=0;j<=844;j++){
     r.u=path.range[0]+.5*j
+    const cab=b.cabPose(i).pos
+    if(!n.fits(cab.x,cab.z,cab.y))throw Error('Invalid ride camera '+i+' at '+r.u)
     const {x,z}=b.curb(i),u=(x-ox)*ax+(z-oz)*az,lateral=(z-oz)*ax-(x-ox)*az
     if(!path.curbStops[i].includes(Math.round(u))||Math.abs(u-Math.round(u))>.001)throw Error('Not a surveyed curb')
     if((lateral-r.offset(u))*r.dir<3.7||!n.fits(x,z,n.floor(x,z)+1.72,true))throw Error('Blocked or wrong-side exit '+i+' at '+u)

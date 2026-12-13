@@ -26,7 +26,7 @@ The [area check](area-check.json) measured shared edges in EPSG:32618 against al
 
 ### Where detail ends
 
-The [street converter](../scripts/street.py) exports the seven-neighborhood union and its 300 m surround separately. The viewer uses the union for search and a 28 m margin for walking along border streets. Modeled quays, decks and bridge approaches also support walking. A [separate flight envelope](../src/coverage.ts) follows the East River, harbor and bridge crossings. Away from that area, the camera rises gradually with distance from the union. A 512 × 512 distance raster lets the shaders soften the transition to the surrounding city.
+The [street converter](../scripts/street.py) exports the seven-neighborhood union and its 300 m surround separately. The viewer uses the union for search and a 28 m margin for walking along border streets. The modeled bridge walks continue across the river to the ends of their decks. The [flight boundary](../src/coverage.ts) allows up to 160 m beyond the union, with a rising minimum altitude. Fly and Orbit also cover the East River ferry loop. The river polygon has no extra margin, and neither bridge extends the flight area. A 512 × 512 distance raster lets the shaders soften the transition to the surrounding city.
 
 The [backdrop converter](../scripts/backdrop.py) adds 1,721 simplified, windowless forms from the cached OTI footprints, reusing the existing skyline tiles. The more distant blocks provide context for sightlines. Individual openings, street access and the exact skyline are uncertain.
 

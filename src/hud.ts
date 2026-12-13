@@ -558,7 +558,7 @@ export class Hud{
    case 'orbitBuilding':
     if(!target)return
     nav.pauseForDetour();nav.cancelTween()
-    nav.mode='orbit';nav.pivot.set(target.x,target.y,target.z)
+    nav.switch('orbit');nav.pivot.set(target.x,target.y,target.z)
     nav.constrainPivot();nav.lookAtPivot();nav.changed();break
    case 'overBuilding':{
     if(!target)return

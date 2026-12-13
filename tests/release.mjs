@@ -9,7 +9,7 @@ const args=process.argv.slice(2)
 const matrix=[
  'tests/geometry.mjs --dist --report','tests/playback.mjs --browser','tests/playback.mjs --browser wk phone','tests/lowrise.mjs check',
  ...['trace','flyovers','smoke','landing','decks','identify','daylight','placeLinks'].flatMap(s=>['',' wk phone'].map(x=>'tests/'+s+'.mjs'+x)),
- ...['quaywalk','touch','rotation','notebook','recovery','reflections','images','fleet','boundary','ride','lastLight'].flatMap(s=>['',' wk'].map(x=>'tests/'+s+'.mjs'+x)),
+ ...['quaywalk','touch','rotation','notebook','recovery','reflections','images','fleet','boundary','shore','ride','lastLight'].flatMap(s=>['',' wk'].map(x=>'tests/'+s+'.mjs'+x)),
  'tests/lock.mjs','tests/traffic-audit.mjs','tests/buses-audit.mjs','tests/buses-audit.mjs wk',
  'tests/ferry-browser.mjs','tests/ferry-browser.mjs wk','tests/ferry-browser.mjs wk wide',
  'tests/concord-audit.mjs',

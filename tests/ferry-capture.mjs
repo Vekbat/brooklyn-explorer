@@ -43,7 +43,7 @@ try{
   await go('landing',start.start,[-1046,-1386,6.7,272,5])
   await go('fulton',657,[-1040,-1363,1.72,306,5])
   await go('bridge',start.start,[-1098.59,-1598.84,1.72,230,-4])
-  await go('river',start.start,[-1600,-1800,195,111,-15])
+  await go('river',start.start,[-1350,-1580,195,89,-16])
   await go('span',760)
   await go('downstream',3087)
  }

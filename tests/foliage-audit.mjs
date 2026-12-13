@@ -78,8 +78,13 @@ for(const [label,width,height,phone] of [['desktop',1280,800,false],['portrait',
    const keys=await p.evaluate(()=>window.bk.trees3d.trees.map(p=>[p.x,p.z,p.tint.g].join(',')))
    const locations=new Set(keys)
    const missing=rows.filter(r=>!locations.has([r[0],r[1],r[3]].join(',')))
-   assert.ok(missing.every(([x,z])=>x>=580&&x<=700&&z>=-93&&z<=100))
-   summary.skippedLandmarkZone=missing.length
+   // The 275 Atlantic construction model also removes two specific trees.
+   const landmark=missing.filter(([x,z])=>x>=580&&x<=700&&z>=-93&&z<=100)
+   const atlantic=missing.filter(r=>!landmark.includes(r)).map(([x,z])=>[x,z])
+   assert.equal(landmark.length,7)
+   assert.deepEqual(atlantic,[[-507.64,193.21],[-499.8,194.83]])
+   summary.skippedLandmarkZone=landmark.length
+   summary.skippedAtlantic=atlantic.length
    summary.supplemental=keys.length-(rows.length-missing.length)
   }
   if(phone){

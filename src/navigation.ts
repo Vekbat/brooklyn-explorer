@@ -46,7 +46,7 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
  ['Dime Savings Bank',shot([-8,131,eye,27.7,14]),'Albee Square'],
  ['Lower Manhattan',shot([-1192.6,-774.4,eye,315,3]),'From Brooklyn Heights'],
  ['Manhattan Bridge',shot([-693,-1719,57,125,-6]),'Above the waterfront'],
- ['East River',shot([-1600,-1800,195,111,-15]),'Both bridges'],
+ ['East River',shot([-1350,-1580,195,89,-16]),'Both bridges'],
  ['Atlantic Terminal',shot([419.1,654.48,eye,122,13]),'LIRR · Hanson Place'],
  ['Barclays Center',shot([564,835.45,eye,153,15]),'Atlantic Avenue plaza'],
  ['The Wheeler',shot([-243,5,eye,-165,33]),'422 Fulton Street'],
@@ -139,9 +139,8 @@ export class Navigation{
  }
  validLand(x:number,z:number,ref?:number){
   if((this.deck(x,z,ref)??0)>0)return true
-  const quay=this.bank(x,z)
-  if(quay!==undefined)return quay>.14
-  return this.streets.heights.at(x,z)>.14&&this.coverage.edge(x,z,false).d<=walkMargin
+  return this.coverage.edge(x,z,false).d<=walkMargin&&
+   (this.bank(x,z)??this.streets.heights.at(x,z))>.14
  }
  minFlyAlt(d:number){return eye+clamp(d*.45,0,130)}
  flyFloor(x:number,z:number,ref?:number,d=this.coverage.edge(x,z).d){
@@ -149,7 +148,7 @@ export class Navigation{
  }
  fits(x:number,z:number,y:number,walk=false,d=walk?0:this.coverage.edge(x,z).d){
   if(!Number.isFinite(x+y+z)||y>1550)return false
-  if(walk?!this.validLand(x,z,y):d>flightLimit+.001||d>0&&y<this.flyFloor(x,z,y,d)-.001)return false
+  if(walk?!this.validLand(x,z,y):d>flightLimit+1e-8||d>0&&y<this.flyFloor(x,z,y,d)-.001)return false
   return !this.streets.solid(x,z,y,walk?.32:.17)
  }
  nearest(x:number,z:number,limit=64,ref?:number):[number,number]|null{
@@ -171,6 +170,7 @@ export class Navigation{
   this.label=title;this.labelX=x;this.labelZ=z;this.widePortrait=widePortrait
  }
  setPose(v:Shot){
+  if(v.mode==='walk'&&!this.validLand(v.x,v.z,v.absolute))return
   this.mode=v.mode;this.yaw=v.yaw;this.pitch=clamp(v.pitch,-88,88)
   const {x,z}=v.mode==='walk'?v:this.coverage.limit(v.x,v.z)
   const base=this.floor(x,z,v.absolute)
@@ -219,8 +219,11 @@ export class Navigation{
   this.zoom=1;this.lens()
   this.tween=undefined
   const d=Math.hypot(this.pos.x-target.x,this.pos.z-target.z)
-  if(immediate||this.reduced||d<1&&Math.abs(this.h-target.h)<.1){this.setPose(target);done?.();this.changed();return true}
+  // Deck-only destinations cannot be approached or left through the air.
+  // Cut directly between legal poses, as for a view under a cantilever.
+  const deckOnly=(v:Shot)=>v.mode==='walk'&&this.coverage.edge(v.x,v.z).d>flightLimit
   const a=this.view()
+  if(immediate||this.reduced||deckOnly(a)||deckOnly(target)||d<1&&Math.abs(this.h-target.h)<.1){this.setPose(target);done?.();this.changed();return true}
   // Reserve vertical takeoff and approach, then fit a smooth arc over the roofs.
   // Invert the horizontal smoothstep at each ray sample to find its height.
   const y0=this.pos.y,y1=target.absolute!
@@ -240,8 +243,9 @@ export class Navigation{
   if(this.streets.roof(a.x,a.z,.12,y0)>y0||this.streets.roof(target.x,target.z,.12,y1)>y1){
    this.setPose(target);done?.();this.changed();return true
   }
+  // Border streets can sit below the minimum flight altitude at takeoff.
+  this.pos.y=Math.max(y0,this.flyFloor(a.x,a.z,y0))
   this.mode='fly'
-  // The long diagonal to Canal St used to hit a fixed duration cap.
   // Both easing curves have peak derivative 1.5. Bound the combined rate
   // including the middle 64% reserved for horizontal motion.
   const vertical=Math.abs(y1-y0)
@@ -325,11 +329,11 @@ export class Navigation{
  aimOrbit(yaw:number,pitch:number,radius:number){
   const p=this.pivot.clone().addScaledVector(angles(yaw,pitch),-radius)
   for(let i=0;i<4;i++){
-   const d=this.coverage.edge(p.x,p.z).d
-   if(d>flightLimit){
-    radius=Math.max(1.2,radius-(d-flightLimit)-.1)
+   const q=this.coverage.limit(p.x,p.z)
+   if(q.x!==p.x||q.z!==p.z){
+    radius=Math.max(1.2,radius-Math.hypot(p.x-q.x,p.z-q.z)-.1)
    }else{
-    const min=this.flyFloor(p.x,p.z,p.y,d)
+    const min=this.flyFloor(p.x,p.z,p.y)
     if(p.y>=min-.001)break
     pitch=Math.asin(clamp((this.pivot.y-min)/radius,-.999,.999))/rad
    }
@@ -383,7 +387,7 @@ export class Navigation{
    return
   }
   this.mode=mode
-  if(mode==='orbit')this.anchor()
+  this.recover()
   this.changed()
  }
  ray(px:number,py:number){
@@ -407,12 +411,13 @@ export class Navigation{
   const dy=clamp(axis('KeyE','KeyQ')+axis('Space','KeyC')+this.up,-1,1)
   const dx=axis('ArrowRight','ArrowLeft'),dp=axis('ArrowUp','ArrowDown')
   this.moving=!!(dx||dp||side||fwd||dy)
+  if(!side&&!fwd)this.edgeWarned=false
   if(!side&&!fwd&&!dy&&this.mode==='fly'&&!this.tween&&!this.playing&&!this.ride){
    // A small settling motion reveals the soft boundary even after releasing
    // the stick. Stay still for reduced motion and away from the outer lip.
    const p=this.pos,a=this.coverage.edge(p.x,p.z)
-   if(a.d>309&&!this.reduced){
-    const f=Math.min(7*dt,(a.d-308)*dt*.68)/a.d
+   if(a.d>flightLimit-21&&!this.reduced){
+    const f=Math.min(7*dt,(a.d-(flightLimit-22))*dt*.68)/a.d
     const x=p.x+(a.x-p.x)*f,z=p.z+(a.z-p.z)*f
     const y=Math.max(p.y,this.flyFloor(x,z,p.y))
     if(this.fits(x,z,y)){p.set(x,y,z);this.moving=true}
@@ -437,15 +442,16 @@ export class Navigation{
   let vx=(fwd*Math.cos(pitch)*Math.sin(angle)+side*Math.cos(angle))*dist
   let vz=(-fwd*Math.cos(pitch)*Math.cos(angle)+side*Math.sin(angle))*dist
   const vy=walking?0:fwd*dist*Math.sin(pitch)+dy*factor*Math.max(18,velocity)
+  let atEdge=false
   if(!walking){
    const a=this.coverage.edge(this.pos.x,this.pos.z)
-   if(a.d>275){
+   if(a.d>flightLimit-40){
     const u=(this.pos.x-a.x)/a.d,v=(this.pos.z-a.z)/a.d
-    const pull=T.MathUtils.smoothstep(a.d,275,flightLimit)
+    const pull=T.MathUtils.smoothstep(a.d,flightLimit-40,flightLimit)
     const drag=pull*(Math.max(0,vx*u+vz*v)+dt*7)
     vx-=drag*u;vz-=drag*v
-    if(a.d>304&&!this.edgeWarned){this.edgeWarned=true;this.notice('Edge of modeled Brooklyn')}
-   }else this.edgeWarned=false
+    atEdge=a.d>flightLimit-24
+   }
   }
   // Even a sprint must sample the 0.34 m-wide flying eye and the 0.40 m
   // vertical clearance of canopy edges. Larger strides can skip a thin slab.
@@ -458,6 +464,10 @@ export class Navigation{
    }
    const move=(a:number,b:number)=>{
     const d=walking?0:this.coverage.edge(a,b).d
+    if(d>flightLimit+1e-8){
+     atEdge=true
+     return false
+    }
     const floor=this.floor(a,b,p.y)+this.minFlyAlt(d)
     if(walking&&Math.abs(floor-p.y)>.63)return false
     const y=walking?floor:Math.max(p.y,floor)
@@ -468,6 +478,8 @@ export class Navigation{
     move(p.x+vx/steps,p.z);move(p.x,p.z+vz/steps)
    }
   }
+  if(atEdge&&!this.edgeWarned)this.notice('Edge of modeled Brooklyn')
+  this.edgeWarned=atEdge
  }
  step(dt:number){
   if(this.paused)return
@@ -477,7 +489,8 @@ export class Navigation{
    tr.elapsed+=dt
    const t=clamp(tr.elapsed/tr.duration,0,1),k=t*t*(3-2*t)
    const move=T.MathUtils.smoothstep(k,.18,.82)
-   const x=T.MathUtils.lerp(a.x,b.x,move),z=T.MathUtils.lerp(a.z,b.z,move)
+   // A straight line between legal endpoints may cut across a concavity.
+   const {x,z}=this.coverage.limit(T.MathUtils.lerp(a.x,b.x,move),T.MathUtils.lerp(a.z,b.z,move))
    const height=T.MathUtils.lerp(a.absolute!,b.absolute!,k)+tr.arch*Math.sin(Math.PI*k)
    this.pos.set(x,Math.max(this.flyFloor(x,z,height),height),z)
    this.yaw=a.yaw+short(b.yaw-a.yaw)*k
@@ -546,10 +559,11 @@ export class Navigation{
  }
  follow(d:number,dt:number){
   const walking=this.trail!.mode==='walk'
-  const [x,z,h=eye]=this.sampleTrail(d)
+  const [a,b,h=eye]=this.sampleTrail(d)
+  const {x,z}=walking?{x:a,z:b}:this.coverage.limit(a,b)
   const floor=this.floor(x,z,this.pos.y)
   let y=floor+h
-  if(walking&&this.streets.solid(x,z,y,.16)){
+  if(walking&&(!this.validLand(x,z,y)||this.streets.solid(x,z,y,.16))){
    const ok=this.nearest(x,z,5)
    if(!ok){this.playing=false;this.notice('Path obstructed. Take over to continue.');return}
    this.pos.set(ok[0],this.floor(...ok)+eye,ok[1])

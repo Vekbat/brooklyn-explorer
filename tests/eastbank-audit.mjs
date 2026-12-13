@@ -138,9 +138,11 @@ for(const wk of [false,true]){
    assert(info.fits&&info.controls>8&&Math.abs(width/height-info.aspect)<.002,JSON.stringify(info))
    await snap(shape+'-promenade')
    if(wk){
+    await id('fly')
+    const lifted=await p.evaluate(()=>window.bk.nav.h)
     await id('up');await tick(160)
     assert.equal(await p.evaluate(()=>window.bk.nav.mode),'fly')
-    assert(await p.evaluate(()=>window.bk.nav.h>1.82))
+    assert(lifted>1.82&&await p.evaluate(h=>window.bk.nav.h>h,lifted))
     await id('down')
    }else{
     await p.mouse.move(width/2,height/2)
