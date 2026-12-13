@@ -15,7 +15,7 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 ## Highlights
 
 - **Explore 5.62 km² on foot or from the air.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walking stays close to the modeled streets. Flight limits ease in at the edges, where a 300 m fringe of buildings fades into the skyline.
-- **Move the winter sun as you walk.** Keep Winter Daylight open and slide from 7:30 AM to 4:25 PM EST. Watch the clocks at Dime Savings Bank, Borough Hall and One Hanson Place follow the time. At dusk, windows, lanterns and the ferry cabin glow.
+- **Move the winter sun as you walk.** Keep Winter Daylight open and slide from 7:30 AM to 4:25 PM EST. Watch the clocks at Dime Savings Bank, DUMBO’s Clocktower and One Hanson Place follow the time. At dusk, windows, lanterns and the ferry cabin glow.
 - **Ride the river or Fulton Mall.** Board the looping [LUNCH BOX ferry](https://brooklyn-explorer-3bhkj.vercel.app/#nyc-ferry) and head to the upper deck, or catch a [B25 or B52 bus](https://brooklyn-explorer-3bhkj.vercel.app/#fulton-mall-buses) at Hoyt Street.
 - **Take a detour.** Four guided routes run in both directions. Look sideways and the camera holds your gaze. Step away, then choose **Rejoin** to pick up where you left off. Hit **Home** by accident? You have four seconds to undo it.
 - **Find a familiar block.** Search by street, address, subway station or train line. Select a landmark to orbit it, fly over it or save the view. The map shades neighborhoods as you visit them.
