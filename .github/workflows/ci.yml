@@ -1,0 +1,69 @@
+name: Verify Brooklyn Explorer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  navigation:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {browser: chromium, screen: all}
+          - {browser: webkit, screen: desktop}
+          - {browser: webkit, screen: portrait}
+          - {browser: webkit, screen: landscape}
+    env:
+      CI_BROWSER: ${{ matrix.browser }}
+      CI_SCREEN: ${{ matrix.screen }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.14.0'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run check:release
+      - run: npm run build
+      - name: Install browser dependencies from Ubuntu
+        run: |
+          # An unrelated vendor repository can block apt update on hosted runners.
+          mkdir -p "$RUNNER_TEMP/ubuntu-sources"
+          cp /etc/apt/sources.list.d/ubuntu.sources "$RUNNER_TEMP/ubuntu-sources/"
+          printf 'Dir::Etc::sourceparts "%s/ubuntu-sources";\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/ubuntu.conf"
+          sudo install -m 644 "$RUNNER_TEMP/ubuntu.conf" /etc/apt/apt.conf.d/99ubuntu-only
+          npx playwright install --with-deps "$CI_BROWSER"
+      - name: Check release playback and desktop and touch navigation
+        env:
+          BROOKLYN_XVFB: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+          APP: http://127.0.0.1:4178
+        run: |
+          node scripts/serve.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "$APP"
+          node tests/playback.mjs
+          xvfb-run -a node tests/ci.mjs
+
+  check:
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: navigation
+    steps:
+      - name: Require both browsers
+        run: test "${{ needs.navigation.result }}" = success
