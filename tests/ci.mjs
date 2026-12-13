@@ -3,7 +3,10 @@
 import assert from 'node:assert/strict'
 import {setup} from './browser.mjs'
 
-for(const wk of [false,true])for(const phone of [false,true]){
+const targets=process.env.CI_BROWSER?[process.env.CI_BROWSER]:['chromium','webkit']
+for(const engine of targets)for(const phone of [false,true]){
+ assert(['chromium','webkit'].includes(engine))
+ const wk=engine==='webkit'
  const sizes=phone?[[380,580],[580,380]]:[[1024,680]]
  const t=await setup({wk,phone,width:sizes[0][0],height:sizes[0][1]})
  const {p}=t
@@ -15,9 +18,15 @@ for(const wk of [false,true])for(const phone of [false,true]){
  try{
   console.log(wk?'WebKit':'Chromium',phone?'simulated touch':'desktop')
   p.setDefaultTimeout(90000)
+  p.on('crash',()=>console.error('Browser crashed'))
+  p.on('console',m=>{if(m.type()==='warning')console.warn(m.text().slice(0,160))})
   await p.goto(t.baseUrl,{waitUntil:'domcontentloaded'})
-  await p.waitForFunction(()=>window.bk?.land.loaded>0&&window.bk.life.generation&&window.bk.timing.frames>0,
-   null,{timeout:150000})
+  await p.waitForFunction(()=>document.querySelector('#boot button')||
+   window.bk?.land.loaded>0&&window.bk.life.generation&&window.bk.timing.frames>0,
+   null,{timeout:180000,polling:500})
+  const phase=await p.locator('#phase').textContent()
+  assert.equal(await p.locator('#boot button').count(),0,phase)
+  console.log('Scene ready',await p.evaluate(()=>window.bk.timing.frames))
   assert.equal(await p.locator('#where').textContent(),'City Point')
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height})

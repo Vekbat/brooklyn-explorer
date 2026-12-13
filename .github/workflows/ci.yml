@@ -13,7 +13,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  navigation:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      CI_BROWSER: ${{ matrix.browser }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -33,11 +39,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ubuntu-sources"
           cp /etc/apt/sources.list.d/ubuntu.sources "$RUNNER_TEMP/ubuntu-sources/"
           printf 'Dir::Etc::sourceparts "%s/ubuntu-sources";\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/ubuntu.conf"
-          sudo env APT_CONFIG="$RUNNER_TEMP/ubuntu.conf" ./node_modules/.bin/playwright install-deps chromium webkit
-          npx playwright install chromium webkit
+          sudo install -m 644 "$RUNNER_TEMP/ubuntu.conf" /etc/apt/apt.conf.d/99ubuntu-only
+          npx playwright install --with-deps "$CI_BROWSER"
       - name: Check release playback and desktop and touch navigation
         env:
-          BUNDLED_CHROMIUM: '1'
+          BROOKLYN_XVFB: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
           APP: http://127.0.0.1:4178
         run: |
           node scripts/serve.mjs &
@@ -45,4 +53,12 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "$APP"
           node tests/playback.mjs
-          node tests/ci.mjs
+          xvfb-run -a node tests/ci.mjs
+
+  check:
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: navigation
+    steps:
+      - name: Require both browsers
+        run: test "${{ needs.navigation.result }}" = success

@@ -12,6 +12,11 @@ async function bundled(){
  }
 }
 export async function launchBrowser(wk=false){
+ if(process.env.BROOKLYN_XVFB==='1'){
+  // Headed browsers on the Linux runner use Mesa through the virtual display.
+  return wk?webkit.launch({headless:false}):chromium.launch({headless:false,
+   args:['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']})
+ }
  if(wk)return webkit.launch()
  if(process.env.BUNDLED_CHROMIUM)return bundled()
  try{return await chromium.launch({channel:'chrome',headless:true})}
