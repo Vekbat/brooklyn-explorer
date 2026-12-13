@@ -1,0 +1,77 @@
+# Brooklyn Explorer
+
+Walk out of City Point, fly over the brownstones, then catch the last light on the East River. Explore seven connected Brooklyn neighborhoods in 3D, right in your browser.
+
+**[Explore Brooklyn Live →](https://brooklyn-explorer-3bhkj.vercel.app/)**
+
+[53 Starting Views](docs/PLACES.md) · [Sources & Credits](docs/SOURCES.md) · [Releases](https://github.com/Vekbat/brooklyn-explorer/releases) · [Licenses](#licenses)
+
+![City Point and the clock above Dime Savings Bank, seen from Albee Square](evidence/final-00-CityPoint.jpg)
+
+| [7 DeKalb](https://brooklyn-explorer-3bhkj.vercel.app/#7-dekalb) | [City Point aerial](https://brooklyn-explorer-3bhkj.vercel.app/#7-dekalb-from-above) | [Washington Street](https://brooklyn-explorer-3bhkj.vercel.app/#washington-street) | [Brooklyn Heights](https://brooklyn-explorer-3bhkj.vercel.app/#brooklyn-heights) |
+| :---: | :---: | :---: | :---: |
+| ![7 DeKalb entrance on Fleet Street](evidence/final-02-7DeKalb.jpg) | ![7 DeKalb above the City Point podium](evidence/final-36-7DeKalbfromabove.jpg) | ![The Manhattan Bridge framed by DUMBO warehouses](evidence/final-21-WashingtonStreet.jpg) | ![A street in Brooklyn Heights](evidence/final-A-Heights.jpg) |
+
+## Highlights
+
+- **Explore 5.62 km² on foot or from the air.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walking stays close to the modeled streets. Flight limits ease in at the edges, where a 300 m fringe of buildings fades into the skyline.
+- **Move the winter sun as you walk.** Keep Winter Daylight open and slide from 7:30 AM to 4:25 PM EST. Watch the clocks at Dime Savings Bank, Borough Hall and One Hanson Place follow the time. At dusk, windows, lanterns and the ferry cabin glow.
+- **Ride the river or Fulton Mall.** Board the looping [LUNCH BOX ferry](https://brooklyn-explorer-3bhkj.vercel.app/#nyc-ferry) and head to the upper deck, or catch a [B25 or B52 bus](https://brooklyn-explorer-3bhkj.vercel.app/#fulton-mall-buses) at Hoyt Street.
+- **Take a detour.** Four guided routes run in both directions. Look sideways and the camera holds your gaze. Step away, then choose **Rejoin** to pick up where you left off. Hit **Home** by accident? You have four seconds to undo it.
+- **Find a familiar block.** Search by street, address, subway station or train line. Select a landmark to orbit it, fly over it or save the view. The map shades neighborhoods as you visit them.
+- **Try *Chasing Last Light*.** Open **Routes → Last Light** and choose Downtown Sunrise or Waterfront Sunset. You have 90 seconds to frame three photos and save your favorite views.
+- **Play offline.** The local build includes the world, textures and fonts. No API keys or telemetry. Saved views stay in your browser.
+
+## Controls
+
+| Action | Desktop | Phone |
+| --- | --- | --- |
+| Move and look | WASD to move, drag or arrow keys to look | Left stick to move, drag to look |
+| Walk, Fly, Orbit | 1, 2, 3 | Mode buttons |
+| Rise or descend | E or Q | In Fly, hold ↑ or ↓ |
+| Zoom and speed | Wheel or + / −, hold Shift to sprint, 1× menu | Pinch, 1× menu |
+| Identify a building | Click it or press I at center | Tap it |
+| Land in Fly | Click clear ground | Tap clear ground |
+| Places, routes and saved views | P to browse, B to save | Location menu and bookmark |
+| Face the route or return from a detour | F or **Rejoin** | **Face path** or **Rejoin** |
+| Return to City Point and undo | R or Home, then Z within 4 seconds | Hold the location or use its menu, then tap **Undo** |
+| Reset light without moving | Sun → **Default 1:10 PM** | Sun → **Default 1:10 PM** |
+| Board and leave a ride | Click vehicle, then **Disembark** or Esc | Tap vehicle, then **Disembark** |
+| Take a Last Light photo | Space or Enter | Shutter |
+| Help and hide controls | H for help, U to hide or show | Help menu, then eye button to restore |
+| Capture or release the mouse | M to toggle, Esc to release | Drag directly |
+
+## Run locally
+
+Use Node.js 24, npm and a WebGL 2 browser. The roughly 100 MB clone includes the assets needed for offline playback. From the project directory, run
+
+```sh
+npm ci && npm run build && npm start
+```
+
+Open [the local viewer](http://127.0.0.1:4178/). Once built, the viewer needs only Node.js. With the [prebuilt ZIP](#release-downloads), extract it and run `npm start`. On macOS, you can also double-click **Open Brooklyn.command**. Leave Terminal open and press Control-C to stop the server.
+
+**On iPhone or another phone**, open the live viewer in your browser, or connect to the computer’s trusted Wi-Fi network. Run `PORT=4179 npm start -- --lan` on the computer and open the printed LAN address in Safari. This shares the build without authentication until you stop the server.
+
+## Deploy on Vercel
+
+Import the repository at its root. The included [vercel.json](vercel.json) selects Vite, runs `npm run build`, serves `dist/` and sets security, license and cache headers. No environment variables are required. See the [build guide](docs/BUILD.md) for asset generation and tests.
+
+## Accuracy, Benchmarks & Limits
+
+The reconstruction targets **December 13, 2026**. It combines 2017 LiDAR, March 2024 NYC OTI aerial imagery and 2026 records with hand-modeled landmarks. Storefronts, construction, entrances and roof details can differ from the street. Private interiors are inaccessible. Use the model for visual exploration.
+
+[Local benchmarks](docs/QA.md#mac-benchmarks-and-repeated-travel) on an Apple M3 Pro Mac averaged about 60 fps across five moving scenes. Phone checks used simulated touch WebKit on the Mac in portrait and landscape. Physical iPhone frame rate, battery use and cellular startup remain unmeasured.
+
+## Release Downloads
+
+Get the [v1.0.0 release](https://github.com/Vekbat/brooklyn-explorer/releases/tag/v1.0.0) or choose a file below.
+
+- [Brooklyn-Explorer.zip](https://github.com/Vekbat/brooklyn-explorer/releases/download/v1.0.0/Brooklyn-Explorer.zip) includes the built viewer, editable source and offline assets.
+- [Brooklyn-guide.pdf](https://github.com/Vekbat/brooklyn-explorer/releases/download/v1.0.0/Brooklyn-guide.pdf) groups all 53 views into nine outings. Its picture links open the default local server.
+- [Brooklyn-tour.mp4](https://github.com/Vekbat/brooklyn-explorer/releases/download/v1.0.0/Brooklyn-tour.mp4) is a silent, 55-second tour in 1080p.
+- [SHA256SUMS](https://github.com/Vekbat/brooklyn-explorer/releases/download/v1.0.0/SHA256SUMS) lists checksums for all three downloads.
+
+## Licenses
+
+The original code uses the [MIT license](LICENSE). [Data and imagery terms](DATA-LICENSES.md) apply separately. Third-party software and font notices are available in [docs/THIRD-PARTY.txt](docs/THIRD-PARTY.txt) and in the [hosted viewer’s /licenses.txt](https://brooklyn-explorer-3bhkj.vercel.app/licenses.txt).

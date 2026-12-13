@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#192128">
+<meta name="description" content="Walk, fly, and orbit through a continuous 3D WebGL reconstruction of Downtown Brooklyn, Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill, and Vinegar Hill.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Brooklyn · City Explorer">
+<meta property="og:description" content="Explore seven Brooklyn neighborhoods, both bridges, the East River ferry, and simulated December daylight in one continuous 3D city.">
+<meta property="og:url" content="https://brooklyn-explorer-3bhkj.vercel.app/">
+<meta property="og:image" content="https://brooklyn-explorer-3bhkj.vercel.app/og-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Brooklyn · City Explorer">
+<meta name="twitter:description" content="Walk, fly, and orbit through seven contiguous Brooklyn neighborhoods in WebGL 2.">
+<meta name="twitter:image" content="https://brooklyn-explorer-3bhkj.vercel.app/og-preview.jpg">
+<title>Brooklyn · City Explorer</title>
+<link rel="icon" href="/mark.svg">
+</head>
+<body>
+<canvas id="world" tabindex="0" aria-label="3D Brooklyn. Drag to look around, use WASD to move. H opens controls."></canvas>
+<main id="ui"></main>
+<div id="boot" role="status"><div><img src="/mark.svg" alt="" width="56" height="56"><h1>Brooklyn</h1><p id="phase">Loading City Point</p><progress max="100" value="5"></progress></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+.git/
+node_modules/
+dist/
+.venv/
+.guide/
+tmp/
+cache/
+.env*
+.playwright-cli/
+*.log
+.DS_Store
+__pycache__/
+Brooklyn-tour.mp4
+output/
+evidence/

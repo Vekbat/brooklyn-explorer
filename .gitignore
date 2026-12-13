@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.vercel/
+.venv/
+.guide/
+cache/
+.env*
+.playwright-cli/
+*.log
+.DS_Store
+__pycache__/
+
+# Release attachments and local generation work
+/Brooklyn-tour.mp4
+/output/
+/tmp/
+/evidence/*
+!/evidence/final-00-CityPoint.jpg
+!/evidence/final-02-7DeKalb.jpg
+!/evidence/final-21-WashingtonStreet.jpg
+!/evidence/final-36-7DeKalbfromabove.jpg
+!/evidence/final-A-Heights.jpg

@@ -1,0 +1,230 @@
+{
+  "lots": [
+    {
+      "building": 184,
+      "bin": 3325929,
+      "footprintM2": 99.5,
+      "annexM2": 0,
+      "samples": 329,
+      "eaveM": 20.85,
+      "backM": 20.44,
+      "beforeMAE": 1.043,
+      "afterMAE": 1.019
+    },
+    {
+      "building": 186,
+      "bin": 3000234,
+      "footprintM2": 60.97,
+      "annexM2": 0,
+      "samples": 201,
+      "eaveM": 19.22,
+      "backM": 18.47,
+      "beforeMAE": 0.859,
+      "afterMAE": 0.605
+    },
+    {
+      "building": 188,
+      "bin": 3000235,
+      "footprintM2": 62.25,
+      "annexM2": 0,
+      "samples": 207,
+      "eaveM": 19.13,
+      "backM": 18.33,
+      "beforeMAE": 0.867,
+      "afterMAE": 0.111
+    },
+    {
+      "building": 190,
+      "bin": 3000236,
+      "footprintM2": 64.44,
+      "annexM2": 0,
+      "samples": 213,
+      "eaveM": 19.05,
+      "backM": 18.32,
+      "beforeMAE": 1.071,
+      "afterMAE": 0.277
+    },
+    {
+      "building": 192,
+      "bin": 3000237,
+      "footprintM2": 107.64,
+      "annexM2": 0,
+      "samples": 367,
+      "eaveM": 19.32,
+      "backM": 18.71,
+      "beforeMAE": 0.889,
+      "afterMAE": 0.74
+    },
+    {
+      "building": 194,
+      "bin": 3000238,
+      "footprintM2": 218.54,
+      "annexM2": 79.16,
+      "samples": 791,
+      "eaveM": 23.96,
+      "backM": 22.59,
+      "beforeMAE": 3.462,
+      "afterMAE": 1.147
+    },
+    {
+      "building": 185,
+      "bin": 3000200,
+      "footprintM2": 450.46,
+      "annexM2": 0,
+      "samples": 1682,
+      "eaveM": 15.58,
+      "backM": 15.51,
+      "beforeMAE": 0.397,
+      "afterMAE": 0.277
+    },
+    {
+      "building": 193,
+      "bin": 3000199,
+      "footprintM2": 411.73,
+      "annexM2": 0,
+      "samples": 1536,
+      "eaveM": 19.48,
+      "backM": 19.39,
+      "beforeMAE": 0.213,
+      "afterMAE": 0.068
+    }
+  ],
+  "areaM2": 1475.53,
+  "samples": 5326,
+  "beforeMAE": 0.936,
+  "afterMAE": 0.43,
+  "cameras": [
+    {
+      "x": -50,
+      "z": -734,
+      "walk": true,
+      "nearestRoadM": 1.128,
+      "nearestWallM": 4.802,
+      "gradeM": 9.94
+    },
+    {
+      "x": -34,
+      "z": -734.2,
+      "walk": true,
+      "nearestRoadM": 1.94,
+      "nearestWallM": 3.771,
+      "gradeM": 9.408
+    },
+    {
+      "x": -24,
+      "z": -734,
+      "walk": true,
+      "nearestRoadM": 2.122,
+      "nearestWallM": 3.45,
+      "gradeM": 9.02
+    },
+    {
+      "x": -62,
+      "z": -723,
+      "walk": true,
+      "nearestRoadM": 1.598,
+      "nearestWallM": 1.888,
+      "gradeM": 10.15
+    },
+    {
+      "x": -21.47,
+      "z": -734.77,
+      "walk": true,
+      "nearestRoadM": 2.906,
+      "nearestWallM": 2.567,
+      "gradeM": 8.924
+    },
+    {
+      "x": -24.2,
+      "z": -734.71,
+      "walk": true,
+      "nearestRoadM": 2.824,
+      "nearestWallM": 2.751,
+      "gradeM": 9.042
+    },
+    {
+      "x": -49.4,
+      "z": -735.54,
+      "walk": true,
+      "nearestRoadM": 2.692,
+      "nearestWallM": 3.233,
+      "gradeM": 9.951
+    },
+    {
+      "x": -53.1,
+      "z": -734.88,
+      "walk": true,
+      "nearestRoadM": 1.837,
+      "nearestWallM": 4.085,
+      "gradeM": 10.07
+    },
+    {
+      "x": -32.72,
+      "z": -734.79,
+      "walk": true,
+      "nearestRoadM": 2.578,
+      "nearestWallM": 3.115,
+      "gradeM": 9.38
+    },
+    {
+      "x": -26.37,
+      "z": -734.39,
+      "walk": true,
+      "nearestRoadM": 2.42,
+      "nearestWallM": 3.184,
+      "gradeM": 9.12
+    },
+    {
+      "x": -40.26,
+      "z": -735.04,
+      "walk": true,
+      "nearestRoadM": 2.541,
+      "nearestWallM": 3.257,
+      "gradeM": 9.668
+    },
+    {
+      "x": -52,
+      "z": -723.12,
+      "walk": true,
+      "nearestRoadM": 0.983,
+      "nearestWallM": 2.624,
+      "gradeM": 9.831
+    },
+    {
+      "x": -31,
+      "z": -721.7,
+      "walk": true,
+      "nearestRoadM": 1.363,
+      "nearestWallM": 2.081,
+      "gradeM": 9.204
+    },
+    {
+      "x": -25.47,
+      "z": -735.1,
+      "walk": true,
+      "nearestRoadM": 3.164,
+      "nearestWallM": 2.428,
+      "gradeM": 9.101
+    }
+  ],
+  "jobs": [
+    {
+      "bin": 3000199,
+      "filing": "B01440188-S2",
+      "status": "Approved",
+      "asOf": "2026-10-16"
+    },
+    {
+      "bin": 3000199,
+      "filing": "B01440188-I1",
+      "status": "Approved",
+      "asOf": "2026-11-23"
+    },
+    {
+      "bin": 3000200,
+      "filing": "B01440186-I1",
+      "status": "Approved",
+      "asOf": "2026-12-02"
+    }
+  ]
+}

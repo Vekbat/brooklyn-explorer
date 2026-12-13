@@ -1,0 +1,11 @@
+# Brooklyn coverage notes
+
+These are approximate neighborhood boundaries. The map is one reproducible interpretation. It does not establish legal boundaries.
+
+[NYC Neighborhood Boundaries, pinned revision](https://github.com/chriswhong/nyc-neighborhood-boundaries/tree/a14c924b16ce659d034ab15a8f45229b05a1f1f5) © NYC Neighborhood Boundaries contributors, derived from the Zillow Neighborhood Boundary Shapefile for New York State ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). Both supplied GeoJSON files are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Retain this credit, link the license, identify changes and share adapted boundary data under the same license.
+
+I selected nine features from dist/nyc-neighborhood-boundaries.geojson, reduced the properties to name and role, and retained their WGS84 longitude and latitude coordinates. In EPSG:32618 the top-level neighborhoods with a shared boundary segment with Downtown Brooklyn are Fort Greene, Brooklyn Heights, Boerum Hill and DUMBO. Each shares more than 300 m of exact edges. Tiny coordinate mismatches along other stretches do not change membership. The union of these four plus Downtown Brooklyn covers approximately 5.08 km².
+
+Cobble Hill and Vinegar Hill are additional coverage to accommodate differing maps, bringing the union to about 5.62 km². Bridge Plaza and Fulton Ferry are overlapping sub-neighborhoods for navigation. Avoid double-counting buildings. The context polygon is the union of the seven main areas buffered by 300 m in EPSG:32618 and transformed back to WGS84. It includes the main areas. Subtract their union to isolate the outer strip.
+
+Use the neighborhood polygons for coverage and navigation. Use independent street, shoreline, parcel and building datasets for physical geometry.

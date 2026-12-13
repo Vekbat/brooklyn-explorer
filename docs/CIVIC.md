@@ -1,0 +1,45 @@
+# Cadman Plaza and Clark Street
+
+Search **Brooklyn General Post Office** for the public walk opposite the tower at Cadman Plaza East and Johnson Street. Search **Cadman Plaza Park** to face the Brooklyn War Memorial from the path east of the synthetic field. Both views are available on touch screens. The eastern walk is the most direct approach to the memorial forecourt.
+
+[The four modeled exteriors](../src/civic.ts) represent the best interpretation of the records checked December 13, 2026. The footprints, mapped pathways and larger roof transitions have stronger support than the architectural details. No one surveyed these sites on that date for this model.
+
+## Geometry
+
+Measurements use local metres east and south of the [project origin](../scripts/geo.py). Elevations are metres above NAVD88. The ground polygons and indices stay unchanged. Extra tiers use the same BIN, have no street address of their own and start above ground. The skyline pieces, dormers and architectural trim are visual geometry. Compact internal solids approximate the pitched roofs for flight clearance.
+
+| Building ID | Site | Principal elevations in metres | Main changes |
+| --- | --- | --- | --- |
+| 3000242 | Conrad B. Duberstein Courthouse and Post Office | 45.36 and 56.14 at the eaves, 51.44 and 62.85 at the two roof levels, about 76 at the turret roof | Retained the open court. Added the southwest square tower, paired entrance turrets, arched bays, dormers, skylight and glazed light well. |
+| 3001937 | One Pierrepont Plaza | 32.17 and 54.19 at setbacks, 122.28 at roof, 146.83 at pinnacle | Shaped the offset diagonal tower and podium, notched roof, patinated metal roof slopes, gables, vents and stone bands. |
+| 3335928 | St. George complex at Clark and Henry | 29.47 at low roof, 38.19–64.17 on wings, 80.79 at crown | Retained the low middle, separated the stepped wings and fitted the rooftop pavilion. Added both Clark St subway entrances at the building line. |
+| 3335882 | Brooklyn War Memorial | 34.38 main roof | Replaced generic retail windows with large limestone courses, shallow sculptural studies, an abridged dedication, planting and the curved approach. |
+
+The project uses the lot address “135 Pierrepont Street” for BIN 3001937 in its original shell data. The [property owner](https://www.brookfieldproperties.com/en/our-properties/one-pierrepont-plaza-408/) and address points identify the tower as One Pierrepont Plaza at 300 Cadman Plaza West. One Clinton Street is a separate BIN and remains untouched.
+
+## Evidence
+
+The following sources were consulted December 13, 2026. [NYC Open Data terms](https://opendata.cityofnewyork.us/overview/#termsofuse) apply to the city datasets. [New York State open data](https://data.ny.gov/) supplies the MTA station records. Reference photographs informed original geometry. No third-party reference photos are bundled in this module.
+
+* [NYC building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) and [address points](https://data.cityofnewyork.us/d/uf93-f8nk) identify the street shapes and building IDs. Individual capture dates are unknown. The [2017 NYC LiDAR](https://data.cityofnewyork.us/d/7sc8-jtbz) first returns on the 0.5 m grid distinguish actual wing heights from a lot-wide maximum. Trees and rooftop equipment can also create tall returns. The [2017 bare-earth DEM](https://noaa-nos-coastal-lidar-pds.s3.us-east-1.amazonaws.com/dem/NYC_topobathy_BE_DEM_2017_9307/be_NYC_020.tif) supplies the 2 m terrain grid. [NYC OTI orthophotography](https://tiles.arcgis.com/tiles/yG5s3afENB5iO9fj/arcgis/rest/services/NYC_Orthos_2024/MapServer), March 14–24, 2024, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), provided independent overhead checks of setbacks, roofs, the field and plaza.
+* The [General Services Administration](https://www.gsa.gov/real-estate/explore-historic-buildings/find-a-historic-federal-building/conrad-b-duberstein-us-courthouse-brooklyn) documents the 1891–92 original, 1933 extension, arched granite openings, slate mansard, tower balconies and 2003 glazed atrium. [Johnson Street](https://www.bridgeandtunnelclub.com/bigmap/brooklyn/downtown/postoffice/01johnsontechpl.jpg) and [restoration photography](https://femenellaassociates.com/images/2018/11/17/duberstein_main1.jpg) informed the decorative rhythm. [One Pierrepont Plaza photographs](https://commons.wikimedia.org/wiki/Category:One_Pierrepont_Plaza) and a [CTBUH tower photograph](https://s3.amazonaws.com/images.skyscrapercenter.com/thumbs/16300_500x650.jpg) informed the copper-colored roof and stepped pediments. Image capture dates were not established.
+* [The MTA’s 2024 entrance inventory](https://data.ny.gov/d/i9wp-a4ja) places two street easements at station 334. The city stair renderer skips these entrances. The new panels are aligned to the façade adjacent to those points. The [St. George history](https://stgeorgetower.com/history/) provides context. [NY1 on August 13, 2025](https://ny1.com/nyc/all-boroughs/news/2025/08/13/concrete-awning-cleared-at-clark-street-station) reported the Henry Street marquee collapse and scheduled removal of the other marquee. Both old marquees are omitted. Later replacements, individual shop tenants and exterior construction protections are unverified.
+* [Cadman Park Conservancy](https://www.cadmanpark.org/brooklyn-war-memorial) documents the two sculpted groups, dedication and [memorial appearance](https://images.squarespace-cdn.com/content/v1/63ed8b2149ca9d1e94199045/13e27a8a-5f7c-4810-b7f2-3ffb19466b9e/BWM%2BBob%2Blondon%2Bjue%2B24.jpeg). [A south elevation photo](https://storage.googleapis.com/clio-images/large_37433.90181.jpg) guided proportions. The statues are simplified studies. The first part of the inscription is reflowed across six lines. Side panels and rear doors are estimates. Interior spaces and exact ramp construction are outside the model.
+* [City parks](https://data.cityofnewyork.us/d/y6ja-fw4f), [sidewalks](https://data.cityofnewyork.us/d/52n9-sdep) and [pedestrian plazas](https://data.cityofnewyork.us/d/ue2e-9jm2) supplied B113A field 21495000207.0, walks 21380000457.0 and 21380000635.0 and plaza 21600000083.0. The [parks capital tracker](https://data.cityofnewyork.us/d/4hcv-tc5r) lists completion of the access project in October 2021 (1044), turf in September 2023 (1506111) and northern oval in April 2024 (9215). [The oval reconstruction team](https://entech.nyc/project/cadman-plaza-oval-reconstruction-cm/) documents seating, paving and lighting. Project 8985 covered two restroom sites and showed 20% construction overall. That figure does not establish progress at this park. Restroom envelopes remain unchanged.
+
+## Rebuild and checks
+
+Run from the project root after preparing the city caches, routes and terrain. The first command regenerates [the field, curb and furniture data](../data/civic.json). The last runs [browser checks](../tests/civic-check.mjs) and Shapely validation against the integrated rows. A preview on port 5178 is the default. Set APP for another local preview.
+
+```sh
+.venv/bin/python scripts/civic.py
+.venv/bin/python scripts/civic.py --survey
+npx tsc --noEmit
+.venv/bin/python scripts/civic.py --verify
+```
+
+* [The generator](../scripts/civic.py) clips 3,976.79 m² of synthetic field into 2,352 triangles following the terrain. It fits 35 estimated benches and 18 lights to planting beds, clearing mapped walkways by at least 0.22 m and existing tree centers by 0.83 m. It adds no trees. The curved treads and low curb are decorative. The independently smoothed walking slope remains continuous. Furnishings and sculptures have no individual colliders.
+* [Geometry validation](../scripts/civic.py) covered 30 solids, four preserved ground footprints, the retained court and upper-level overlap tests. Recorded browser checks exercise the integrated scene. Five forward and return walks covered 718 m per browser, including the two main paths, field approach, post office arcade and Clark Street frontage. All 7,564 positions per browser passed. The largest vertical camera change per 9.5 cm sample was 1.52 cm. The controller maintained a 1.72 m eye height. The two search destinations and fly/walk controls also passed in each layout. No page errors, warnings or failed requests were logged.
+* Chrome used 1280 × 800. WebKit simulated touch at 390 × 844 and 844 × 390 with device scale 2. No physical iPhone was tested. All eight detail groups together contain 126,887 desktop triangles or 103,053 touch triangles, 42 draws before culling and 3.41 MB or 2.68 MB of typed geometry buffers. These totals exclude the city's common building pass and textures. The range and view limit visible groups. Frame rates require a separate hardware benchmark.
+
+The [browser check](../tests/civic-check.mjs) records the public walk and gate on Johnson Street, the courthouse, the War Memorial, One Pierrepont Plaza and the St. George complex. Try [Cadman Plaza Park](http://127.0.0.1:4178/#cadman-plaza-park) for a view from the path.
