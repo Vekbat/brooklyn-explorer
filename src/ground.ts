@@ -5,10 +5,14 @@ import * as T from 'three'
 import {texture,touch,HeightField} from './data'
 import {Buildings} from './buildings'
 import {Uniforms,un,common} from './light'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {bqeOpening} from './bqeLayout'
 import {bedfordOpening} from './bedfordCut'
 import survey from '../data/wburg-ground.json'
+import full from '../data/full-ground.json'
 import east from '../data/east-ground.json'
 
+const maskVersions:Record<string,string>=full.maskVersions
 const revised=new Set(survey.revised)
 const revisedEast=new Set(east.revised)
 
@@ -48,6 +52,7 @@ const groundFrag=common+river+relief+stoneCourse+/*glsl*/`
  uniform float entered;
  void main(){
    ${bedfordOpening}
+   ${bqeOpening}
    vec3 n=normalize(wn);
    // Use the geometric slope for snow, including the vertical skirts.
    if(uSnow>.0){
@@ -63,6 +68,9 @@ const groundFrag=common+river+relief+stoneCourse+/*glsl*/`
    vec3 c=aerial;
    float lum=dot(c,vec3(.27,.5,.23));
    c=mix(c,c*.76+vec3(.082),.65);
+   // The last aerial column ends within the east flight margin. Use the
+   // same inland fade as the horizon, including when a near tile loads.
+   c=mix(c,vec3(.465,.452,.434),apronAt(wp.xz));
    #ifdef CANAL
     // Background relief under the Manhattan end of the crossing. The UVs
     // are north-up in grid coordinates. Fade out before the other meshes.
@@ -217,6 +225,7 @@ const outerFrag=common+river+relief+/*glsl*/`
  uniform sampler2D land;
  void main(){
   if(max(abs(wp.x+256.),abs(wp.z+256.))<1908.) discard;
+  if(wp.x>1164.&&wp.x<4468.&&wp.z> -4212.&&wp.z< -396.)discard;
   if(wp.x>396.&&wp.x<2676.&&wp.z> -3956.&&wp.z<1652.)discard;
   vec2 st=(wp.xz+6144.)/10240.;
   // The survey ends on land to the east and southeast. Continue that
@@ -224,7 +233,7 @@ const outerFrag=common+river+relief+/*glsl*/`
   // actual harbour open on the southwest edge.
   float outside=smoothstep(0.,260.,distFromCore(wp.xz));
   float solid=texture2D(land,st).r;
-  float apron=smoothstep(.978,1.,max(st.x,st.y));
+  float apron=apronAt(wp.xz);
   float inland=max(step(.998,st.x),smoothstep(-3300.,-2350.,wp.x));
   solid=mix(solid,inland,apron);
   vec3 aerial=overhead(wp.xz);
@@ -265,7 +274,8 @@ function grid(h:HeightField,cx:number,cz:number,n:number,patch?:QuayTiles[string
  }
  if(patch)appendQuay(patch,p,uv,idx,cx-128,cz-128,n)
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
- geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ // Overview shaders sample world coordinates and never use local UVs.
+ if(n===128)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere()
  // Skirts share the rim positions, but their vertical faces must not tilt
  // the lit surface. Both LODs sample the same two-metre terrain gradient.
@@ -280,6 +290,10 @@ function grid(h:HeightField,cx:number,cz:number,n:number,patch?:QuayTiles[string
   rim(i);rim(n*(n+1)+i)
   if(i&&i<n){rim(i*(n+1));rim(i*(n+1)+n)}
  }
+ // Signed normalized 16-bit normals cut memory for both grid levels.
+ const packed=new Int16Array(normal.count*3)
+ for(let i=0;i<packed.length;i++)packed[i]=Math.round(normal.array[i]*32767)
+ geo.setAttribute('normal',new T.BufferAttribute(packed,3,true))
  return geo
 }
 interface Section{
@@ -289,6 +303,8 @@ interface Section{
 export class Land {
  group=new T.Group()
  sections:Section[]=[]
+ private empty=new T.BufferGeometry()
+ private regions:{x:number;z:number;overview:T.Mesh;tiles:Section[]}[]=[]
  active=0
  loaded=0
  far:T.ShaderMaterial
@@ -300,14 +316,35 @@ export class Land {
  constructor(public h:HeightField,public buildings:Buildings,public lights:Uniforms,sectors:number[][],land:T.Texture,private shore:QuayTiles={}){
   this.quays=quayWalls(shore,lights)
   this.far=new T.ShaderMaterial({vertexShader:groundVert,fragmentShader:groundFrag,uniforms:lights})
-  const ok=new Set([...sectors,...survey.tiles,...east.tiles].map(([i,j])=>i+'_'+j))
+  const ok=new Set([...sectors,...survey.tiles,...east.tiles,...full.tiles].map(([i,j])=>i+'_'+j))
+  // Group distant inland tiles into 768 m overview patches. Keep docks
+  // and their exact quay cuts on their original grid at every distance.
+  const patches=new Map<string,Section[]>()
   // The overlapping sheets share one mesh and one cache entry per tile.
-  for(let i=-8;i<=10;i++)for(let j=-15;j<=6;j++){
+  for(let i=-8;i<=17;i++)for(let j=-16;j<=6;j++){
+   if((i>10||j< -15)&&(i<5||j> -2))continue
    if(j< -8&&i<2)continue
-   const x=i*256,z=j*256,key=i+'_'+j,far=grid(h,x,z,32,shore[key])
+   const x=i*256,z=j*256,key=i+'_'+j
+   const sparse=!shore[key]&&(i>10||j< -15)
+   const far=sparse?this.empty:grid(h,x,z,32,shore[key])
    const mesh=new T.Mesh(far,this.far);mesh.name='Ground '+key;mesh.renderOrder=1
    this.group.add(mesh)
-   if(ok.has(key))this.sections.push({key,x,z,mesh,far,distance:1e6})
+   const s={key,x,z,mesh,far,distance:1e6}
+   if(ok.has(key))this.sections.push(s)
+   if(sparse){
+    mesh.visible=false
+    const id=Math.floor((i-11)/3)+'_'+Math.floor((j+16)/3)
+    if(!patches.has(id))patches.set(id,[])
+    patches.get(id)!.push(s)
+   }
+  }
+  for(const tiles of patches.values()){
+   const overview=new T.Mesh(mergeGeometries(tiles.map(t=>grid(h,t.x,t.z,16))),this.far)
+   overview.name='Inland overview';overview.renderOrder=1
+   overview.geometry.computeBoundingSphere()
+   const {x,z}=overview.geometry.boundingSphere!.center
+   this.group.add(overview)
+   this.regions.push({x,z,overview,tiles})
   }
   for(const [ox,oz,step,w,d,hgt] of h.islands){
    const island=new T.PlaneGeometry((w-1)*step,(d-1)*step,w-1,d-1).rotateX(-Math.PI/2)
@@ -330,8 +367,9 @@ export class Land {
   s.loading=true;this.active++
   const path='world/ground/'+s.key
   const maskPath=revisedEast.has(s.key)?'world/ground/east-'+s.key:revised.has(s.key)?'world/ground/wburg-'+s.key:path
+  const maskUrl=maskPath+'.png'+(maskVersions[s.key]?'?v='+maskVersions[s.key]:'')
   try{
-   const [image,mask]=await Promise.allSettled([texture(path+'.webp',false,touch?2:5),texture(maskPath+'.png',false,touch?2:5)])
+   const [image,mask]=await Promise.allSettled([texture(path+'.webp',false,touch?2:5),texture(maskUrl,false,touch?2:5)])
    if(image.status==='rejected'||mask.status==='rejected'){
     if(image.status==='fulfilled')image.value.dispose()
     if(mask.status==='fulfilled')mask.value.dispose()
@@ -360,6 +398,19 @@ export class Land {
   s.material.dispose();s.material=undefined;this.loaded--;this.revision++
  }
  update(x:number,z:number,now:number,reduced=false){
+  // Swap whole patches outside the photo streaming radius. Hysteresis
+  // prevents repeated allocation while orbiting near a patch boundary.
+  for(const region of this.regions){
+   const {overview,tiles}=region
+   const close=Math.hypot(region.x-x,region.z-z)<(overview.visible?1450:1650)
+   if(close!==overview.visible)continue
+   overview.visible=!close
+   for(const s of tiles){
+    if(!close){this.unload(s);s.far.dispose()}
+    s.far=close?grid(this.h,s.x,s.z,32):this.empty
+    s.mesh.geometry=s.far;s.mesh.visible=close
+   }
+  }
   const max=touch?6:13
   const sheet=this.approach
   if(sheet&&sheet.material===this.far&&z< -1590&&x< -200&&now>this.attempt+30000){

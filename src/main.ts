@@ -1,3 +1,7 @@
+import {bqe,bqeSolids} from './bqe'
+import * as facades from './williamsburgFacades'
+import * as south from './southWilliamsburg'
+import * as north from './northWilliamsburg'
 import {bedford,bedfordBins,adjustBedford,bedfordSolids,bedfordEntrances} from './bedford'
 import {domino,dominoBins,adjustDomino,dominoTrees,dominoSolids} from './domino'
 import {williamsburgBridge,williamsburgBridgeSolids,marcyEntrances} from './williamsburgBridge'
@@ -105,7 +109,10 @@ async function start(){
  status('Setting the skyline',55)
  adjustDomino(rows,height)
  adjustBedford(rows,height)
- const customNorth=new Set([...dominoBins,...bedfordBins])
+ south.adjust(rows,height)
+ north.adjust(rows,height)
+ facades.adjust(rows,height)
+ const customNorth=new Set([...dominoBins,...bedfordBins,...south.bins,...north.bins,...facades.bins])
  adjustLandmarks(rows);adjustDumbo(rows);adjustAshland(rows);adjustWilloughby(rows);adjustAtlantic(rows);adjustRooflines(rows);adjustTerminal(rows);adjustCivic(rows);adjustFulton(rows);adjustBrownstones(rows);adjustCommons(rows);adjustVinegar(rows);adjustConcord(rows)
  const trees=allTrees.filter(validLandmarkTree).filter(validAtlanticTree)
  const plazaTrees:Tree[]=[[-31.9,110.7,16,0,0,5814],[-20.6,110.1,18,0,0,8693],[-4.6,111.9,21,0,0,1762]]
@@ -120,19 +127,19 @@ async function start(){
  const distant=far.filter(b=>b[3]!==canalBin&&b[3]!==3400004&&!customNorth.has(b[3]))
  for(const [base,h,ring,id,style=1,ground=1] of distant){
   const x=ring[0],z=ring[1]
-  if(x< -3340||x>2750||z< -3900||z>1890)continue
+  if(x< -3340||x>4256||z< -4120||z>1890)continue
   backdrop.push([id,style,base,base+h,1,0,0,[ring],'',ground])
  }
  const materials=new Finishes(light.uniforms)
  const station=fireboat(rows,materials,height)
  const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),...cargoSolids(height),...harborSolids(),...yardServiceSolids(height),...shuttleStopSolids(height),...gardenSolids(height),...clintonSolids(),
-  ...dominoSolids(height),...bedfordSolids(height),...williamsburgBridgeSolids(height)],height)
+  ...dominoSolids(height),...bedfordSolids(height),...williamsburgBridgeSolids(height),...south.solids(height),...north.solids(height),...bqeSolids(height),...facades.solids(height)],height)
  reserveNorth(streets,furnish,trees,addresses)
  const bld=new Buildings(shells.filter(b=>!customNorth.has(b[0])&&!terminalCustom.has(b[0])&&!brownstoneCustom.has(b[0])&&!vinegarBins.has(b[0])&&!concordBins.has(b[0])&&!fireboatBins.has(b[0])).map(sculptRoof),distant,light.uniforms,height)
  adjustMarina(height)
  const land=new Land(adjustEastbank(height),bld,light.uniforms,sectors,landMap,quays)
  const street=new Streetscape(materials,streets,furnish,trees)
- const plantings=[...trees,...fleetTrees(),...plazaTrees,...campusTrees,...commonsTrees(),...waterfrontTrees(),...dominoTrees()]
+ const plantings=[...trees,...fleetTrees(),...plazaTrees,...campusTrees,...commonsTrees(),...waterfrontTrees(),...dominoTrees(),...north.parkTrees()]
  const trees3d=new Canopy(light.uniforms,plantings,height)
  Object.values(furnish)[0].p.push(...archwayPeople(height),...commonsPeople())
  light.sky(scene)
@@ -141,9 +148,12 @@ async function start(){
  const architecture=new Architecture(materials,height,rows,fronts,excluded,atlas.zones)
  const neighborhoods=new Neighborhoods(materials,streets,rows,fronts,excluded,furnish,atlas)
  const shoreFloor=quayFloor(quays)
+ const expressway=bqe(materials,height)
+ scene.add(expressway.group)
  const navy=yard(materials,height,shoreFloor)
  scene.add(shuttleStop(materials,height),clintonFacades(materials,height,rows),pratt(materials,height),navy.group,neighborhoods.group,wallabout(materials,height,rows),williamsburgBridge(materials,height),
-  domino(materials,height,rows),bedford(materials,height,rows))
+  domino(materials,height,rows),bedford(materials,height,rows),
+  south.build(materials,height,rows),north.build(materials,height,rows),facades.build(materials,height,rows))
  const bridgeMotion=new BridgeMotion()
  const shed=temporary(materials,height)
  scene.add(station.group,eastbank(light.uniforms),vinegar(materials,height,rows),concord(materials,height,rows))
@@ -165,7 +175,7 @@ async function start(){
  // Both counters only advance. Include the settled terrain even if the camera rests.
  const generation=()=>land.settledRevision+life.generation
  const reflect=()=>reflections.capture(cam.position,performance.now(),generation())
- const nav=new Navigation(cam,canvas,streets,(x,z,r)=>landmarkFloor(x,z,r)??bridgeFloor(x,z,r)??rinkFloor(x,z,r),atlas.core,shoreFloor)
+ const nav=new Navigation(cam,canvas,streets,(x,z,r)=>landmarkFloor(x,z,r)??bridgeFloor(x,z,r)??rinkFloor(x,z,r)??north.meekerFloor(x,z),atlas.core,shoreFloor)
  const traffic=new Traffic(life,streets)
  traffic.camera=cam;traffic.enabled=!nav.reduced
  const buses=new Buses(materials,streets,cam)
@@ -179,7 +189,7 @@ async function start(){
    document.querySelector('[data-action=traffic]')?.setAttribute('aria-checked','false')
   }
  })
- const chart=new Chart(nav,atlas,coast,rows,fronts,addresses,[...Object.values(furnish).flatMap(t=>t.s),...bedfordEntrances,...marcyEntrances])
+ const chart=new Chart(nav,atlas,coast,rows,fronts,addresses,[...Object.values(furnish).flatMap(t=>t.s),...bedfordEntrances,...marcyEntrances,...south.entrances,...north.entrances])
  let nextReflection=0
  const hud=new Hud(nav,chart,paths,on=>{
   shed.visible=on;light.dirty=true;river.active=false;reflections.invalidate()
@@ -245,6 +255,7 @@ async function start(){
   const sailing=ferry.update(cam,nav.paused||!traffic.enabled?0:game.waterfront?dt*.18:dt,traffic.enabled,nav.ride==='ferry'?rides.rate:1)
   const walking=life.animate(dt,traffic.enabled&&!nav.paused&&!nav.reduced&&!document.hidden,cam)
   const crossing=bridgeMotion.update(cam,dt,!nav.paused&&!nav.reduced&&!document.hidden)
+  const bqeMoving=expressway.update(pos,dt,traffic.enabled&&!nav.paused&&!nav.reduced&&!document.hidden,life,cam)
   const yardMoving=navy.update(pos,dt,light.minute,traffic.enabled&&!nav.paused&&!nav.reduced&&!document.hidden)
   const rail=rides.update(dt)
   rides.follow();game.update(now);hud.update(now)
@@ -253,7 +264,7 @@ async function start(){
   photos.update(now)
   const snowing=weather.update(cam,dt,!nav.reduced&&!nav.paused&&!document.hidden)
   hud.sound.update(now,hud,ferry,buses,rides.train.group.visible?rides.train.body:undefined)
-  if(!timing.begin(now,historyChange||reflections.pending||land.settledRevision!==land.revision||hadBuses!==buses.group.visible||hadTraffic!==traffic.group.visible||life.pending||land.active>0||land.revision!==revision||light.dirty||!!nav.tween||nav.playing,!!hud.panel,snowing||yardMoving||rail||walking||crossing||skating||sailing||moving||rolling||river.active&&!nav.reduced)){
+  if(!timing.begin(now,historyChange||reflections.pending||land.settledRevision!==land.revision||hadBuses!==buses.group.visible||hadTraffic!==traffic.group.visible||life.pending||land.active>0||land.revision!==revision||light.dirty||!!nav.tween||nav.playing,!!hud.panel,snowing||bqeMoving||yardMoving||rail||walking||crossing||skating||sailing||moving||rolling||river.active&&!nav.reduced)){
    raf=requestAnimationFrame(frame);return
   }
   revision=land.revision

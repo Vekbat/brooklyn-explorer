@@ -2,7 +2,7 @@ import {records, type Atlas, type Block, type Distant, type Streets} from './dat
 import type {Furnishing} from './streets'
 import type {Tree} from './trees'
 import type {Approach} from './chart'
-import {insideYard,reservedProps} from './north'
+import {insideYard,reservedProps,restrictedGround} from './north'
 import {yardLines} from './yardAccess'
 import {greenway} from './wallaboutGreenway'
 import {c,s,site} from './dominoSite'
@@ -18,7 +18,7 @@ type Survey = Pick<Atlas, 'roads' | 'parks'> & {
  reserved?: [number,number][]
 }
 
-export const loadNorth=()=>Promise.all([records<Survey>('williamsburg'),records<Survey>('east')])
+export const loadNorth=()=>Promise.all([records<Survey>('williamsburg'),records<Survey>('east'),records<Survey>('fullwburg')])
 
 function keep<T>(items:T[],test:(item:T)=>boolean){
  let n=0
@@ -104,10 +104,9 @@ export function reserveNorth(streets:Streets,furnish:Record<string,Furnishing>,t
   // The paths cross the fence. Keep the street side of each gate as clear
   // as the inside, even where the district line cuts across the sidewalk.
   if(x>=190&&x<=1345&&z>=-1483&&z<=-747&&yardLines.some(line=>nearLine(x,z,line,7+r)))return false
-  if(!yard&&(x<920||x>2450||z< -3060||z>1350))return true
+  if(!yard&&(x<920||x>4256||z< -4120||z>1350))return true
   if(x>=929&&x<=1745&&z>=-1472&&z<=-736&&nearLine(x,z,greenway,1.58+r))return false
-  if(inPark(x,z)||nearMarcy(x,z))return false
-  if(!yard&&(z< -2900&&x<2040||z> -1770&&z< -1480))return true
+  if(restrictedGround(x,z)||inPark(x,z)||nearMarcy(x,z))return false
   const y=streets.heights.at(x,z)
   for(const b of streets.candidates(x,z)){
    if(b[3]<y+.08||(!b[9]&&b[2]>y+h))continue
@@ -124,7 +123,7 @@ export function reserveNorth(streets:Streets,furnish:Record<string,Furnishing>,t
   if(t.u)keep(t.u,([,x,z])=>clear(x,z,.36,.2))
   keep(t.v,([x,z,a])=>{
    // Custom Yard workers and vehicles replace the previous city context.
-   if(insideYard(x,z))return false
+   if(insideYard(x,z)||reserved(x,z))return false
    // A single centre test misses narrow bridge supports beside a bumper.
    const dx=1.51*Math.sin(a),dz=1.51*Math.cos(a)
    return clear(x,z,1.35,2.2)&&clear(x-dx,z-dz,1.42,2.2)&&clear(x+dx,z+dz,1.42,2.2)

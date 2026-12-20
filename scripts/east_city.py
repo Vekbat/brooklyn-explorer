@@ -89,12 +89,12 @@ def buildings(legacy, terrain, context, public):
     return rows
 
 
-def subway(walks, blocks, prior, parts):
+def subway(walks, blocks, prior, parts, controls=None, tolerance=1.5):
     # Use existing stairs where they exist. At the four gaps the subway
     # survey picks the entrance and the municipal sidewalk fixes its yaw.
     # These centers are within 1.5 m of the MTA points. The last Classon
     # stair sits across the district line and is outside this expansion.
-    controls = [(1373.95, 852.67, -1.42), (1353.60, 845.23, 1.72),
+    controls = controls or [(1373.95, 852.67, -1.42), (1353.60, 845.23, 1.72),
                 (1925.42, 226.08, .154), (1927.80, 245.55, -2.987)]
     known = [Point(*s[:2]) for t in prior.values() for s in t['s']]
     shell = STRtree([polygon(b[7]) for b in blocks if b[9]])
@@ -105,7 +105,7 @@ def subway(walks, blocks, prior, parts):
             continue
         q = Point(*xz(float(p['entrance_longitude']), float(p['entrance_latitude'])))
         for x, z, yaw in controls:
-            if q.distance(Point(x, z)) > 1.5:
+            if q.distance(Point(x, z)) > tolerance:
                 continue
             assert not any(q.distance(old) < 3 for old in known)
             dx, dz = math.cos(yaw), -math.sin(yaw)

@@ -31,7 +31,7 @@ export const common=/*glsl*/`
  uniform float cameraAltitude;
  float distFromCore(vec2 xz){
   // R8 stores 2 metres per code, saturated past 510 metres.
-  vec2 st=(xz+vec2(3328.,3968.))/vec2(6240.,5760.);
+  vec2 st=(xz+vec2(3328.,4608.))/vec2(8000.,6400.);
   if(any(greaterThan(abs(st-.5),vec2(.5))))return 510.;
   return texture2D(coreDist,st).r*510.;
  }
@@ -134,7 +134,7 @@ export const common=/*glsl*/`
  // One texel covers two metres. The ground glow decays above the
  // fixtures rather than projecting stretched columns up the skyscrapers.
  float lamplight(vec3 p, float height){
-   vec2 uv=(p.xz+vec2(2304.,3968.))/vec2(4992.,5760.);
+   vec2 uv=(p.xz+vec2(2304.,3968.))/vec2(6784.,5760.);
    if(uDusk<=0.||height>17.||any(greaterThan(abs(uv-.5),vec2(.5))))return 0.;
    return texture2D(lampMap,uv).r*uDusk*(1.-smoothstep(6.,17.,height));
  }
@@ -193,6 +193,9 @@ export const common=/*glsl*/`
   c=mix(c,air,haze);
   c+=(hash(gl_FragCoord.xy)-.5)/258.;
   return clamp(c,vec3(0.),vec3(1.));
+ }
+ float apronAt(vec2 xz){
+  return smoothstep(.978,1.,(max(xz.x,xz.y)+6144.)/10240.);
  }
  vec3 overhead(vec2 xz){
   return texture2D(outerMap,(xz+6144.)/10240.).rgb;
@@ -265,21 +268,9 @@ export class Lighting {
  }
  async load(){
   const u=this.uniforms
-  const core=Promise.all([binary('coredist'),binary('wburg-coredist'),binary('east-coredist')]).then(([base,north,east])=>{
-   if(base.length!==512*512||north.length!==256*416||east.length!==356*440)throw Error('Unexpected boundary distance dimensions')
-   // Distance to a union is the nearer of the distances. The rasters
-   // share 10 m pixel centres and 2 m codes so this needs no resampling.
-   const pixels=new Uint8Array(624*576).fill(255)
-   for(let j=0;j<512;j++)pixels.set(base.subarray(j*512,(j+1)*512),(j+64)*624)
-   for(let j=0;j<416;j++)for(let i=0;i<256;i++){
-    const k=368+i+624*j
-    pixels[k]=Math.min(pixels[k],north[i+j*256])
-   }
-   for(let j=0;j<440;j++)for(let i=0;i<356;i++){
-    const k=268+i+624*(136+j)
-    pixels[k]=Math.min(pixels[k],east[i+j*356])
-   }
-   const tex=new T.DataTexture(pixels,624,576,T.RedFormat)
+  const core=binary('full-coredist').then(pixels=>{
+   if(pixels.length!==800*640)throw Error('Unexpected boundary distance dimensions')
+   const tex=new T.DataTexture(pixels,800,640,T.RedFormat)
    tex.magFilter=tex.minFilter=T.LinearFilter
    tex.generateMipmaps=false;tex.needsUpdate=true
    u.coreDist.value=tex

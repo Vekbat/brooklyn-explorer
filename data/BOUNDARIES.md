@@ -17,3 +17,7 @@ The boundaries in [williamsburg.json](williamsburg.json) and [northWalks.json](n
 ## Navy Yard and Clinton Hill
 
 The [east extension](../docs/EAST.md) reprojects and clips Clinton Hill and joins the South Williamsburg street boundary, the Navy Street seam and NYC's Yard coastline to the earlier survey. [eastWalks.json](eastWalks.json), [yardAccess.json](yardAccess.json) and the resulting distance field retain the neighborhood attribution above. © NYC Neighborhood Boundaries contributors, derived from Zillow, adapted under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Williamsburg and South Williamsburg
+
+[fullWalks.json](fullWalks.json) and the distance field in `public/world/full-coredist.bin` adapt the pinned NYC Neighborhood Boundaries data above, © NYC Neighborhood Boundaries contributors, derived from Zillow, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [The boundary compiler](../scripts/full_boundary.py) clips the two named neighborhoods to the union of Brooklyn's NYC 2020 Neighborhood Tabulation Areas. It adds only the remainder to the previous envelope, dissolves shared edges and retains the connected mainland. It excludes a detached 152 m² fragment. The game uses local metres east and south of the origin.

@@ -1,4 +1,4 @@
-# 72 ways into Brooklyn
+# 92 ways into Brooklyn
 
 [Start a local copy](../README.md) or open the [hosted demo](https://brooklyn-explorer-3bhkj.vercel.app/), then choose a place below. Each link opens a preset in the same 3D world. Take over with the movement controls at any time.
 
@@ -65,3 +65,13 @@ Start on [Navy Street](https://brooklyn-explorer-3bhkj.vercel.app/#navy-street) 
 Visit the [Container yard](https://brooklyn-explorer-3bhkj.vercel.app/#container-yard) to watch forklifts move between the stacks. Walk through the [Kent freight lot](https://brooklyn-explorer-3bhkj.vercel.app/#kent-freight-lot) between the two signed driveways on Kent Avenue.
 
 Walk along mansion row in [Clinton Hill](https://brooklyn-explorer-3bhkj.vercel.app/#clinton-hill), explore the sculpture garden at [Pratt campus](https://brooklyn-explorer-3bhkj.vercel.app/#pratt-campus) and visit the shops along [Myrtle Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#myrtle-avenue).
+
+## Lee Avenue to Broadway
+
+The walk leaves the Bedford loop near [Roebling Playground](https://brooklyn-explorer-3bhkj.vercel.app/#roebling-playground). Pass the shops on [Lee Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#lee-avenue), cross the expressway at the [Lee Avenue crossing](https://brooklyn-explorer-3bhkj.vercel.app/#lee-avenue-crossing) and continue toward the elevated tracks at [Hewes Street](https://brooklyn-explorer-3bhkj.vercel.app/#hewes-street). To explore the blocks off Broadway, try [Middleton Playground](https://brooklyn-explorer-3bhkj.vercel.app/#middleton-playground), [De Hostos Playground](https://brooklyn-explorer-3bhkj.vercel.app/#de-hostos-playground), [Lindsay Triangle](https://brooklyn-explorer-3bhkj.vercel.app/#lindsay-triangle) or [Bartlett Playground](https://brooklyn-explorer-3bhkj.vercel.app/#bartlett-playground).
+
+## Bedford to Montrose
+
+Start at North 7th Street and follow the waterfront to [Marsha P. Johnson State Park](https://brooklyn-explorer-3bhkj.vercel.app/#marsha-p-johnson-state-park) and [Bushwick Inlet Park](https://brooklyn-explorer-3bhkj.vercel.app/#bushwick-inlet-park). Turn inland for the [Wythe Hotel](https://brooklyn-explorer-3bhkj.vercel.app/#wythe-hotel), [McCarren Park](https://brooklyn-explorer-3bhkj.vercel.app/#mccarren-park) and the viaduct at [Meeker Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#meeker-avenue). Visit the stations at [Metropolitan Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#metropolitan-avenue) and [Graham Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#graham-avenue), or look up at [Most Holy Trinity](https://brooklyn-explorer-3bhkj.vercel.app/#most-holy-trinity) on Montrose Avenue.
+
+For shorter trips on either side of the elevated line, choose [Bedford Playground](https://brooklyn-explorer-3bhkj.vercel.app/#bedford-playground), [Marcy Park South](https://brooklyn-explorer-3bhkj.vercel.app/#marcy-park-south), [Sternberg Park](https://brooklyn-explorer-3bhkj.vercel.app/#sternberg-park) or [Bushwick Playground](https://brooklyn-explorer-3bhkj.vercel.app/#bushwick-playground).

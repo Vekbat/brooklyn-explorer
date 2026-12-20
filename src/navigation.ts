@@ -3,6 +3,8 @@ import {type Block,Streets,rad,clamp,touch} from './data'
 import type {Rides} from './rides'
 import {restrictedGround} from './north'
 import {Coverage,flightPath,flightLimit,walkMargin} from './coverage'
+import southWilliamsburg from '../data/southWilliamsburg.json'
+import northWilliamsburg from '../data/northWilliamsburg.json'
 import places from '../data/places.json'
 import {ferryView} from './ferry'
 
@@ -92,7 +94,9 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
  ['Pratt campus',shot([1551,9,eye,113,4]),'Sculpture garden · Clinton Hill'],
  ['Myrtle Avenue',shot([1478.54,-287.96,eye,-98,3]),'Clinton Hill · Myrtle Plaza'],
  ['Container yard',shot([1065,-959,eye,38,3]),'Brooklyn Navy Yard · Forklifts and cargo'],
- ['Kent freight lot',shot([1250,-1540,eye,8,3]),'South Williamsburg · Trailer rows']
+ ['Kent freight lot',shot([1250,-1540,eye,8,3]),'South Williamsburg · Trailer rows'],
+ ...Object.entries(southWilliamsburg.places).map(([title,p])=>[title,shot(p),'South Williamsburg']),
+ ...Object.entries(northWilliamsburg.places).map(([title,p])=>[title,shot(p),'Williamsburg'])
 ].map(([title,point,sub])=>({
  title:title as string,sub:sub as string,
  get point(){
