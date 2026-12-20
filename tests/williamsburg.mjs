@@ -16,7 +16,7 @@ try{
   const {nav:n,land,hud,chart}=window.bk
   const details=new Set(land.sections.map(s=>s.key))
   const pairs=a=>a.flatMap((x,i)=>i%2?[]:[[x,a[i+1]]])
-  const paths=[...hud.paths.slice(4),pairs(plan.outward),pairs(plan.returning)]
+  const paths=[...hud.paths.slice(4,6),pairs(plan.outward),pairs(plan.returning)]
   const invalid=[],checks=[]
   const fail=(...a)=>{if(invalid.length<20)invalid.push(a)}
   if(paths.length!==4)fail('paths',paths.length)
@@ -52,12 +52,14 @@ try{
    for(let k=0;k<m;k++){
     const x=a+dx*(k+.5)/m,z=b+dz*(k+.5)/m
     const u=x+dz/l,v=z-dx/l
-    if(!n.streets.solid(x,z,n.floor(x,z)+1.72,.32)||n.validLand(u,v)||n.nearest(u,v)||n.coverage.inside(u,v))fail('gate',j,x,z)
+    if(j===6||j===29){
+     if(!n.fits(x,z,n.floor(x,z)+1.72,true)||!n.validLand(u,v))fail('closed visitor portal',j,x,z)
+    }else if(!n.streets.solid(x,z,n.floor(x,z)+1.72,.32)||n.validLand(u,v)||n.nearest(u,v))fail('gate',j,x,z)
     probes++
    }
   }
-  if(n.coverage.edge(1220,-1050).d<=160||n.fits(1220,-1050,400))fail('deep Yard')
-  for(const place of hud.places.slice(-8)){
+  if(!n.coverage.inside(1220,-1050)||!n.fits(1220,-1050,120))fail('Yard flyover')
+  for(const place of hud.places.slice(53,61)){
    const {x,z}=place.point
    if(!n.coverage.inside(x,z)||!n.fits(x,z,n.floor(x,z)+1.72,true))fail('viewpoint',place.title,x,z)
   }

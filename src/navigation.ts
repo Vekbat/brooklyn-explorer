@@ -81,7 +81,16 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
  ['Domino cranes',shot([1304.06,-2768.72,eye,45,20]),'Waterfront esplanade'],
  ['Williamsburg',shot([2150.3,-2958.6,eye,-51,1]),'Bedford Avenue · North 7th Street · L'],
  ['175 Broadway',shot([1742.5,-2094.4,eye,-12,23]),'Williamsburgh Savings Bank · Broadway'],
- ['Marcy Avenue',shot([2090,-1939.3,eye,111,4]),'Broadway · J M Z']
+ ['Marcy Avenue',shot([2090,-1939.3,eye,111,4]),'Broadway · J M Z'],
+ ['Navy Street',shot([154,-1248,eye,177,2]),'Vinegar Hill · Front Street to Sands Gate'],
+ ['Brooklyn Navy Yard',shot([313,-968,eye,85,4]),'Sands Gate · Visitor walk'],
+ ['Yard shuttle',shot([828,-917,eye,86,4]),'Brooklyn Navy Yard · Ride the loop'],
+ ['Dry Dock',shot([605,-1010,eye,33,11]),'Brooklyn Navy Yard · Crane and tug'],
+ ['Kent Gate',shot([1335,-1473,eye,-156,4]),'South Williamsburg · Barge Basin'],
+ ['Bedford crossing',shot([1920,-1374,eye,140,1]),'South Williamsburg · Over the BQE'],
+ ['Clinton Hill',shot([1240,7,eye,94,13]),'Clinton Avenue · Mansion row'],
+ ['Pratt campus',shot([1551,9,eye,113,4]),'Sculpture garden · Clinton Hill'],
+ ['Myrtle Avenue',shot([1478.54,-287.96,eye,-98,3]),'Clinton Hill · Myrtle Plaza']
 ].map(([title,point,sub])=>({
  title:title as string,sub:sub as string,
  get point(){

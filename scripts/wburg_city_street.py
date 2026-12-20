@@ -1,6 +1,8 @@
 """Attach NYC street, tree and sidewalk data to the additive city model."""
 from collections import defaultdict
+from dataclasses import dataclass
 import math
+from typing import Callable
 
 import numpy as np
 import shapely
@@ -48,16 +50,35 @@ def close(index, p, r):
     return bool(len(index.query(p, predicate='dwithin', distance=r)))
 
 
-def approaches(legacy, rows, walks, wall, terrain):
+@dataclass(frozen=True)
+class StreetSurvey:
+    # Callers supply the current coverage and prior ordered packs. In particular
+    # the latter determine the negative indices for previously undressed shells.
+    context: shapely.Geometry
+    extent: shapely.Geometry
+    yard: shapely.Geometry
+    public: shapely.Geometry
+    features: Callable
+    supplementary: Callable
+    unpack: Callable
+    busy: set
+    reservation: Callable
+
+
+north = StreetSurvey(context, extent, yard, public, lambda key: features('wburg/'+key),
+                     supplementary, unpack, busy, lambda x, z: 650 < x < 1720 and z < -180)
+
+
+def approaches(survey, legacy, rows, walks, wall, terrain):
     # Search by matching BIN and public sidewalk. A point beside an unrelated
     # neighboring building or behind the Navy Yard fence must not qualify.
     index = {}
-    known = {a[0] for a in unpack('addresses')}
+    known = {a[0] for a in survey.unpack('addresses')}
     buildings = {b[0]: polygon(b[7]) for b in legacy+rows if b[9] and b[0] != 3426897}
     inset = [g.buffer(-.79, quad_segs=2) for g in walks]
     paths = STRtree([g for g in inset if g.area > 3.2])
-    for loc, p in features('wburg/addresses'):
-        if loc.geom_type != 'Point' or not public.contains(loc):
+    for loc, p in survey.features('addresses'):
+        if loc.geom_type != 'Point' or not survey.public.contains(loc):
             continue
         num = (p['house_number'] or '').strip()
         street = ' '.join((p['full_street_name'] or '').split())
@@ -77,7 +98,7 @@ def approaches(legacy, rows, walks, wall, terrain):
             if .03 < d < 2.65:
                 beyond = Point(loc.x+(q.x-loc.x)*2.65/d, loc.y+(q.y-loc.y)*2.65/d)
                 q = nearest_points(walk, beyond)[0]
-            if q.distance(loc) < .6 or not public.contains(q) or close(wall, q, 1):
+            if q.distance(loc) < .6 or not survey.public.contains(q) or close(wall, q, 1):
                 continue
             if terrain(q.x, q.y) > .15 and fence.distance(q) > 1.2:
                 candidates.append(q)
@@ -88,13 +109,13 @@ def approaches(legacy, rows, walks, wall, terrain):
     return list(index.values())
 
 
-def frontages(legacy, rows, previous, wall, walk, push):
+def frontages(survey, legacy, rows, previous, wall, walk, push):
     # Index old shells only where the first street pass did not reach them.
     dressed = {a[0] for t in previous.values() for a in t['a']}
     for idx, b in enumerate(legacy+rows):
         if not b[9] or b[1] in (5, 8, 9, 14, 17) or b[3]-b[2] < 3.6:
             continue
-        if idx < len(legacy) and (idx in dressed or not context.intersects(polygon(b[7]))):
+        if idx < len(legacy) and (idx in dressed or not survey.context.intersects(polygon(b[7]))):
             continue
         ref = -1-idx if idx < len(legacy) else idx-len(legacy)
         ring = np.asarray(b[7][0]).reshape(-1, 2)
@@ -105,7 +126,7 @@ def frontages(legacy, rows, previous, wall, walk, push):
             if length < 3.2:
                 continue
             x, z = (a+c)*.5
-            if yard.contains(Point(x, z)):
+            if survey.yard.contains(Point(x, z)):
                 continue
             nx, nz = dz/length, -dx/length
             start = Point(x+nx*.43, z+nz*.43)
@@ -131,14 +152,14 @@ def frontages(legacy, rows, previous, wall, walk, push):
                 break
 
 
-def forestry(wall, walk, road, terrain):
-    prior = unpack('trees')
+def forestry(survey, wall, walk, road, terrain):
+    prior = survey.unpack('trees')
     old = STRtree([Point(*a[:2]) for a in prior])
     trees, seen = [], set()
-    for g, p in features('wburg/trees'):
+    for g, p in survey.features('trees'):
         if p['tpstructure'] != 'Full' or p['tpcondition'] == 'Dead':
             continue
-        if not context.contains(g) or extent.contains(g) or close(wall, g, .29):
+        if not survey.context.contains(g) or survey.extent.contains(g) or close(wall, g, .29):
             continue
         x, z = g.coords[0]
         key = (rnd(x), rnd(z))
@@ -154,19 +175,19 @@ def forestry(wall, walk, road, terrain):
     return trees, STRtree([Point(*a[:2]) for a in prior+trees])
 
 
-def curbs(walk, road, woody, previous, terrain, push):
+def curbs(survey, walk, road, woody, previous, terrain, push):
     # Split each curb at surveyed DOT ramps, using the same two-sided normal
     # test and panel layout as scripts/ramps.py.
     edges = walk.boundary.intersection(road.buffer(.22, quad_segs=2))
-    edges = edges.intersection(context).difference(extent).simplify(.17)
+    edges = edges.intersection(survey.context).difference(survey.extent).simplify(.17)
     segments = [shapely.segmentize(g, 4.7) for g in lines(edges) if g.length > .5]
     curblines = STRtree(segments)
     old = {r[0] for t in previous.values() for r in t.get('u', [])}
     cuts, panels = defaultdict(list), []
     occupied = defaultdict(list)
-    for p, attr in sorted(supplementary('ramps'), key=lambda q: int(q[1]['rampid'])):
+    for p, attr in sorted(survey.supplementary('ramps'), key=lambda q: int(q[1]['rampid'])):
         ident = int(attr['rampid'])
-        if ident in old or not context.contains(p) or extent.contains(p):
+        if ident in old or not survey.context.contains(p) or survey.extent.contains(p):
             continue
         line = segments[curblines.nearest(p)]
         if p.distance(line) > 2.2 or line.length < 1.4:
@@ -214,8 +235,8 @@ def curbs(walk, road, woody, previous, terrain, push):
     return STRtree(panels)
 
 
-def bike_lanes():
-    bikes = [(g, p) for g,p in supplementary('bikes')
+def bike_lanes(survey):
+    bikes = [(g, p) for g,p in survey.supplementary('bikes')
              if p['status'] == 'Current' and p['onoffst'] == 'ON' and not p['ret_date']]
     index = STRtree([g for g,p in bikes])
 
@@ -244,18 +265,18 @@ def bike_lanes():
     return codes
 
 
-def road_segments(old, road, walk, atlas):
+def road_segments(survey, old, road, walk, atlas):
     # The old atlas stores entire lines that intersect the old boundary.
     # Drawing those again creates competing labels in an otherwise shared tile.
-    prior = {tuple(r[1]) for r in unpack('atlas')['roads']}
+    prior = {tuple(r[1]) for r in survey.unpack('atlas')['roads']}
     prior_ids = {r[9] for t in old.values() for r in t['r']}
     crosses = set()
-    for g, p in features('wburg/streets'):
+    for g, p in survey.features('streets'):
         label = p['stname_label'] or p['full_street_name'] or ''
         kind = p['rw_type']
         pid = int(p['physicalid'])
         for line in lines(g):
-            if not context.intersects(line) or yard.contains(line):
+            if not survey.context.intersects(line) or survey.yard.contains(line):
                 continue
             path = xy(line.simplify(.6))
             if kind in ('1', '2', '3', '4', '6', '9', '14') and tuple(path) not in prior:
@@ -279,7 +300,7 @@ def road_segments(old, road, walk, atlas):
                     return Point(a[0]+dx*s-dz*t, a[1]+dz*s+dx*t)
 
                 mid = at(length/2)
-                if not road.contains(mid) or yard.contains(mid) or not context.contains(mid):
+                if not road.contains(mid) or survey.yard.contains(mid) or not survey.context.contains(mid):
                     continue
                 span = LineString([at(length/2, -21), at(length/2, 21)])
                 crossing = next((l for l in lines(span.intersection(road)) if l.distance(mid) < .01), None)
@@ -306,7 +327,7 @@ def road_segments(old, road, walk, atlas):
                 yield row, length, dx, dz, mid, total, at
 
 
-def dress_road(old, road, walk, woody, wall, panels, terrain, push):
+def dress_road(survey, old, road, walk, woody, wall, panels, terrain, push):
     # Reserve nearby pre-existing props and deduplicate across intersections.
     occupied = defaultdict(list)
 
@@ -325,18 +346,18 @@ def dress_road(old, road, walk, woody, wall, panels, terrain, push):
     for t in old.values():
         for k, col, r in [('f', 1, .85), ('v', 0, 2.6), ('p', 0, .55)]:
             for item in t[k]:
-                if 650 < item[col] < 1720 and item[col+1] < -180:
+                if survey.reservation(item[col], item[col+1]):
                     reserve(Point(*item[col:col+2]), r, force=True)
 
     def on_walk(q, clearance, trunk):
-        return (walk.contains(q) and not road.contains(q) and not yard.contains(q)
+        return (walk.contains(q) and not road.contains(q) and not survey.yard.contains(q)
                 and not close(wall, q, clearance) and not close(woody, q, trunk)
                 and fence.distance(q) > .8 and not close(panels, q, .36)
                 and terrain(q.x, q.y) > .15)
 
-    codes = bike_lanes()
+    codes = bike_lanes(survey)
     routes, lanes = [], {}
-    for row, length, dx, dz, mid, total, at in road_segments(old, road, walk, routes):
+    for row, length, dx, dz, mid, total, at in road_segments(survey, old, road, walk, routes):
         push('r', mid.x, mid.y, row)
         left, right, n, way, major, pid, label = row[4:11]
         pair = codes(mid, label, dx, dz)
@@ -349,7 +370,7 @@ def dress_road(old, road, walk, woody, wall, panels, terrain, push):
             toward = round(math.atan2(side*dz, -side*dx), 4)
             for station in np.arange(12.5, length-10, 32):
                 kind = 'signal' if station == 12.5 and (major or pid % 4 == 1) else 'lamp'
-                if side < 0 and not major and kind == 'lamp' and label not in busy:
+                if side < 0 and not major and kind == 'lamp' and label not in survey.busy:
                     continue
                 for shift in (0, 1.4, -1.3, 2.7):
                     u = at(station+shift, bound+side*.8)
@@ -370,12 +391,12 @@ def dress_road(old, road, walk, woody, wall, panels, terrain, push):
                     q = at(s, t)
                     footprint = Polygon([at(s+u, t+v) for u,v in
                                          [(-2.49, -1.17), (2.49, -1.17), (2.49, 1.17), (-2.49, 1.17)]])
-                    if (not road.covers(footprint) or walk.intersects(footprint) or yard.intersects(footprint)
+                    if (not road.covers(footprint) or walk.intersects(footprint) or survey.yard.intersects(footprint)
                             or close(wall, footprint, .28) or not reserve(q, 2.7)):
                         continue
                     angle = math.atan2(dx, dz)+(0 if way == 1 or (not way and side > 0) else math.pi)
                     push('v', q.x, q.y, [rnd(q.x), rnd(q.y), round(angle, 4), int(rng.integers(8))])
-            step = rng.uniform(10, 17) if label in busy else rng.uniform(14, 24) if major else rng.uniform(23, 39)
+            step = rng.uniform(10, 17) if label in survey.busy else rng.uniform(14, 24) if major else rng.uniform(23, 39)
             for s in np.arange(12+rng.uniform(0, 9), length-9, step):
                 for d in (rng.uniform(1.35, 2.85), 1.38, 2.42):
                     q = at(s, bound+side*d)
@@ -386,30 +407,30 @@ def dress_road(old, road, walk, woody, wall, panels, terrain, push):
     return routes, lanes
 
 
-def streets(legacy, rows, terrain, walks):
+def streets(legacy, rows, terrain, walks, survey=north):
     parts = defaultdict(tile)
 
     def push(kind, x, z, row):
         i, j = chunk(x, z)
         parts[f'{i}_{j}'][kind].append(row)
 
-    previous = unpack('street')
+    previous = survey.unpack('street')
     shells = [polygon(b[7]) for b in legacy+rows if b[9] and b[0] != 3426897]
     wall = STRtree(shells)
-    road = shapely.union_all([g for g,p in features('wburg/roads')
-                              if p['sub_code'] != '350030' and context.intersects(g)], grid_size=.01)
+    road = shapely.union_all([g for g,p in survey.features('roads')
+                              if p['sub_code'] != '350030' and survey.context.intersects(g)], grid_size=.01)
     walk = shapely.union_all(walks, grid_size=.01)
     shapely.prepare(road)
     shapely.prepare(walk)
-    trees, canopy = forestry(wall, walk, road, terrain)
+    trees, canopy = forestry(survey, wall, walk, road, terrain)
     print('Trees', len(trees), flush=True)
-    panels = curbs(walk, road, canopy, previous, terrain, push)
+    panels = curbs(survey, walk, road, canopy, previous, terrain, push)
     print('Curb ramps', len(panels.geometries), flush=True)
-    routes, lanes = dress_road(previous, road, walk, canopy, wall, panels, terrain, push)
-    frontages(legacy, rows, previous, wall, walk, push)
-    addresses = approaches(legacy, rows, walks, wall, terrain)
-    parks = [geom(one.simplify(2)) for g,p in features('wburg/parks')
-             if context.intersects(g) and not extent.intersects(g) and g.area > 700
+    routes, lanes = dress_road(survey, previous, road, walk, canopy, wall, panels, terrain, push)
+    frontages(survey, legacy, rows, previous, wall, walk, push)
+    addresses = approaches(survey, legacy, rows, walks, wall, terrain)
+    parks = [geom(one.simplify(2)) for g,p in survey.features('parks')
+             if survey.context.intersects(g) and not survey.extent.intersects(g) and g.area > 700
              for one in polygons(g)]
     print('Approaches', len(addresses), 'parks', len(parks), 'atlas lines', len(routes),
           'bike segments', len(lanes), {k: sum(len(t[k]) for t in parts.values()) for k in tile()}, flush=True)

@@ -5,9 +5,12 @@ import * as T from 'three'
 import {texture,touch,HeightField} from './data'
 import {Buildings} from './buildings'
 import {Uniforms,un,common} from './light'
+import {bedfordOpening} from './bedfordCut'
 import survey from '../data/wburg-ground.json'
+import east from '../data/east-ground.json'
 
 const revised=new Set(survey.revised)
+const revisedEast=new Set(east.revised)
 
 const groundVert=/*glsl*/`
  varying vec3 wp;
@@ -44,6 +47,7 @@ const groundFrag=common+river+relief+stoneCourse+/*glsl*/`
  uniform sampler2D road,pave,grass,roadN,paveN,grassN,photo,classes;
  uniform float entered;
  void main(){
+   ${bedfordOpening}
    vec3 n=normalize(wn);
    // Tile skirts share edge vertices with the ground. Use the actual
    // surface slope for snow so those vertical skirts leave no bare strips.
@@ -75,6 +79,17 @@ const groundFrag=common+river+relief+stoneCourse+/*glsl*/`
     float curb=1.-smoothstep(.025,.122,abs(mask.g-.514));
     float pavement=mask.r*(1.-walk);
     float turf=mask.b;
+    // The city mask projects the lower BQE median onto Bedford Avenue.
+    // Retain the two sidewalk strips but clear the false median above.
+    if(abs(wp.x-1933.)<27.&&abs(wp.z+1359.)<32.){
+     vec2 b=wp.xz-vec2(1933.45,-1359.13);
+     float middle=(1.-smoothstep(6.8,7.3,abs(dot(b,vec2(-.762,.648)))))*
+                  (1.-smoothstep(25.,29.,abs(dot(b,vec2(.648,.762)))));
+     pavement=max(pavement,middle);
+     walk*=1.-middle;
+     curb*=1.-middle;
+     mask.g*=1.-middle;
+    }
     vec3 ortho=texture2D(photo,st).rgb;
     float detail=(1.-smoothstep(60.,270.,dist));
     float lightness=dot(ortho,vec3(.23,.55,.22));
@@ -203,7 +218,7 @@ const outerFrag=common+river+relief+/*glsl*/`
  uniform sampler2D land;
  void main(){
   if(max(abs(wp.x+256.),abs(wp.z+256.))<1908.) discard;
-  if(wp.x>396.&&wp.x<2676.&&wp.z> -3956.&&wp.z< -140.)discard;
+  if(wp.x>396.&&wp.x<2676.&&wp.z> -3956.&&wp.z<1652.)discard;
   vec2 st=(wp.xz+6144.)/10240.;
   // The survey ends on land to the east and southeast. Continue that
   // plain into haze without sampling stretched border texels. Keep the
@@ -217,7 +232,7 @@ const outerFrag=common+river+relief+/*glsl*/`
   vec3 landCol=aerial*.79+vec3(.085,.079,.072);
   // Preserve the surveyed ground grade across both northern edges, then
   // ease into the horizon palette over the first 150 metres outside.
-  vec2 beyond=max(abs(wp.xz-vec2(1536.,-2048.))-vec2(1152.,1920.),vec2(0.));
+  vec2 beyond=max(abs(wp.xz-vec2(1536.,-1152.))-vec2(1152.,2816.),vec2(0.));
   float blend=smoothstep(0.,150.,length(beyond));
   landCol=mix(mix(aerial,aerial*.76+vec3(.082),.65),landCol,blend);
   if(landCol.r>.811&&landCol.g>.815&&landCol.b>.808&&wp.x< -5000.)landCol=vec3(.35,.36,.352);
@@ -273,10 +288,10 @@ export class Land {
  constructor(public h:HeightField,public buildings:Buildings,public lights:Uniforms,sectors:number[][],land:T.Texture,private shore:QuayTiles={}){
   this.quays=quayWalls(shore,lights)
   this.far=new T.ShaderMaterial({vertexShader:groundVert,fragmentShader:groundFrag,uniforms:lights})
-  const ok=new Set([...sectors,...survey.tiles].map(([i,j])=>i+'_'+j))
+  const ok=new Set([...sectors,...survey.tiles,...east.tiles].map(([i,j])=>i+'_'+j))
   // The overlapping sheets share one mesh and one cache entry per tile.
   for(let i=-8;i<=10;i++)for(let j=-15;j<=6;j++){
-   if((i>6||j< -8)&&(i<2||j>=0))continue
+   if(j< -8&&i<2)continue
    const x=i*256,z=j*256,key=i+'_'+j,far=grid(h,x,z,32,shore[key])
    const mesh=new T.Mesh(far,this.far);mesh.name='Ground '+key;mesh.renderOrder=1
    this.group.add(mesh)
@@ -302,7 +317,7 @@ export class Land {
  async load(s:Section) {
   s.loading=true;this.active++
   const path='world/ground/'+s.key
-  const maskPath=revised.has(s.key)?'world/ground/wburg-'+s.key:path
+  const maskPath=revisedEast.has(s.key)?'world/ground/east-'+s.key:revised.has(s.key)?'world/ground/wburg-'+s.key:path
   try{
    const [image,mask]=await Promise.allSettled([texture(path+'.webp',false,touch?2:5),texture(maskPath+'.png',false,touch?2:5)])
    if(image.status==='rejected'||mask.status==='rejected'){

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {type Block,type HeightField} from './data'
 import {Kit,type Finishes,type XZ} from './kit'
 import {common} from './light'
+import {bedfordTrench} from './bedfordCut'
 
 // Midway between the two NYC street centerlines, with deck elevations
 // sampled from the 2017 first returns (NAVD88). See scripts/wallabout.py.
@@ -49,9 +50,22 @@ const walls=[
  return {sign,halfLength,at,top}
 }))
 
+// Long sides of NYC structure 19230000020.0, projected into the
+// same coordinates as the fitted Bedford Avenue terrain patch.
+const bedfordRails:[XZ,XZ][]=[
+ [[1952.72,-1353.81],[1924.42,-1387.45]],
+ [[1943.29,-1330.81],[1914.17,-1364.95]]
+]
+
 export function bqeSolids(height:HeightField,out:Block[]){
  const add=(ring:number[],lo:number,hi:number,ground:number)=>{
   out.push([-76400-out.length,14,lo,hi,1,0,0,[ring],'',ground])
+ }
+ for(const [a,b] of bedfordRails){
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1])
+  const x=.18*(a[1]-b[1])/length,z=.18*(b[0]-a[0])/length
+  add([a[0]+x,a[1]+z,b[0]+x,b[1]+z,b[0]-x,b[1]-z,a[0]-x,a[1]-z],
+      Math.min(height.at(...a),height.at(...b))-.2,Math.max(height.at(...a),height.at(...b))+2.1,1)
  }
  for(let i=1;i<stations.length;i++){
   const a=stations[i-1],b=stations[i]
@@ -79,6 +93,22 @@ export function bqeSolids(height:HeightField,out:Block[]){
 
 export function bqe(materials:Finishes,h:HeightField){
  const k=new Kit(materials,h),points:number[]=[],colors:number[]=[],idx:number[]=[],uv:number[]=[]
+ for(const [a,b] of bedfordRails){
+  const f=k.face(a,b)
+  for(let i=0;i<=18;i++){
+   const u=f.l*i/18,y=f.h(u)
+   f.box(u,y+.68,0,.12,1.4,.13,0x4b5a58,'metal')
+   if(!i)continue
+   const v=f.l*(i-1)/18
+   for(const off of [.14,.57,1.26,1.38]){
+    k.beam(f.at(v,f.h(v)+off),f.at(u,y+off),off===.14?.29:.064,off===.14?0xa59e94:0x687776,'metal','box')
+   }
+   for(let j=1;j<12;j++){
+    const x=v+(u-v)*j/12
+    f.box(x,f.h(x)+.79,0,.027,.98,.027,0x47504f,'metal')
+   }
+  }
+ }
  const col=new T.Color()
  let length=0
  // Shared cross-sections prevent wedges of daylight at the curved spans.
@@ -113,6 +143,7 @@ export function bqe(materials:Finishes,h:HeightField){
   }
   length+=span
  }
+ bedfordTrench(h,points,colors,uv,idx,length)
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))

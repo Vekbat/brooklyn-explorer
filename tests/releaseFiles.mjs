@@ -9,7 +9,7 @@ const files=(...args)=>execFileSync('git',['ls-files','-z',...args,'--','.'],{en
 const tracked=files('--cached'),candidate=new Set([...tracked,...files('--others','--exclude-standard')])
 const heroes=new Set([...readFileSync('README.md','utf8').matchAll(/\]\((evidence\/final-[\w-]+\.jpg)\)/g)].map(m=>m[1]))
 const places=new Set([...readFileSync('docs/PLACES.md','utf8').matchAll(/\]\((?:https:\/\/brooklyn-explorer-3bhkj\.vercel\.app|http:\/\/127\.0\.0\.1:4178)\/#([\w-]+)\)/g)].map(m=>m[1]))
-assert.equal(places.size,61,'The launch guide must include all 61 public viewpoints')
+assert.equal(places.size,70,'The launch guide must include all 70 public viewpoints')
 assert(heroes.size>0,'Keep the README captures in Git')
 const errors=[]
 const hosted=JSON.parse(readFileSync('vercel.json','utf8')).headers

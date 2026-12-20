@@ -45,7 +45,10 @@ const labels=[
  ['Brownstone streets','Downtown through Boerum Hill to Cobble Hill'],
  ['East River flight','Fulton Ferry, DUMBO, Vinegar Hill & Bridge Plaza'],
  ['To Williamsburg','Fort Greene Park to Bedford Avenue via Domino Park'],
- ['Back to Fort Greene','Bedford Avenue to the monument via Clymer Street']
+ ['Back to Fort Greene','Bedford Avenue to the monument via Clymer Street'],
+ ['The Bedford loop','Kent Gate, the BQE underpass, Flushing Avenue and Bedford Avenue'],
+ ['Clinton Hill to the Yard','Fulton Street via Clinton Avenue, Pratt and Myrtle Plaza'],
+ ['Through the Navy Yard','Hudson Avenue to Kent Gate via Navy Street and the working waterfront']
 ]
 const pretty=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:0})
 const steps=(n:number)=>(n/1000).toFixed(1)+' km'
@@ -135,7 +138,7 @@ export class Hud{
    '<section class="pane" id="vertical">',button('up','Rise',ArrowUp),button('down','Descend',ArrowDown),'</section>',
    button('home','City Point',RotateCcw,'pane reset','<span>City Point</span>',18),'</div>',
    '<section id="boarding" class="pane" hidden aria-label="Board a vehicle">',
-   '<button data-action="board-ferry">Board LUNCH BOX</button><button data-action="board-b25">Board B25</button><button data-action="board-b52">Board B52</button><button data-action="board-train">Board D train</button></section>',
+   '<button data-action="board-ferry">Board LUNCH BOX</button><button data-action="board-b25">Board B25</button><button data-action="board-b52">Board B52</button><button data-action="board-train">Board D train</button><button data-action="board-shuttle">Board Yard shuttle</button></section>',
    '<section id="ride" class="pane" aria-label="Passenger controls" hidden><strong></strong>',
    '<button data-action="rideSpeed" aria-label="Change ride speed">1×</button><button data-action="leave">Disembark</button></section>',
    '<section id="trail" class="pane" hidden>',
@@ -488,11 +491,12 @@ export class Hud{
    const title=nav.ride?nav.rides!.name:named?nav.label:street||district
    const bus=title==='Fulton Mall buses'
    const train=title==='Manhattan Bridge'||title==='Manhattan Bridge path'
-   const showBoard=named&&!nav.ride&&!nav.trail&&!nav.tween&&(train||bus||title==='NYC Ferry'||title==='Ferry gangway')
+   const shuttle=title==='Yard shuttle'
+   const showBoard=named&&!nav.ride&&!nav.trail&&!nav.tween&&(train||bus||shuttle||title==='NYC Ferry'||title==='Ferry gangway')
    $('boarding').hidden=!showBoard
    if(showBoard){
     this.dismiss()
-    const actions=train?['board-train']:bus?['board-b25','board-b52']:['board-ferry']
+    const actions=shuttle?['board-shuttle']:train?['board-train']:bus?['board-b25','board-b52']:['board-ferry']
     for(const b of $('boarding').querySelectorAll('button'))b.hidden=!actions.includes(b.dataset.action!)
    }
    this.currentName=title
@@ -593,8 +597,8 @@ export class Hud{
     this.nycTime=!this.nycTime;this.lastNYC=-Infinity
     this.syncNYC(performance.now());this.syncSun();break
    case 'walk':case 'fly':case 'orbit':nav.switch(action,touch);break
-   case 'board-b25':case 'board-b52':case 'board-ferry':case 'board-train':
-    this.photos.stop();this.close();this.sunlight(false);nav.rides!.board(action.slice(6) as 'b25'|'b52'|'ferry'|'train');break
+   case 'board-shuttle':case 'board-b25':case 'board-b52':case 'board-ferry':case 'board-train':
+    this.photos.stop();this.close();this.sunlight(false);nav.rides!.board(action.slice(6) as 'shuttle'|'b25'|'b52'|'ferry'|'train');break
    case 'rideSpeed':
     if(nav.ride){const r=nav.rides!;r.rate=r.rate===4?1:r.rate*2;this.refresh()}
     break
@@ -769,7 +773,7 @@ export class Hud{
    '<p class="fine">Use the slider to skip ahead. Look around freely. Step away and use Rejoin to return. These paths are for the virtual model.</p></div>'
   }else if(kind==='map'){
    area.innerHTML='<div class="sheet"><canvas id="bigMap" aria-label="Street map"></canvas><div class="mapZoom pane">'+button('nextZoom','Zoom in',Plus)+button('prevZoom','Zoom out',Minus)+button('fitMap','Fit map',Maximize2,'','',18)+'</div></div>'+
-    '<div class="mapFoot"><span>'+glyph(MapPin,15)+'Choose a street or landmark</span><button data-action="credits">© City of New York</button></div>'
+    '<div class="mapFoot"><span>'+glyph(MapPin,15)+'Amber · Work zones</span><button data-action="credits">© City of New York</button></div>'
    this.chart.attach($<HTMLCanvasElement>('bigMap'),place=>this.select(place))
   }else if(kind==='bookmark'){
    area.innerHTML='<form id="saveForm"><label for="viewName">View name</label><input type="text" maxlength="54" id="viewName" autocomplete="off" spellcheck="false" required><p>Views stay in this browser. Open Saved in the places menu to return to them.</p><div><button class="secondary" type="button" data-action="saved">Saved views</button><button type="submit" class="accent">'+glyph(Bookmark,17)+'Save view</button></div></form>'
@@ -810,7 +814,7 @@ export class Hud{
   }else if(kind==='credits'){
    const link=(href:string,text:string)=>'<a href="'+href+'" rel="noopener noreferrer" target="_blank">'+text+glyph(ArrowUpRight,13)+'</a>'
    area.innerHTML='<div class="list guide sources"><p class="time">'+glyph(Sun,19)+'Dec 13, 2026 · '+clockTime(this.light.minute)+' EST</p>'+
-    '<p>Simulated winter light over ten connected districts from Downtown Brooklyn to Williamsburg. You can walk, fly and orbit through one continuous local model.</p>'+
+    '<p>Simulated winter light over twelve connected districts from Downtown Brooklyn to Clinton Hill and Williamsburg. The Yard visitor paths and shuttle are fictional. Amber areas on the map are closed to walking and landing. You can walk, fly and orbit through one continuous local model.</p>'+
     '<h3>What’s measured</h3><p>'+link('https://data.cityofnewyork.us/d/5zhs-2jue','NYC building footprints')+' and city records available in December 2026 locate buildings and streets. '+link('https://www.fisheries.noaa.gov/inport/item/64728','2017 LiDAR')+' informs heights and setbacks. Some buildings have newer records.</p>'+
     '<h3>What’s estimated</h3><p>Façades, storefronts, roof details, trees, paths, vehicles and people include artistic reconstruction. Street traffic and the looping ferry passage are simulated. Use Help to pause them. Distant Jersey City uses 2014 LiDAR with selected updates. A 2026 public plaza video and permit records suggest a sidewalk shed at the Dime Savings Bank. Its size and duration are uncertain. Use Help to hide it.</p>'+
     '<h3>Imagery and maps</h3><p>© City of New York. '+link('https://finder.nyc.gov/nyc-lib/tiles/index.html','NYC OTI aerial imagery')+', March 14–24, 2024, reprojected and color adjusted under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. NYC Open Data, MapPLUTO and MTA entrances.</p>'+

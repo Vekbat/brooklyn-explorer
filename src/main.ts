@@ -3,6 +3,9 @@ import {domino,dominoBins,adjustDomino,dominoTrees,dominoSolids} from './domino'
 import {williamsburgBridge,williamsburgBridgeSolids,marcyEntrances} from './williamsburgBridge'
 import {extendCity,reserveNorth,loadNorth} from './williamsburgData'
 import {connectNorth} from './north'
+import {clintonFacades,clintonSolids} from './clintonFacades'
+import {gardenSolids,pratt} from './pratt'
+import {yard} from './yard'
 import {wallabout,wallaboutSolids} from './wallabout'
 import {lampPools} from './lamps'
 import {bindPlaceLinks} from './placeLinks'
@@ -25,7 +28,7 @@ import {adjustRooflines,rooflineBins,mastEnvelope,contours} from './rooflines'
 import {currentSites,currentBins} from './current'
 import {adjustAtlantic,atlantic,atlanticBins,validAtlanticTree} from './atlantic'
 import {parkwalk} from './parkwalk'
-import {Buses} from './buses'
+import {Buses,YardShuttle} from './buses'
 import {Traffic} from './traffic'
 import {Ferry} from './ferry'
 import {sculptRoof,towerDetails} from './towerDetails'
@@ -62,7 +65,7 @@ import {Lighting} from './light'
 import {Buildings} from './buildings'
 import {Land} from './ground'
 import {quayFloor} from './quaywalk'
-import {type QuayTiles} from './quays'
+import {loadQuays} from './quays'
 
 const canvas=document.querySelector<HTMLCanvasElement>('#world')!
 const boot=document.getElementById('boot')!
@@ -90,7 +93,7 @@ async function start(){
  })
  const light=new Lighting(),optic=new Optics(light.uniforms.uDusk,light.uniforms.uFog),river=new River(light.uniforms)
  renderer.info.autoReset=false
- const [height,rows,far,sectors,landMap,furnish,allTrees,atlas,coast,paths,addresses,paintable,quays,survey]=await Promise.all([HeightField.open(),records<Block[]>('buildings'),records<Distant[]>('skyline'),fetch('/world/sectors.json').then(r=>r.json()),texture('world/land.png'),records<Record<string,Furnishing>>('street'),records<Tree[]>('trees'),records<Atlas>('atlas'),records<number[][][]>('coast'),fetch('/world/paths.json').then(r=>r.json()),records<Approach[]>('addresses'),inkBoundary(),records<QuayTiles>('quays'),loadNorth(),light.load()])
+ const [height,rows,far,sectors,landMap,furnish,allTrees,atlas,coast,paths,addresses,paintable,quays,survey]=await Promise.all([HeightField.open(),records<Block[]>('buildings'),records<Distant[]>('skyline'),fetch('/world/sectors.json').then(r=>r.json()),texture('world/land.png'),records<Record<string,Furnishing>>('street'),records<Tree[]>('trees'),records<Atlas>('atlas'),records<number[][][]>('coast'),fetch('/world/paths.json').then(r=>r.json()),records<Approach[]>('addresses'),inkBoundary(),loadQuays(),loadNorth(),light.load()])
  connectNorth(atlas)
  await extendCity(rows,far,furnish,allTrees,atlas,addresses,survey)
  for(const row of rows)if(row[0]===3335143&&row[9])row[8]='141 FLUSHING AVENUE'
@@ -118,7 +121,7 @@ async function start(){
  }
  const materials=new Finishes(light.uniforms)
  const station=fireboat(rows,materials,height)
- const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),
+ const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),...gardenSolids(height),...clintonSolids(),
   ...dominoSolids(height),...bedfordSolids(height),...williamsburgBridgeSolids(height)],height)
  reserveNorth(streets,furnish,trees,addresses)
  const bld=new Buildings(shells.filter(b=>!customNorth.has(b[0])&&!terminalCustom.has(b[0])&&!brownstoneCustom.has(b[0])&&!vinegarBins.has(b[0])&&!concordBins.has(b[0])&&!fireboatBins.has(b[0])).map(sculptRoof),distant,light.uniforms,height)
@@ -133,7 +136,8 @@ async function start(){
  const fronts=Object.values(furnish).flatMap(t=>t.a)
  const architecture=new Architecture(materials,height,rows,fronts,excluded,atlas.zones)
  const neighborhoods=new Neighborhoods(materials,streets,rows,fronts,excluded,furnish,atlas)
- scene.add(neighborhoods.group,wallabout(materials,height,rows),williamsburgBridge(materials,height),
+ const navy=yard(materials,height)
+ scene.add(clintonFacades(materials,height,rows),pratt(materials,height),navy.group,neighborhoods.group,wallabout(materials,height,rows),williamsburgBridge(materials,height),
   domino(materials,height,rows),bedford(materials,height,rows))
  const bridgeMotion=new BridgeMotion()
  const shed=temporary(materials,height)
@@ -145,7 +149,7 @@ async function start(){
  const skate=rink(materials,height)
  scene.add(skate)
  let glide:ReturnType<typeof fillRink>
- void life.load().then(()=>{glide=fillRink(skate,life)})
+ void life.load().then(()=>{glide=fillRink(skate,life);navy.staff(life)})
  scene.add(bld.group,land.group,land.quays,cityPoint(materials,height,rows),street.group,trees3d.group,life.group)
 
  const reflections=new Reflections(renderer,scene,light.uniforms)
@@ -161,8 +165,8 @@ async function start(){
  traffic.camera=cam;traffic.enabled=!nav.reduced
  const buses=new Buses(materials,streets,cam)
  const ferry=new Ferry(light.uniforms)
- const rides=new Rides(nav,traffic,buses,ferry,light.uniforms)
- scene.add(traffic.group,buses.group,ferry.group,rides.train.group)
+ const rides=new Rides(nav,traffic,buses,ferry,light.uniforms,new YardShuttle(materials,streets))
+ scene.add(rides.shuttle.group,traffic.group,buses.group,ferry.group,rides.train.group)
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{
   nav.reduced=e.matches
   if(nav.reduced){
@@ -235,6 +239,7 @@ async function start(){
   const sailing=ferry.update(cam,nav.paused||!traffic.enabled?0:game.waterfront?dt*.18:dt,traffic.enabled,nav.ride==='ferry'?rides.rate:1)
   const walking=life.animate(dt,traffic.enabled&&!nav.paused&&!nav.reduced&&!document.hidden,cam)
   const crossing=bridgeMotion.update(cam,dt,!nav.paused&&!nav.reduced&&!document.hidden)
+  const yardMoving=navy.update(pos,dt,light.minute,traffic.enabled&&!nav.paused&&!nav.reduced&&!document.hidden)
   const rail=rides.update(dt)
   rides.follow();game.update(now);hud.update(now)
   notes.update()
@@ -242,7 +247,7 @@ async function start(){
   photos.update(now)
   const snowing=weather.update(cam,dt,!nav.reduced&&!nav.paused&&!document.hidden)
   hud.sound.update(now,hud,ferry,buses,rides.train.group.visible?rides.train.body:undefined)
-  if(!timing.begin(now,historyChange||reflections.pending||land.settledRevision!==land.revision||hadBuses!==buses.group.visible||hadTraffic!==traffic.group.visible||life.pending||land.active>0||land.revision!==revision||light.dirty||!!nav.tween||nav.playing,!!hud.panel,snowing||rail||walking||crossing||skating||sailing||moving||rolling||river.active&&!nav.reduced)){
+  if(!timing.begin(now,historyChange||reflections.pending||land.settledRevision!==land.revision||hadBuses!==buses.group.visible||hadTraffic!==traffic.group.visible||life.pending||land.active>0||land.revision!==revision||light.dirty||!!nav.tween||nav.playing,!!hud.panel,snowing||yardMoving||rail||walking||crossing||skating||sailing||moving||rolling||river.active&&!nav.reduced)){
    raf=requestAnimationFrame(frame);return
   }
   revision=land.revision

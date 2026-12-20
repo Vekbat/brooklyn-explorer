@@ -1,6 +1,6 @@
 # Wallabout and the Brooklyn Navy Yard
 
-From Vanderbilt Avenue look northwest across Flushing Avenue for the white piers, factory windows and round corner number of Building 77. Head east past the Clinton and Steiner gates and follow the greenway around the hospital grounds. Turn north beside the BQE onto Williamsburg Street West, then northwest on Kent toward Clymer. The game keeps every Yard gate closed. Building 77's forecourt is public in the game and its doors stop the player. Actual access and opening times are on the [Yard's visitor page](https://www.brooklynnavyyard.org/directions-map/).
+From Vanderbilt Avenue look northwest across Flushing Avenue for the white piers, factory windows and round corner number of Building 77. Head east past the Clinton and Steiner gates and follow the greenway around the hospital grounds. Turn north beside the BQE onto Williamsburg Street West, then northwest on Kent toward Clymer. The [east extension](EAST.md) opens the Sands, Cumberland, Clinton and Kent gates for a fictional visitor walk. Building 77's forecourt is public in the game and its doors stop the player. Actual access and opening times are on the [Yard's visitor page](https://www.brooklynnavyyard.org/directions-map/).
 
 ## Ground controls
 

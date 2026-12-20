@@ -79,11 +79,11 @@ try{
  for(const u of trace.poses)if(u.d>.2||u.inside||u.stats.wall)console.log('destination',u.name,u.stats.xyz,'snap',u.d,'clipping',u.inside,u.first?.xyz)
  for(const u of trace.walkout)console.log('walk',u.pass[0].xyz,'to',u.pass.at(-1).xyz,[...new Set(u.pass.map(v=>v.district))])
  console.log('addresses',trace.addressCount)
- assert.equal(trace.sections.length,12)
+ assert.equal(trace.sections.length,18)
  for(const s of trace.sections){
   assert.equal(s.failures.length+s.bad.length+s.clipped,0,JSON.stringify(s))
   assert.ok(s.mind>1.68)
-  assert.ok(s.meters>[880,1500,1250,3200,5000,4400][s.index])
+  assert.ok(s.meters>[880,1500,1250,3200,5000,4400,2900,2300,2200][s.index])
  }
  for(const v of trace.poses)assert.ok(!v.stats.wall&&!v.inside&&v.d<1,JSON.stringify(v))
  assert.ok(trace.walkout.some(w=>w.pass[0].district==='Downtown Brooklyn'&&w.pass.at(-1).district==='Fort Greene'&&w.pass.at(-1).xyz[0]-w.pass[0].xyz[0]>300))

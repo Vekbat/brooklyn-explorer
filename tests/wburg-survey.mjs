@@ -32,7 +32,7 @@ globalThis.fetch=async path=>{
  return new Response(readFileSync(root+path))
 }
 const api=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
-const survey=read('williamsburg'),rows=read('buildings'),far=read('skyline')
+const survey=read('williamsburg'),east=read('east'),rows=read('buildings'),far=read('skyline')
 const furnish=read('street'),atlas=read('atlas'),trees=read('trees'),addresses=read('addresses')
 const count=rows.length,old=rows.slice(),before=new Set(old.map(b=>b[0]))
 const additions=new Set(survey.buildings.map(b=>b[0]))
@@ -63,7 +63,7 @@ for(const id of [3062080,3430625,3063105,3430716,3063655,3429924,3429921,3429922
 }
 api.connectNorth(atlas)
 await api.extendCity(rows,far,furnish,trees,atlas,addresses)
-assert.equal(rows.length,count+survey.buildings.length)
+assert.equal(rows.length,count+survey.buildings.length+east.buildings.length)
 assert(old.every((b,i)=>b===rows[i]),'The old positional indices must survive')
 assert(!far.some(b=>additions.has(b[3])))
 const fronts=items('a')
@@ -83,7 +83,7 @@ for(const key of ['f','p','v','u']){
 }
 // Preserve five coincident points that predate the extension. No new ones.
 const baseTreeLocations=new Set(read('trees').map(t=>t.slice(0,2).join()))
-assert.equal(new Set(trees.map(t=>t.slice(0,2).join())).size,baseTreeLocations.size+survey.trees.length)
+assert.equal(new Set(trees.map(t=>t.slice(0,2).join())).size,baseTreeLocations.size+survey.trees.length+east.trees.length)
 for(const [name,x,z] of addresses){
  assert(!api.insideYard(x,z)&&!name.includes('NAVY YARD')&&name!=='652 KENT AVE',name)
 }

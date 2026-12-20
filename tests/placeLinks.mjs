@@ -5,8 +5,8 @@ import {setup,report} from './browser.mjs'
 // Exercise the published guide itself. A renamed, duplicated or mistyped link fails here.
 const guide=readFileSync(new URL('../docs/PLACES.md',import.meta.url),'utf8')
 const links=[...guide.matchAll(/\[([^\]]+)\]\((?:https:\/\/brooklyn-explorer-3bhkj\.vercel\.app|http:\/\/127\.0\.0\.1:4178)\/(#[a-z0-9-]+)\)/g)].map(([,title,hash])=>({title,hash}))
-assert.equal(links.length,61)
-assert.equal(new Set(links.map(v=>v.hash)).size,61)
+assert.equal(links.length,70)
+assert.equal(new Set(links.map(v=>v.hash)).size,70)
 const wk=process.argv.includes('wk'),phone=process.argv.includes('phone')
 const log='placeLinks-'+(wk?'webkit':'chrome')+(phone?'-touch':'')
 const start=new URL(process.env.APP||'http://127.0.0.1:4178')

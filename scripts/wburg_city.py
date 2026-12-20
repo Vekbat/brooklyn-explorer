@@ -48,7 +48,7 @@ infill = {
 }
 
 
-def tiered(g, bid, h, floors, style, base, year, stats):
+def tiered(g, bid, h, floors, style, base, year, stats, shift):
     if bid in profiles:
         level, count, skin, outlines = profiles[bid]
         yield 0, base+level, skin, count, g
@@ -75,6 +75,7 @@ def tiered(g, bid, h, floors, style, base, year, stats):
     # The bank's custom collision volume already includes its drum and dome.
     if bid != 3063558 and year <= 2017 and g.area >= 345 and h >= 12:
         # Reuse the original roof break detector with a translated LiDAR frame.
+        shift_x, shift_z = shift
         tiers = city.to_segments(translate(g, shift_x, shift_z), base, h, style,
                                  floors, {'construction_year': year})
         if tiers:
@@ -85,7 +86,7 @@ def tiered(g, bid, h, floors, style, base, year, stats):
     yield 0, base+h, style, floors, g
 
 
-def make_parts(g, p, lot, terrain, stats):
+def make_parts(g, p, lot, terrain, stats, *, public=core, shift=(shift_x, shift_z)):
     bid = int(p['bin'])
     seed = int(p['doitt_id']) % 65521
     year = city.get_year(p, lot)
@@ -116,10 +117,10 @@ def make_parts(g, p, lot, terrain, stats):
     floors = (round(floors) if floors and 2.45 < h/floors < 5.15 else
               max(1, round(h/(3.2 if style in (0, 1, 4, 7, 11) else 3.76))))
     name = lot.get('address') or ''
-    if (not core.intersects(g) or p['mappluto_bbl'] == '3020230001'
+    if (not public.intersects(g) or p['mappluto_bbl'] == '3020230001'
             or style == 17 or bid == 3400004):
         name = ''
-    for low, top, skin, n, shape in tiered(g, bid, h, floors, style, base, year, stats):
+    for low, top, skin, n, shape in tiered(g, bid, h, floors, style, base, year, stats, shift):
         if shape.area < .4:
             continue
         yield [bid, skin, city.rnd(low or base), city.rnd(top), n, seed,

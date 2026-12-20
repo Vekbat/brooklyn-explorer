@@ -3,6 +3,7 @@ import type {Finishes,V} from './kit'
 import {common,un} from './light'
 import {clamp,touch,type Streets} from './data'
 import {passengerPose} from './rides'
+import {shuttleLoop} from './yardAccess'
 import path from '../data/buses.json'
 
 // +X is forward, +Z is the curb side. Lengths in metres.
@@ -22,10 +23,10 @@ const glyphs:Record<string,number[]>={
  ' ':[0,0,0,0,0,0,0],A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],
  C:[15,16,16,16,16,16,15],D:[30,17,17,17,17,17,30],J:[7,2,2,2,2,18,12],
  K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],N:[17,25,25,21,19,19,17],
- O:[14,17,17,17,17,17,14],R:[30,17,17,30,20,18,17],T:[31,4,4,4,4,4,4],
+ O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],R:[30,17,17,30,20,18,17],T:[31,4,4,4,4,4,4],
  W:[17,17,17,21,21,21,10],Y:[17,17,10,4,4,4,4],'2':[14,17,1,2,4,8,31],'5':[31,16,16,30,1,17,14]
 }
-function sign(west:boolean){
+function sign(west:boolean,shuttle=false){
  const canvas=document.createElement('canvas')
  canvas.width=640;canvas.height=80
  const c=canvas.getContext('2d')!
@@ -42,8 +43,8 @@ function sign(west:boolean){
    start+=size*6
   }
  }
- write(west?'B52':'B25',3,2)
- write(west?'DOWNTOWN BKLYN':'BROADWAY JCT',west?42:48,1)
+ write(shuttle?'NY':west?'B52':'B25',3,2)
+ write(shuttle?'YARD LOOP':west?'DOWNTOWN BKLYN':'BROADWAY JCT',west?42:48,1)
  const t=new T.CanvasTexture(canvas)
  t.anisotropy=4
  return t
@@ -606,10 +607,10 @@ class Coach {
  // The western block's measured lane center moves 35 cm toward the north curb.
  // The same curve and tangent orient the running gear, contact and clearance audit.
  offset(u:number){return this.lane-(this.i?smooth(-u,startBend,endBend)*bend:0)}
- private build(){
+ protected build(shuttle=false){
   const {i,materials}=this
   const shell=new Shell(i===1)
-  const uniforms={...materials.lights,...this.uniforms,west:un(i),board:un(sign(i===1))}
+  const uniforms={...materials.lights,...this.uniforms,west:un(i),board:un(sign(i===1,shuttle))}
   for(const layer of [shell.solid,shell.glass]){
    const glass=layer===shell.glass
    const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,
@@ -678,22 +679,76 @@ class Coach {
   const slope=bend*6*t*(1-t)/(endBend-startBend)
   const scale=this.dir/Math.sqrt(1+slope*slope)
   const dx=(ax-az*slope)*scale,dz=(az+ax*slope)*scale
+  this.pose(streets,x,z,dx,dz)
+ }
+ protected pose(streets:Streets,x:number,z:number,dx:number,dz:number){
   this.heading.setFromAxisAngle(Y,Math.atan2(-dz,dx))
   const at=(u:number,v:number)=>streets.heights.at(x+u*dx-v*dz,z+u*dz+v*dx)
-  const fl=at(front,-1.046),fr=at(front,1.046),rl=at(rear,-1.046),rr=at(rear,1.046)
-  const pitch=(fr+fl-rr-rl)/(2*(front-rear)),roll=(fr-fl+rr-rl)/4.184
-  const y=(rl+rr)*.5-rear*pitch
+  // Keep the terrain contacts and shadow mesh aligned with the shorter shuttle.
+  const {x:sx,z:sz}=this.body.scale
+  const f=front*sx,r=rear*sx,w=1.046*sz
+  const fl=at(f,-w),fr=at(f,w),rl=at(r,-w),rr=at(r,w)
+  const pitch=(fr+fl-rr-rl)/(2*(f-r)),roll=(fr-fl+rr-rl)/(4*w)
+  const y=(rl+rr)*.5-r*pitch
   this.group.position.set(x,y,z)
   this.body.position.y=.013
   this.body.quaternion.copy(this.heading).multiply(this.grade.setFromAxisAngle(Z,Math.atan(pitch)))
    .multiply(this.grade.setFromAxisAngle(X,-Math.atan(roll)))
   const g=this.shade.geometry,a=g.getAttribute('position'),uv=g.getAttribute('uv')
   for(let i=0;i<a.count;i++){
-   const u=(uv.getX(i)-.5)*14.6,v=(uv.getY(i)-.5)*4.7
+   const u=(uv.getX(i)-.5)*14.6*sx,v=(uv.getY(i)-.5)*4.7*sz
    a.setXYZ(i,u*dx-v*dz,at(u,v)-y+.053,u*dz+v*dx)
   }
   a.needsUpdate=true
  }
+}
+
+// A closed, metre-parameterized course with rounded corners. Reuse the
+// coach lighting and running gear at a shorter wheelbase for tight turns.
+export class YardShuttle extends Coach {
+ private offsets=[0]
+ readonly length:number
+ distance=0
+ private stop=0
+ constructor(materials:Finishes,private streets:Streets){
+  super(0,materials)
+  this.group.name='Navy Yard · visitor shuttle'
+  this.group.visible=false
+  this.body.scale.set(.67,.95,.87)
+  for(let i=1;i<shuttleLoop.length;i++){
+   const [x,z]=shuttleLoop[i],a=shuttleLoop[i-1]
+   this.offsets.push(this.offsets[i-1]+Math.hypot(x-a[0],z-a[1]))
+   if(Math.hypot(x-828,z+917)<Math.hypot(shuttleLoop[this.stop][0]-828,shuttleLoop[this.stop][1]+917))this.stop=i
+  }
+  this.length=this.offsets.at(-1)!
+  this.distance=this.offsets[this.stop]
+ }
+ private sample(d:number){
+  d=T.MathUtils.euclideanModulo(d,this.length)
+  let i=1
+  while(this.offsets[i]<d)i++
+  const [x,z]=shuttleLoop[i-1],[a,b]=shuttleLoop[i],u=(d-this.offsets[i-1])/(this.offsets[i]-this.offsets[i-1])
+  return [x+(a-x)*u,z+(b-z)*u]
+ }
+ depart(){this.distance=this.offsets[this.stop]}
+ update(cam:T.Vector3,dt:number,riding:boolean){
+  const [px,pz]=this.sample(this.distance)
+  const close=Math.hypot(px-cam.x,pz-cam.z)
+  this.group.visible=riding||close<185&&close>4.9
+  if(!riding&&(cam.x<380||cam.x>1460||cam.z< -1320||cam.z> -560))return false
+  this.distance=(this.distance+dt*6.4)%this.length
+  if(!this.group.visible)return false
+  if(!this.body.children.length)this.build(true)
+  const [x,z]=this.sample(this.distance),[a,b]=this.sample(this.distance-2),[c,d]=this.sample(this.distance+2)
+  const span=Math.hypot(c-a,d-b)
+  this.pose(this.streets,x,z,(c-a)/span,(d-b)/span)
+  this.uniforms.riding.value=riding?1:0
+  this.uniforms.spin.value=(this.distance/hub)%(Math.PI*2)
+  this.uniforms.fade.value=this.shade.material.uniforms.fade.value=riding?1:smooth(close,4.9,8)*(1-smooth(close,155,185))
+  return dt>0
+ }
+ view(){return passengerPose(this.body,5.66,2.06,.56)}
+ exit(){return this.body.localToWorld(new T.Vector3(0,0,2.6))}
 }
 
 export class Buses {

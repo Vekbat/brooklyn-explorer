@@ -265,15 +265,19 @@ export class Lighting {
  }
  async load(){
   const u=this.uniforms
-  const core=Promise.all([binary('coredist'),binary('wburg-coredist')]).then(([base,north])=>{
-   if(base.length!==512*512||north.length!==256*416)throw Error('Unexpected boundary distance dimensions')
-   // Distance to a union is the nearer of the two distances. The rasters
+  const core=Promise.all([binary('coredist'),binary('wburg-coredist'),binary('east-coredist')]).then(([base,north,east])=>{
+   if(base.length!==512*512||north.length!==256*416||east.length!==356*440)throw Error('Unexpected boundary distance dimensions')
+   // Distance to a union is the nearer of the distances. The rasters
    // share 10 m pixel centres and 2 m codes so this needs no resampling.
    const pixels=new Uint8Array(624*576).fill(255)
    for(let j=0;j<512;j++)pixels.set(base.subarray(j*512,(j+1)*512),(j+64)*624)
    for(let j=0;j<416;j++)for(let i=0;i<256;i++){
     const k=368+i+624*j
     pixels[k]=Math.min(pixels[k],north[i+j*256])
+   }
+   for(let j=0;j<440;j++)for(let i=0;i<356;i++){
+    const k=268+i+624*(136+j)
+    pixels[k]=Math.min(pixels[k],east[i+j*356])
    }
    const tex=new T.DataTexture(pixels,624,576,T.RedFormat)
    tex.magFilter=tex.minFilter=T.LinearFilter

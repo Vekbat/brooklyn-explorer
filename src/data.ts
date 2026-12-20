@@ -40,24 +40,26 @@ export async function texture(path:string,repeat=false,aniso=2){
  tex.needsUpdate=true
  return tex
 }
-// One R8 sampler for both surveys. Two pages cover Brooklyn, overlapping
+// One R8 sampler for all surveys. Two pages cover Brooklyn, overlapping
 // by two metres to keep bilinear filtering continuous across z = -256.
 // The third page runs north/south to stay within 4096 px on mobile.
 const page=4096*2048
 export function roadIndex(x:number,z:number){
  const i=Math.floor(x),j=Math.floor(z)
  if(i>=640&&i<2688&&j>=-3968&&j< -128)return 2*page+(i-640)*4096+j+3968
+ if(i>=1408&&i<2688&&j>=-128&&j<1664)return 3*page+(j+128)*4096+i-1408
  if(i< -2304||i>=1792||j< -2303||j>=1791)return -1
  return i+2304+(j< -256?(j+2303)*4096:page+(j+257)*4096)
 }
 export async function inkBoundary(){
- const [bytes,north]=await Promise.all([binary('roadmask'),binary('wburg-roadmask')])
- if(bytes.length!==2*page||north.length!==page)throw Error('Roadbed mask dimensions changed')
- const data=new Uint8Array(3*page)
+ const [bytes,north,east]=await Promise.all([binary('roadmask'),binary('wburg-roadmask'),binary('east-roadmask')])
+ if(bytes.length!==2*page||north.length!==page||east.length!==1280*1792)throw Error('Roadbed mask dimensions changed')
+ const data=new Uint8Array(4*page)
  data.set(bytes.subarray(4096,page+4096))
  data.set(bytes.subarray(page-4096,2*page-4096),page)
  data.set(north,2*page)
- const tex=new T.DataArrayTexture(data,4096,2048,3)
+ for(let j=0;j<1792;j++)data.set(east.subarray(j*1280,j*1280+1280),3*page+j*4096)
+ const tex=new T.DataArrayTexture(data,4096,2048,4)
  tex.format=T.RedFormat
  tex.magFilter=tex.minFilter=T.LinearFilter
  tex.generateMipmaps=false;tex.needsUpdate=true
@@ -68,16 +70,23 @@ function metres(a:Int16Array,stride:number,u:number,v:number){
  return ((a[n]*(1-f)+a[n+1]*f)*(1-g)+(a[n+stride]*(1-f)+a[n+stride+1]*f)*g)*.02
 }
 export class HeightField {
- constructor(public data:Int16Array,public islands:Relief[]=[],public north?:Int16Array){ }
+ constructor(public data:Int16Array,public islands:Relief[]=[],public north?:Int16Array,public east?:Int16Array){ }
  static async open(){
-  const [bytes,islands,approach,north]=await Promise.all([binary('terrain'),records<Relief[]>('islands'),
-   records<Relief>('approach'),binary('wburg-terrain')])
+  const [bytes,islands,approach,north,east]=await Promise.all([binary('terrain'),records<Relief[]>('islands'),
+   records<Relief>('approach'),binary('wburg-terrain'),binary('east-terrain')])
   islands.push(approach)
-  if(bytes.byteLength!==2049*2049*2||north.byteLength!==1153*1921*2)throw Error('Terrain size mismatch')
-  return new HeightField(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),islands,
-   new Int16Array(north.buffer,north.byteOffset,north.byteLength/2))
+  if(bytes.byteLength!==2049*2049*2||north.byteLength!==1153*1921*2||east.byteLength!==(513*897+65*65)*2)throw Error('Terrain size mismatch')
+  const n=new Int16Array(north.buffer,north.byteOffset,north.byteLength/2)
+  const e=new Int16Array(east.buffer,east.byteOffset,east.byteLength/2)
+  // Bedford crosses the BQE on a deck. Patch the bare-earth trench only
+  // within the original northern grid, without rewriting its source pack.
+  const deck=e.subarray(513*897)
+  for(let j=0;j<65;j++)n.set(deck.subarray(j*65,j*65+65),(1272+j)*1153+743)
+  return new HeightField(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),islands,n,e.subarray(0,513*897))
  }
  at(x:number,z:number){
+  if(this.east&&x>=1664&&x<=2688&&z>=-128&&z<=1664)
+   return metres(this.east,513,(x-1664)*.5,(z+128)*.5)
   if(this.north&&x>=384&&x<=2688&&z>=-3968&&z<=-128)
    return metres(this.north,1153,(x-384)*.5,(z+3968)*.5)
   if(x< -2304||z< -2176)for(const [ox,oz,s,w,d,p] of this.islands){

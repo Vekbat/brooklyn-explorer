@@ -16,13 +16,13 @@ try{
   function check(value,reason){if(!value)throw Error(reason);checks.push(reason)}
   const field=light.uniforms.coreDist.value.image
   check(field.width===624&&field.height===576&&field.data.length===624*576,'single-channel field')
-  check(n.coverage.inside(-31,130)&&!n.coverage.inside(1160,0),'exact core')
-  check(n.validLand(1160,0)&&!n.validLand(1180,0)&&!n.validLand(1320,0),'street-width margin')
-  for(const x of [1160,1180,1240,1280,1300]){
+  check(n.coverage.inside(-31,130)&&n.coverage.inside(1320,0)&&!n.coverage.inside(1920,0),'exact core')
+  check(n.validLand(1920,0)&&!n.validLand(1940,0)&&!n.validLand(2120,0),'street-width margin')
+  for(const x of [1914,1940,1980,2020,2060]){
    const d=edge(x,0),min=n.streets.heights.at(x,0)+1.72+Math.min(130,d*.45)
    check(Math.abs(n.flyFloor(x,0)-min)<1e-5&&!n.fits(x,0,min-.2)&&n.fits(x,0,min+.2),'bowl at '+x)
   }
-  for(const x of [1320,1380,1460,1540])check(edge(x,0)>160&&!n.fits(x,0,1400),'high outer limit '+x)
+  for(const x of [2100,2160,2240,2320])check(edge(x,0)>160&&!n.fits(x,0,1400),'high outer limit '+x)
   const scenic=['NYC Ferry','East River','New York Harbor','The waterfront','Manhattan Bridge','The Promenade','Roebling Rink']
   for(const title of scenic){
    const p=hud.places.find(a=>a.title===title).point
@@ -33,9 +33,9 @@ try{
   const fly=(x,h=212)=>({mode:'fly',x,z:0,h,yaw:90,pitch:0})
   n.jump(fly(0,1400),'',true)
   check(n.pos.y===500&&!n.fits(0,0,501)&&n.fits(0,0,500),'high bookmark and flight ceiling')
-  n.jump(fly(1750,2),'',true)
+  n.jump(fly(2500,2),'',true)
   check(Math.abs(edge(n.pos.x,n.pos.z)-160)<.06&&n.h>=73.71,'project distant saved view')
-  n.jump(fly(1250),'',true)
+  n.jump(fly(2000),'',true)
   const initial=n.pos.x
   n.keys.add('KeyW');n.keys.add('ShiftLeft')
   for(let i=0;i<65;i++)n.step(.04)
@@ -101,7 +101,7 @@ try{
  await id('places','.location')
  const q=p.locator('#query')
  for(const [value,title,kind] of [
-  ['South 5th','S 5 Street','Street'],['North 7th Street','N 7 Street','Street'],
+  ['68 Clinton Avenue','68 Clinton Ave','Clinton Hill'],['South 5th','S 5 Street','Street'],['North 7th Street','N 7 Street','Street'],
   ['141 Flushing','141 Flushing Ave','Wallabout'],
   ['Schermerhorn','Schermerhorn Street','Street'],['Court Street','Court Street','Street'],
   ['Montague','Montague Street','Street'],['MetroTech Roadway','MetroTech Roadway','Street'],
@@ -161,15 +161,15 @@ try{
  console.log('inventory',results.inventory)
  // Exclude the Yard's South Street. Directional aliases now share a
  // single index entry, e.g. 94 North 1 Street and 94 N 1 St.
- assert.equal(results.inventory.streets,235)
- assert.equal(results.inventory.stations,12)
+ assert.equal(results.inventory.streets,252)
+ assert.equal(results.inventory.stations,14)
  assert.equal(results.inventory.lines,17)
- assert.equal(results.inventory.addresses,exhaustive?14652:638)
+ assert.equal(results.inventory.addresses,exhaustive?16429:715)
  // Numeric train-line queries also match house numbers. Count only the
  // address-query phase here, then verify the combined inventory separately.
- assert.equal(results.inventory.addressResults,exhaustive?10863:471)
- assert.equal(results.inventory.landings,exhaustive?11283:891)
- for(const outside of ['68 Clinton Avenue','556 Baltic Street']){
+ assert.equal(results.inventory.addressResults,exhaustive?13737:598)
+ assert.equal(results.inventory.landings,exhaustive?14180:1041)
+ for(const outside of ['1140 Bedford Avenue','556 Baltic Street']){
   await q.fill(outside)
   assert.equal(await p.locator('#results .place').count(),0)
  }
@@ -186,7 +186,8 @@ try{
   const {chart}=window.bk,ctx=document.getElementById('bigMap').getContext('2d')
   ctx.save();ctx.resetTransform()
   const test=ctx.isPointInPath(chart.border,-31,130,'evenodd')&&!ctx.isPointInPath(chart.veil,-31,130,'evenodd')&&
-   ctx.isPointInPath(chart.veil,1320,0,'evenodd')&&chart.districts.size===10&&
+   ctx.isPointInPath(chart.veil,2120,0,'evenodd')&&chart.districts.size===12&&
+   ctx.isPointInPath(chart.border,1320,0,'evenodd')&&
    ctx.isPointInPath(chart.border,2135,-2973,'evenodd')&&!ctx.isPointInPath(chart.veil,1033,-761,'evenodd')
   ctx.restore();return test
  }))
@@ -284,8 +285,8 @@ try{
  await list();await id('place-2')
  assert(await p.evaluate(()=>{
   const n=window.bk.nav
-  const {x,z}=n.coverage.limit(1320,0)
-  return n.mode==='fly'&&n.pos.x===x&&n.pos.z===z&&x<1320&&n.fits(x,z,n.pos.y)
+  const [x,z]=n.nearest(1320,0)
+  return n.mode==='walk'&&n.pos.x===x&&n.pos.z===z&&n.fits(x,z,n.pos.y,true)
  }))
  await list();await id('place-3')
  assert(await p.evaluate(()=>{

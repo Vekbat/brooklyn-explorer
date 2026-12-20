@@ -12,17 +12,18 @@ const source=await rolldown({input:'wallabout-check',plugins:[{
   export {wallaboutSolids} from './src/wallabout.ts'
   export {greenway} from './src/wallaboutGreenway.ts'
   export {Streets,HeightField} from './src/data.ts'
-  export {insideYard} from './src/north.ts'`}
+  export {restrictedGround} from './src/north.ts'`}
 }]})
 const {output}=await source.generate({format:'es'})
 await source.close()
 globalThis.matchMedia=()=>({matches:false})
-const {wallaboutSolids,greenway,Streets,HeightField,insideYard}=await import(
+const {wallaboutSolids,greenway,Streets,HeightField,restrictedGround}=await import(
  'data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
 const bytes=inflateSync(fs.readFileSync('public/world/wburg-terrain.bin'))
 const dem=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2)
 assert.equal(dem.length,1153*1921)
-const height=new HeightField(new Int16Array(),[],dem)
+const raw=inflateSync(fs.readFileSync('public/world/terrain.bin'))
+const height=new HeightField(new Int16Array(raw.buffer,raw.byteOffset,raw.length/2),[],dem)
 const blocks=wallaboutSolids(height)
 const records=name=>JSON.parse(inflateSync(fs.readFileSync('public/world/'+name+'.bin')))
 const north=records('williamsburg')
@@ -44,7 +45,7 @@ function along(name,line,offsets,solid=false){
    assert.ok(Number.isFinite(eye(a,b)))
    assert.equal(streets.solid(a,b,eye(a,b),solid?0:.32),solid,name+' '+[a,b,side])
    if(!solid){
-    assert.equal(insideYard(a,b),false,name+' yard '+[a,b])
+    assert.equal(restrictedGround(a,b),false,name+' yard '+[a,b])
     assert.equal(publicStreets.solid(a,b,eye(a,b),.32),false,name+' building '+[a,b])
    }
    count++
@@ -52,7 +53,16 @@ function along(name,line,offsets,solid=false){
  }
  summary[name]=count
 }
-along('fence',fence,[0],true)
+// All original panels remain solid except the Clinton and Kent portals.
+for(const [start,end] of [[0,5],[6,28],[29,30]]){
+ along('fence '+start,fence.slice(start*2,2*end+2),[0],true)
+}
+for(const i of [5,28]){
+ const x=(fence[2*i]+fence[2*i+2])/2,z=(fence[2*i+1]+fence[2*i+3])/2
+ assert(!publicStreets.solid(x,z,eye(x,z),.32),'open portal at '+i)
+}
+const west=fromDisk('yardAccess').west
+for(const [a,b] of [[0,8],[9,12],[13,14]])along('western perimeter '+a,west.slice(a,b+1).flat(),[0],true)
 along('freight frontage',fromDisk('kentLot').slice(0,7).flat(),[0],true)
 along('Kent sidewalk',[1317,-1476,1292,-1550,1259.5,-1650,1230,-1740],[-.45,0,.45])
 along('greenway',greenway.flat(),[-1.4,0,1.4])

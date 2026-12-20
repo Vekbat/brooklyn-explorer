@@ -1,4 +1,6 @@
-import {insideYard,schaeferPier} from './north'
+import access from '../data/yardAccess.json'
+import freight from '../data/kentLot.json'
+import {insideYard,restrictedGround,schaeferPier} from './north'
 import {type Atlas,type Block,clamp,contains,rad,extents} from './data'
 import {destinations,eye,Navigation,shot,type Shot} from './navigation'
 
@@ -55,7 +57,7 @@ function roadPin(r:number[],nav:Navigation){
  for(let i=2;i<r.length;i+=2)length+=Math.hypot(r[i]-r[i-2],r[i+1]-r[i-1])
  if(length<=1)return
  let mid=length/2
- const inside=(p:{x:number,z:number})=>nav.coverage.inside(p.x,p.z)
+ const inside=(p:{x:number,z:number})=>nav.coverage.inside(p.x,p.z)&&!restrictedGround(p.x,p.z)
  if(!inside(roadSample(r,mid))){
   // A short end may be the only section inside the core, as on First Avenue.
   const end=[0,length].find(d=>inside(roadSample(r,d)))
@@ -82,6 +84,8 @@ export class Chart{
  veil:Path2D
  districts=new Map<string,Path2D>()
  visited=new Set<string>()
+ private work=polygonSet([...access.mapped,[freight.flat()]])
+ private visitor=new Path2D()
  private candidates:Candidate[]=[]
  zones:{name:string,rings:number[][],limits:ReturnType<typeof extents>}[]
  grid=new Map<number,Cell>()
@@ -95,6 +99,7 @@ export class Chart{
  miniBuffer=document.createElement('canvas')
  constructor(public nav:Navigation,public atlas:Atlas,coast:number[][][],blocks:Block[],fronts:number[][],addresses:Approach[],entrances:Entrance[]){
   this.coast=polygonSet(coast)
+  for(const line of access.lines)path(this.visitor,line.flat(),false)
   this.manhattan=polygonSet(coast.filter(r=>contains(r,-2400,-1850)))
   this.governors=polygonSet(coast.filter(r=>contains(r,-3030,322)))
   this.parks=polygonSet(atlas.parks)
@@ -133,7 +138,8 @@ export class Chart{
    if(!text||r.length<4||type!=='1'&&type!=='6')continue
    // Keep service roads visible as context without directing players into
    // the Yard. South Street also crosses the recessed public forecourt.
-   if(insideYard(x,z)||text==='SOUTH ST'&&x>930&&x<1050&&z< -770||
+   // First Avenue has an accessible end on Navy Street.
+   if((insideYard(x,z)&&text!=='1 AVE')||text==='SOUTH ST'&&x>930&&x<1050&&z< -770||
       text==='WASHINGTON AVE'&&x>1300&&x<1340&&z< -1400&&z> -1480)continue
    const u=r[r.length-2]-r[0],v=r[r.length-1]-r[1],length=Math.hypot(u,v)
    const name=titleCase(text).replace(/ Street$/,' St').replace(/ Avenue$/,' Ave')
@@ -284,6 +290,9 @@ export class Chart{
    ctx.fillStyle='rgba(5,12,20,.47)';ctx.fill(this.veil,'evenodd')
    ctx.lineWidth=1.5/k;ctx.strokeStyle='#ccedbbd9';ctx.stroke(this.border)
   }
+  ctx.fillStyle='rgba(231,155,64,.32)';ctx.fill(this.work,'evenodd')
+  ctx.lineWidth=Math.max(.85/k,1.3);ctx.strokeStyle='#efb46b';ctx.stroke(this.work)
+  ctx.strokeStyle='#f2efcf';ctx.lineWidth=Math.max(1.4/k,3);ctx.stroke(this.visitor)
   if(this.nav.trail){
    const p=new Path2D()
    path(p,this.nav.trail.points.flatMap(row=>row.slice(0,2)),false)
@@ -351,7 +360,7 @@ export class Chart{
   this.base(ctx,w,h,c,false)
   const xp=(x:number)=>(x-c.x)*c.scale+w/2,yp=(z:number)=>(z-c.z)*c.scale+h/2
   this.spots=[]
-  const poi=['City Point','Fort Greene Park','Williamsburg','Domino Park','Wallabout','South Williamsburg','DUMBO','Boerum Hill','Brooklyn Heights','Cobble Hill','Vinegar Hill','Fulton Ferry','Bridge Plaza','The Promenade','Brooklyn Bridge','BAM','Borough Hall','Brooklyn Paramount','Fulton Mall','Flatbush & DeKalb','7 DeKalb','Williamsburgh Savings Bank']
+  const poi=['City Point','Fort Greene Park','Brooklyn Navy Yard','Clinton Hill','Williamsburg','Domino Park','Wallabout','South Williamsburg','DUMBO','Boerum Hill','Brooklyn Heights','Cobble Hill','Vinegar Hill','Fulton Ferry','Bridge Plaza','The Promenade','Brooklyn Bridge','BAM','Borough Hall','Brooklyn Paramount','Fulton Mall','Flatbush & DeKalb','7 DeKalb','Williamsburgh Savings Bank']
   for(const p of destinations)if(p.point.mode==='walk'&&!poi.includes(p.title))poi.push(p.title)
   const selected=poi.map(title=>destinations.find(p=>p.title===title)!).filter(Boolean)
   ctx.font='560 '+(w<460?'10':'12')+'px "Inter Variable",sans-serif'

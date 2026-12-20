@@ -4,7 +4,13 @@ import {setup} from './browser.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {inflateSync} from 'node:zlib'
 import assert from 'node:assert/strict'
-const tiles=JSON.parse(inflateSync(readFileSync('public/world/quays.bin')))
+const unpack=name=>JSON.parse(inflateSync(readFileSync('public/world/'+name+'.bin')))
+const tiles=unpack('quays'),yard=unpack('yard-quays')
+for(const [id,tile] of Object.entries(yard)){
+ const prior=tiles[id]
+ if(prior)for(const [i,a] of prior.slice(0,4).entries())assert.deepEqual(tile[i].slice(0,a.length),a)
+ tiles[id]=tile
+}
 const stats={squareCount:0,triangleCount:0,wallCount:0,wallLength:0,maxSpan:0,overlap:0,minimumY:Infinity,maximumY:-Infinity}
 const occupied=new Set(),exposed=new Set(),claimed=new Set()
 for(const [key,[slots,P,T,E,S]] of Object.entries(tiles)){

@@ -40,7 +40,7 @@ function layout(site:Site){
  const heights=site.district==='Brooklyn Heights',vinegar=site.district==='Vinegar Hill'
  const mill=site.district==='DUMBO'&&(warehouse||style===1&&f.l>12)
  const federal=row&&((heights&&seed%3!==0)||(vinegar&&seed%5!==0)||(site.district==='Cobble Hill'&&seed%4===1))
- const ornate=row&&!federal&&(site.district==='Boerum Hill'||site.district==='Fort Greene'||seed%4===0)
+ const ornate=row&&!federal&&(site.district==='Boerum Hill'||site.district==='Fort Greene'||site.district==='Clinton Hill'||seed%4===0)
  const [spacing,wr,hr]=modules[style]
  const count=Math.max(1,Math.round(f.l/spacing)),pitch=f.l/count
  const storey=shop?Math.min(height*.97,5.2):0

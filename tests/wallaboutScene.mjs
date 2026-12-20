@@ -47,7 +47,7 @@ try{
    meshes++
    triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.count??1)
   })
-  for(const [x,z] of [[1121,-781],[1290,-771],[1704,-875],[1622,-1120],[1322,-1438]]){
+  for(const [x,z] of [[1105,-781],[1290,-771],[1704,-875],[1622,-1120],[1311,-1438]]){
    if(nav.validLand(x,z)||nav.nearest(x,z))throw Error('Private side accessible '+[x,z])
   }
   nav.clear()
