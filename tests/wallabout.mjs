@@ -53,6 +53,8 @@ function along(name,line,offsets,solid=false){
  summary[name]=count
 }
 along('fence',fence,[0],true)
+along('freight frontage',fromDisk('kentLot').slice(0,7).flat(),[0],true)
+along('Kent sidewalk',[1317,-1476,1292,-1550,1259.5,-1650,1230,-1740],[-.45,0,.45])
 along('greenway',greenway.flat(),[-1.4,0,1.4])
 // Fixtures and trunks have no individual collision hull in the city model.
 const fixtures=Object.values(records('street')).concat(Object.values(north.street)).flatMap(t=>t.f.map(f=>f.slice(1,3)))

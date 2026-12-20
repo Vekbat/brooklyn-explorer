@@ -213,7 +213,13 @@ const outerFrag=common+river+relief+/*glsl*/`
   float apron=smoothstep(.978,1.,max(st.x,st.y));
   float inland=max(step(.998,st.x),smoothstep(-3300.,-2350.,wp.x));
   solid=mix(solid,inland,apron);
-  vec3 landCol=overhead(wp.xz)*.79+vec3(.085,.079,.072);
+  vec3 aerial=overhead(wp.xz);
+  vec3 landCol=aerial*.79+vec3(.085,.079,.072);
+  // Preserve the surveyed ground grade across both northern edges, then
+  // ease into the horizon palette over the first 150 metres outside.
+  vec2 beyond=max(abs(wp.xz-vec2(1536.,-2048.))-vec2(1152.,1920.),vec2(0.));
+  float blend=smoothstep(0.,150.,length(beyond));
+  landCol=mix(mix(aerial,aerial*.76+vec3(.082),.65),landCol,blend);
   if(landCol.r>.811&&landCol.g>.815&&landCol.b>.808&&wp.x< -5000.)landCol=vec3(.35,.36,.352);
   landCol=mix(landCol,vec3(.465,.452,.434),apron);
   landCol=reliefShade(fringeStone(landCol,outside),wp.xz,outside);

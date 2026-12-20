@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {type Block,Streets,rad,clamp,touch} from './data'
 import type {Rides} from './rides'
-import {insideYard} from './north'
+import {restrictedGround} from './north'
 import {Coverage,flightPath,flightLimit,walkMargin} from './coverage'
 import places from '../data/places.json'
 import {ferryView} from './ferry'
@@ -149,7 +149,7 @@ export class Navigation{
   return Math.max(d??-10,this.bank(x,z)??this.streets.heights.at(x,z))
  }
  validLand(x:number,z:number,ref?:number){
-  if(insideYard(x,z))return false
+  if(restrictedGround(x,z))return false
   if((this.deck(x,z,ref)??0)>0)return true
   return this.coverage.edge(x,z,false).d<=walkMargin&&
    (this.bank(x,z)??this.streets.heights.at(x,z))>.14
@@ -164,7 +164,7 @@ export class Navigation{
   return !this.streets.solid(x,z,y,walk?.32:.17)
  }
  nearest(x:number,z:number,limit=64,ref?:number):[number,number]|null{
-  if(insideYard(x,z))return null
+  if(restrictedGround(x,z))return null
   const good=(a:number,b:number)=>this.fits(a,b,this.floor(a,b,ref)+eye,true)
   if(good(x,z))return [x,z]
   for(let r=.5;r<limit;r+=.75){

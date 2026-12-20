@@ -68,6 +68,12 @@ try{
   if(chart.district(1085,-1966)!=='South Williamsburg')fail('Schaefer Landing pier')
   if(chart.street(1327,-1450)==='Washington Ave')fail('internal gate road')
   if(n.validLand(1290,-1454)||n.nearest(1290,-1454))fail('Kent gate return')
+  for(const [x,z] of [[1250,-1540],[1210,-1620],[1190,-1720]]){
+   if(n.validLand(x,z)||n.nearest(x,z))fail('freight lot open',x,z)
+  }
+  for(const [x,z] of [[1292,-1550],[1259.5,-1650],[1230,-1740]]){
+   if(!n.fits(x,z,n.floor(x,z)+1.72,true))fail('Kent sidewalk closed',x,z)
+  }
   const stations=['bedfordav','marcyav'].map(q=>chart.addressMatches(q).filter(p=>p.sub.startsWith('Subway')).map(p=>p.title))
   if(stations.some(s=>!s.length)||chart.addressMatches('brooklynnavyyard').length)fail('stations or Yard',stations)
   for(const q of ['kentave','bedfordave','183bedfordave']){

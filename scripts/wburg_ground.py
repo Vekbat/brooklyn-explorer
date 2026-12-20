@@ -32,6 +32,10 @@ class WilliamsburgLayers(Layers):
         self.layers = {}
         for key in ('parks', 'walks', 'plazas', 'median', 'roads', 'buildings'):
             items = [g for g, _ in features('wburg/'+key)]
+            # Asphalt in the freight lot, independent of the public road and
+            # pedestrian masks. No traffic lanes are created inside the fence.
+            if key=='roads':
+                items.append(shapely.Polygon(load(data/'kentLot.json')))
             if include_old:
                 # Both NYC queries omit polygons that straddle their bounds.
                 # Rasterise the union in the overlap to retain whole sidewalks.
@@ -59,10 +63,18 @@ def photos():
 def ground():
     old = {tuple(t) for t in load(out/'sectors.json')}
     layers = WilliamsburgLayers()
+    freight = shapely.Polygon(load(data/'kentLot.json'))
     new = []
     for i, j in tiles():
         if (i, j) in old:
             continue
+        # texture() caches existing masks. Regenerate the freight surface
+        # even when the source photos are already available locally.
+        x,z=i*256-128,j*256-128
+        if freight.intersects(box(x,z,x+256,z+256)):
+            a=mask(layers,x,z,1024,None)
+            a[:,:,3]=255-(a[:,:,3]//2)
+            Image.fromarray(a).save(out/'ground'/f'{i}_{j}.png',compress_level=4)
         texture(layers, i, j)
         new.append((i, j))
         if len(new) % 10 == 0:

@@ -15,7 +15,7 @@ The [walking boundary](../data/northWalks.json) combines the original 5.627 km²
 
 The Yard fence is a hard limit even inside the usual 28 m allowance for border streets. The viewer rejects attempts to land behind it. [Building 77](https://www.brooklynnavyyard.org/marketat77/) has a public frontage. Access to the rest of the real site varies. The viewer models the [perimeter](WALLABOUT.md) and nearby industrial buildings. The raised Williamsburg Bridge and the elevated tracks at Marcy Avenue are scenery. The two original bridge walks, the East River flight area and the 500 m altitude cap are unchanged. Flights can extend 160 m from the larger core. Camera trips between distant destinations follow bends around the Yard.
 
-[City Planning's waterfront access footprints](https://data.cityofnewyork.us/d/bug9-xeqp) identify Schaefer Landing and 420 Kent south of the bridge and Domino Park north of it. The guided walk stays on Kent through the Southside and turns west at South 5th. It assumes no continuous shoreline path through the industrial properties. Park access, street furniture, construction, building materials and the precise position of fences are approximations.
+[City Planning's waterfront access footprints](https://data.cityofnewyork.us/d/bug9-xeqp) identify Schaefer Landing and 420 Kent south of the bridge and Domino Park north of it. The guided walk stays on Kent through the Southside and turns west at South 5th. The fenced freight lot west of Kent is closed to walking and landing. The public sidewalk runs alongside the fence. Park access, street furniture, construction, building materials and the precise position of fences are approximations.
 
 ## Sources and verification
 

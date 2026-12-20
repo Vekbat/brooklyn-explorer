@@ -1,6 +1,6 @@
 # Williamsburg ground and street grade
 
-The expansion uses the same local east/south metres, vertical datum and 256 m tile grid as the [original survey](SOURCES.md). A second height raster covers x = 384 to 2,688 and z = −3,968 to −128. It contains 1,153 × 1,921 signed 16-bit samples, 2 m apart, in 2 cm units. The renderer, walkers and building compiler all sample that grid. Its west and south joins match the original grid exactly. Existing Brooklyn, harbor and Manhattan files remain usable independently.
+The expansion uses the same local east/south metres, vertical datum and 256 m tile grid as the [original survey](SOURCES.md). A second height raster covers x = 384 to 2,688 and z = −3,968 to −128. It contains 1,153 × 1,921 signed 16-bit samples, 2 m apart, in 2 cm units. The renderer, walkers and building compiler all sample that grid. Inside the original core and its walking margin, the height difference stays within 6 cm. The west join can differ by 32 cm under the East River. Existing Brooklyn, harbor and Manhattan files remain usable independently.
 
 ## Inputs and interpretation
 

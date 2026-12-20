@@ -31,6 +31,7 @@ export function identify(b:Block,x:number,z:number,y:number){
  if(id<=-72800&&id>-72900)return ['Bedford Av Station','North 7th Street · L']
  if(id<=-42000&&id>-44000)return x>2010?['Marcy Av Station','Broadway · J M Z']:['Williamsburg Bridge','East River']
  if(id<=-76000&&id>-76400)return ['Brooklyn Navy Yard','Perimeter fence']
+ if(id<=-78000&&id>-79000)return ['Freight lot','Kent Avenue']
  if(id<=-77000&&id>-77100)return ['Parked trailer','Kent Avenue']
  if(id<=-76400&&id>-77000)return ['Brooklyn–Queens Expressway','Wallabout']
  if(id<=-294000&&id>-295000)return ['Domino Park','East River']

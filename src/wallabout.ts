@@ -1,5 +1,6 @@
 /** Public street side of the Brooklyn Navy Yard. Survey and limits in docs/WALLABOUT.md. */
 import * as T from 'three'
+import lotLine from '../data/kentLot.json'
 import line from '../data/yardFence.json'
 import {type Block,type HeightField,touch} from './data'
 import {type Finishes,Kit,type Front,type XZ} from './kit'
@@ -10,6 +11,9 @@ import {path} from './wallaboutGreenway'
 
 const fence:XZ[]=[]
 for(let i=0;i<line.length;i+=2)fence.push([line[i],line[i+1]])
+// The first six edges face Kent and the two ends of the lot. The
+// remaining edges follow the water and close the landing exclusion.
+const kentFence:XZ[]=lotLine.slice(0,7).map(([x,z])=>[x,z])
 const gates=new Map([
  [5,'CLINTON GATE'],[7,'STEINER STUDIOS'],[13,'NAVAL CEMETERY LANDSCAPE'],
  [21,'STEINER STUDIOS'],[28,'KENT GATE']
@@ -19,8 +23,8 @@ const length=(a:XZ,b:XZ)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 export function wallaboutSolids(height:HeightField):Block[]{
  const out:Block[]=[]
- for(let i=0;i+1<fence.length;i++){
-  const a=fence[i],b=fence[i+1],l=length(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l
+ for(const line of [fence,kentFence])for(let i=0;i+1<line.length;i++){
+  const a=line[i],b=line[i+1],l=length(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l
   // Short overlapping panels follow the grade, including both gate leaves.
   // Segment 2 is the backstop at Building 77's glazed entrance.
   const point=(u:number,d:number):XZ=>[a[0]+u*dx-d*dz,a[1]+u*dz+d*dx]
@@ -28,9 +32,10 @@ export function wallaboutSolids(height:HeightField):Block[]{
   for(let j=0;j<n;j++){
    const left=j*l/n-.16,right=(j+1)*l/n+.16
    const h=[left,(left+right)/2,right].map(u=>height.at(...point(u,0)))
-   const wide=i===2?.45:i===10||i===11?.34:.19
+   const wide=line===kentFence?.19:i===2?.45:i===10||i===11?.34:.19
    const r=[...point(left,-wide),...point(right,-wide),...point(right,wide),...point(left,wide)]
-   out.push([-76000-out.length,14,Math.min(...h)-.6,Math.max(...h)+2.94,1,0,0,[r],'',1])
+   const id=(line===kentFence?-78000:-76000)-out.length
+   out.push([id,14,Math.min(...h)-.6,Math.max(...h)+2.94,1,0,0,[r],'',1])
   }
  }
  // Low ledges still block the walking camera at eye height.
@@ -126,11 +131,11 @@ const wireFragment=common+/* glsl */`
   gl_FragColor=vec4(finish(c,wp),alpha);
  }`
 
-function edge(k:Kit,first:number,end:number){
+function edge(k:Kit,first:number,end:number,line=fence){
  const p:number[]=[],uv:number[]=[],ix:number[]=[]
  for(let i=first;i<end;i++){
-  if(i===2)continue
-  const f=k.face(fence[i],fence[i+1]),label=gates.get(i)
+  if(line===fence&&i===2)continue
+  const f=k.face(line[i],line[i+1]),label=line===fence?gates.get(i):undefined
   const hospital=i===10||i===11,brick=i===12,board=i>=18&&i<=20
   const spacing=hospital||brick?4.15:3.23
   const n=Math.ceil(f.l/spacing),w=f.l/n
@@ -189,7 +194,8 @@ export function wallabout(materials:Finishes,height:HeightField,rows:Block[]):T.
  near(group,freight.flush("Kent · container lot"),[1380,-1393],height,67,215)
  const lot=new Kit(materials,height)
  freightLot(lot)
- near(group,lot.flush('Kent Avenue · parked trailers'),[1257,-1617],height,126,295)
+ edge(lot,0,kentFence.length-1,kentFence)
+ near(group,lot.flush('Kent Avenue · parked trailers'),[1257,-1617],height,185,295)
  for(const [start,end] of [[0,6],[6,9],[9,12],[12,16],[16,19],[19,22],[22,fence.length-1]]){
   const k=new Kit(materials,height),a=fence[start],b=fence[end]
   edge(k,start,end)
