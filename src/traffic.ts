@@ -6,7 +6,29 @@ import routes from '../data/traffic.json'
 // The four placements occupy the painted bike strip on Bond, even with motion off.
 export const obstructsBondBikeLane=(x:number,z:number)=>routes.bikeConflicts.some(([a,b])=>x===a&&z===b)
 
-type Route=typeof routes.routes[number]
+type Route=Omit<typeof routes.routes[number],'gate'>&{gate?:number[]}
+// Independent short streets, outside the signal reservation at Flatbush.
+// Control points follow the street pack's physical IDs and travel direction.
+// The compact-car envelope is clear of road edges, bicycle strips, fixtures
+// and parked vehicles at 10 cm intervals (scripts/traffic.py: audit).
+const localRoutes:Route[]=[
+ // 68067 TF, the one-way road west of the plaza. Stay north of Fulton.
+ {name:'Albee Square northbound',path:[-42.4,115.6,-33.784,-107.585],waits:[],limits:[]},
+ // 58922 FT into 58972/58971/58970 FT. Turn south from Plymouth,
+ // slow for the cobbles and yield before Water and Front.
+ {name:'Plymouth → Washington',path:[
+  -568.32,-1428.97,-562.53,-1428.272,-561.222,-1428.133,-559.943,-1427.823,
+  -558.716,-1427.349,-557.562,-1426.717,-556.501,-1425.939,-555.551,-1425.029,
+  -554.729,-1424.002,-554.048,-1422.875,-553.522,-1421.669,-553.158,-1420.405,
+  -552.964,-1419.104,-552.942,-1417.788,-556.93,-1355.59,-560.24,-1280.46,
+  -563.92,-1201.1],waits:[[70,15],[145,4]],limits:[[0,25,3.4],[63,99,3.8],[139,174,3.8]]},
+ // 207582/42699/42697 TW then 42696/42695/42694 FT. Keep to the
+ // southbound carriageway west of Borough Hall and its pedestrian plaza.
+ {name:'Court Street southbound',path:[
+  -635.404,-292.012,-643.2,-266.905,-655.044,-228.804,-665.125,-201.038,
+  -674.362,-172.963,-714.642,-67.216,-734.24,-14.215],
+  waits:[[52,13],[110,26],[224,8]],limits:[[87,137,4.95]]}
+]
 type Sight={x:number,y:number,z:number,s:number,blocked:boolean}
 type Car={s:number,v:number,cruise:number,kind:number,length:number,tint:number,clear:number,sight?:Sight}
 type XY={x:number,z:number}
@@ -17,7 +39,6 @@ const compact=[0,0,4.26,0,0,4.36,4.32,4.2]
 const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1)
 const smooth=T.MathUtils.smoothstep
 const range=touch?151:205
-const pools=8
 
 /** Arc lengths in metres. Positive progress follows the direction of travel on every route. */
 class Lane{
@@ -26,19 +47,24 @@ class Lane{
  length=0
  closest=0
  distance2=Infinity
+ range:number
+ compact:boolean
  constructor(public data:Route,public index:number){
+  const local=!data.gate
+  this.range=local?128:range
+  this.compact=local||index===0
   const p=data.path
   for(let i=2;i<p.length;i+=2){
    this.length+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1])
    this.distances.push(this.length)
   }
-  const count=[13,16,13][index],spacing=this.length/count
-  const kinds=index?mixed:sedan
-  const start=[762,650,712][index]%spacing
+  const count=local?Math.round(this.length/46):[13,16,13][index],spacing=this.length/count
+  const kinds=this.compact?sedan:mixed
+  const start=local?spacing*.19:[762,650,712][index]%spacing
   for(let i=count-1;i>=0;i--){
    const kind=kinds[(i+index*3)%kinds.length]
-   const cruise=(index?8.1:6.58)+Math.sin(i*7.3+index)*.58
-   const length=(index?size:compact)[kind]
+   const cruise=(local?4.85:index?8.1:6.58)+Math.sin(i*7.3+index)*.58
+   const length=(this.compact?compact:size)[kind]
    this.cars.push({s:start+i*spacing,v:cruise,cruise,kind,length,clear:-1,tint:.34+.41*((i*17)%23)/23})
   }
  }
@@ -66,6 +92,7 @@ class Lane{
   }
  }
  occupied(){
+  if(!this.data.gate)return false
   const [a,b]=this.data.gate
   return this.cars.some(c=>c.s<b&&(c.s>a||c.clear===a))
  }
@@ -82,8 +109,8 @@ class Lane{
    // Decide just before the comfortable braking point. Once committed, finish the
    // crossing even if the phase changes. The perpendicular flow still sees a reservation.
    const decision=1.3+car.v*car.v/4.1
-   const toGate=gate[0]-car.s
-   if(toGate>=0&&car.clear!==gate[0]){
+   if(gate&&car.s<=gate[0]&&car.clear!==gate[0]){
+    const toGate=gate[0]-car.s
     if(opposite||green<1+toGate/Math.max(3,car.v)||ahead<gate[1]+8)
      stop=Math.min(stop,gate[0])
     else if(toGate<=decision)car.clear=gate[0]
@@ -136,7 +163,9 @@ export class Traffic{
  enabled=false
  camera?:T.PerspectiveCamera
  lanes=routes.routes.map((route,i)=>new Lane(route,i))
+ localLanes=localRoutes.map((route,i)=>new Lane(route,routes.routes.length+i))
  meshes:(T.InstancedMesh|undefined)[]=[]
+ private capacity:number[]=Array(size.length).fill(0)
  contact:T.InstancedMesh
  seconds=0
  count=0
@@ -153,7 +182,8 @@ export class Traffic{
  private b={x:0,z:0}
  constructor(public life:StreetLife,public streets:Streets){
   this.group.name='Illustrative street traffic'
-  this.contact=batch(life.contact,42)
+  for(const lane of [...this.lanes,...this.localLanes])for(const car of lane.cars)this.capacity[car.kind]++
+  this.contact=batch(life.contact,this.capacity.reduce((a,b)=>a+b))
   this.contact.renderOrder=1
   this.group.add(this.contact)
   this.group.visible=false
@@ -167,8 +197,18 @@ export class Traffic{
  private nearEnd(lane:Lane,at:number,x:number,z:number){
   lane.point(at,this.p)
   const u=this.p.x,w=this.p.z
-  if((u-x)**2+(w-z)**2>(range+4)**2)return false
-  return this.inView(u,w,this.streets.heights.at(u,w),7)
+  if((u-x)**2+(w-z)**2>(lane.range+4)**2)return false
+  const h=this.streets.heights.at(u,w)
+  // Short streets can turn into view from behind a building. Use the
+  // whole compact car's render bounds here. Unlike cached moving-car
+  // sightlines, a new arrival is stationary at the moment we test it.
+  const entry=!at&&!lane.data.gate
+  if(!this.inView(u,w,h,entry?3.6:7))return false
+  if(entry&&this.camera){
+   const d=Math.hypot(u-x,w-z)
+   if(d>32&&this.blocked(x,z,this.camera.position.y,u,w,h,d,3.25))return false
+  }
+  return true
  }
  // A car behind a full building should not keep the main render loop awake.
  // Test a broad silhouette including motion up to the next check. Thin poles, corners
@@ -177,21 +217,23 @@ export class Traffic{
   let sight=car.sight
   if(sight&&(sight.x-x)**2+(sight.y-y)**2+(sight.z-z)**2<.36&&Math.abs(sight.s-car.s)<2.5)return sight.blocked
   if(!sight)car.sight=sight={x,y,z,s:car.s,blocked:false}
-  sight.x=x;sight.y=y;sight.z=z;sight.s=car.s;sight.blocked=false
+  sight.x=x;sight.y=y;sight.z=z;sight.s=car.s
+  sight.blocked=this.blocked(x,z,y,u,w,h,d)
+  return sight.blocked
+ }
+ private blocked(x:number,z:number,y:number,u:number,w:number,h:number,d:number,radius=5.5){
   const dx=(u-x)/d,dz=(w-z)/d
   for(let a=7;a<d-6;a+=11){
    const tx=x+dx*a,tz=z+dz*a,ty=y+.65+(h+2.5-y)*a/d
    if(!this.streets.solid(tx,tz,ty,0))continue
-   const r=.8+5.5*a/d
-   if(this.streets.solid(tx+dz*r,tz-dx*r,ty,0)&&this.streets.solid(tx-dz*r,tz+dx*r,ty,0)){
-    sight.blocked=true
-    break
-   }
+   const r=.8+radius*a/d
+   if(this.streets.solid(tx+dz*r,tz-dx*r,ty,0)&&this.streets.solid(tx-dz*r,tz+dx*r,ty,0))return true
   }
-  return sight.blocked
+  return false
  }
  private render(lane:Lane,car:Car,x:number,z:number,y:number){
   if(car.s<0)return false
+  const range=lane.range
   const src=this.life.meshes[10+car.kind]
   if(!src)return false
   lane.point(car.s,this.p)
@@ -214,7 +256,7 @@ export class Traffic{
   if(fade<.006)return false
   let m=this.meshes[car.kind]
   if(!m){
-   m=batch(src,pools)
+   m=batch(src,this.capacity[car.kind])
    m.setColorAt(0,this.color.setRGB(1,1,1))
    m.instanceColor!.setUsage(T.DynamicDrawUsage)
    this.meshes[car.kind]=m
@@ -232,7 +274,7 @@ export class Traffic{
   m.setMatrixAt(m.count++,this.transform.compose(this.v,this.q,this.scale))
   this.v.y+=.027
   const footprint=Math.sqrt(fade)
-  this.scale.set((lane.index?2.87:2.5)*footprint,1,car.length*1.32*footprint)
+  this.scale.set((lane.compact?2.5:2.87)*footprint,1,car.length*1.32*footprint)
   this.contact.setMatrixAt(this.contact.count++,this.transform.compose(this.v,this.q,this.scale))
   this.count++
   return car.v>.001
@@ -244,8 +286,9 @@ export class Traffic{
   if(!this.enabled||document.hidden||y>range+35)return false
   const altitude=y-this.streets.heights.at(x,z)
   if(altitude>range)return false
-  for(const lane of this.lanes)lane.project(x,z)
-  if(!this.lanes.some(l=>l.distance2<(range+12)**2))return false
+  const streams=this.lanes.concat(this.localLanes)
+  for(const lane of streams)lane.project(x,z)
+  if(!streams.some(l=>l.distance2<(l.range+12)**2))return false
   if(this.camera){
    this.camera.updateMatrixWorld()
    this.frustum.setFromProjectionMatrix(this.transform.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse))
@@ -256,10 +299,11 @@ export class Traffic{
   this.seconds+=step
   let moving=false
   const eastWest=this.lanes[0].occupied(),northSouth=this.lanes[1].occupied()||this.lanes[2].occupied()
-  for(const lane of this.lanes){
+  for(const lane of streams){
+   if(!lane.data.gate&&lane.distance2>(lane.range+12)**2)continue
    if(step>0)lane.advance(step,this.seconds,lane.index?eastWest:northSouth,altitude<3.1&&lane.distance2<2.07**2,
      !this.nearEnd(lane,lane.length,x,z),!this.nearEnd(lane,0,x,z))
-   if(lane.distance2>range*range)continue
+   if(lane.distance2>lane.range*lane.range)continue
    for(const car of lane.cars)if(this.render(lane,car,x,z,y))moving=true
   }
   for(const m of this.meshes)if(m){

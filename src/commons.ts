@@ -127,7 +127,7 @@ const groundFragment=common+/*glsl*/`
   float stain=valueNoise(p*.39)-.5;
   vec3 gravel=vec3(.564,.477,.385)+.48*(dirt-.27)+stain*.085;
   gravel+=(valueNoise(p*118.)-.5)*.094*detail;
-  vec3 lawn=texture2D(grass,p*.295).rgb*vec3(.851,.887,.607)+stain*.088;
+  vec3 lawn=texture2D(grass,p*.295).rgb*mix(vec3(.703,.839,.552),vec3(.583,.936,.552),uSummer)+stain*.088;
   vec3 base=mix(mix(limestone,gravel,mask.r),lawn,mask.g);
   base+=.052*(valueNoise(p*.12)-.5);
   // Windblown leaf litter gathers against benches and around the roots.
@@ -152,7 +152,7 @@ const groundFragment=common+/*glsl*/`
   vec3 bump=mix(mix(texture2D(paveN,st).xyz,texture2D(roadN,g1).xyz,mask.r),
                          texture2D(grassN,p*.295).xyz,mask.g)*2.-1.;
   vec3 n=normalize(wn+vec3(bump.x,0.,bump.y)*.43*(1.-smoothstep(23.,120.,distanceM)));
-  vec3 color=illuminate(base,wp,n,.17+.804*mask.b,visibility(wp,n));
+  vec3 color=illuminate(base,wp,n,.17+.804*mask.b,visibility(wp,n))+pavementLight(wp,base);
   gl_FragColor=vec4(finish(color,wp),1.);
  }`
 function paving(m:Finishes,h:HeightField){
@@ -320,7 +320,8 @@ function lighting(k:Kit){
   k.pole(x,y-.04,z,.219,.378,black,'matte','rod')
   k.pole(x,y+.28,z,.128,h-.23,0x333b3f,'matte','rod')
   k.pole(x,y+h-.128,z,.204,.151,black,'matte','rod')
-  k.pole(x,y+h,z,.378,.12,0xa09c8c,'matte','crown')
+  k.palette.lanterns.push([x,z])
+  k.pole(x,y+h,z,.378,.12,0xe3ddca,'dusk','crown')
   k.pole(x,y+h+.119,z,.495,.107,black,'matte','crown')
  }
 }

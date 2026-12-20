@@ -264,9 +264,10 @@ function surface(w:number,h:number){
 
 const size=192
 // Original twig and conifer sprays. Local coordinates run up from the stem.
-function detail(ctx:CanvasRenderingContext2D,j:number){
+function detail(ctx:CanvasRenderingContext2D,j:number,summer=false){
  const r=random(j*43271+519)
  const needles=j>=4&&j<8,berry=j>=8
+ const bloom=summer?random(943+j*541):undefined
  ctx.save();ctx.translate((j%4+.5)*size,(1+Math.floor(j/4))*size)
  ctx.beginPath();ctx.rect(-size*.47,-size*.965,size*.94,size*.957);ctx.clip()
  ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.fillStyle='#fff'
@@ -279,6 +280,24 @@ function detail(ctx:CanvasRenderingContext2D,j:number){
    x+=Math.sin(a)*length/n;y-=Math.cos(a)*length/n
    ctx.lineWidth=Math.max(.56,width*(1-i/n*.56))
    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke()
+   if(bloom&&depth<=1){
+    // Let the same fine stems carry alternating leaves. Use a separate
+    // stream so drawing the blades never changes the branch pattern.
+    for(const side of [-1,1]){
+     const l=7+9*bloom(),w=l*(.33+.27*bloom())
+     const shade=Math.round(136+bloom()*112)
+     ctx.save()
+     ctx.translate(x,y);ctx.rotate(a+side*(.25+bloom()*1.58))
+     ctx.fillStyle='rgb('+shade+','+shade+','+shade+')'
+     ctx.beginPath();ctx.moveTo(0,0)
+     ctx.bezierCurveTo(w,-l*.12,w*.87,-l*.63,0,-l)
+     ctx.bezierCurveTo(-w*.94,-l*.68,-w*.98,-l*.22,0,0)
+     ctx.fill()
+     ctx.globalAlpha=.31;ctx.lineWidth=.74
+     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-l*.84);ctx.stroke()
+     ctx.restore()
+    }
+   }
    if(needles){
     const count=depth===0?9:6
     for(let k=0;k<count;k++){
@@ -312,7 +331,7 @@ function detail(ctx:CanvasRenderingContext2D,j:number){
 
 // Three orthographic projections from one branch graph. The red, green and
 // blue channels of each cell store coverage from front, side and overhead.
-function project(model:TreeModel,atlas:CanvasRenderingContext2D,detail:HTMLCanvasElement,index:number){
+function project(model:TreeModel,atlas:CanvasRenderingContext2D,detail:HTMLCanvasElement,index:number,leavesOnly=false){
  const width=cell*2
  const scratch=surface(width,width)
  const k=width/span
@@ -323,12 +342,12 @@ function project(model:TreeModel,atlas:CanvasRenderingContext2D,detail:HTMLCanva
   scratch.save()
   scratch.translate(width*.5,view===2?width*.5:width*.944);scratch.scale(k,-k)
   scratch.strokeStyle='#fff';scratch.lineCap='round'
-  for(const {points} of model.wood)for(let j=1;j<points.length;j++){
+  if(!leavesOnly)for(const {points} of model.wood)for(let j=1;j<points.length;j++){
    const a=points[j-1],b=points[j]
    scratch.lineWidth=Math.max(.73/k,a.r+b.r)
    scratch.beginPath();scratch.moveTo(x(a.p),y(a.p));scratch.lineTo(x(b.p),y(b.p));scratch.stroke()
   }
-  scratch.globalAlpha=model.kind>=pine?.885:.695
+  scratch.globalAlpha=leavesOnly?.96:model.kind>=pine?.885:.695
   for(const t of model.tips){
    const w=t.across,axis=t.end.clone().sub(t.start)
    scratch.save()
@@ -360,4 +379,41 @@ export function winterGrove(){
  const map=new T.CanvasTexture(atlas.canvas)
  const foliage=new T.CanvasTexture(tips.canvas)
  return {shapes,map,foliage}
+}
+
+// A diamond inside each spray leaves gaps in the depth-only shadow pass.
+// The projected area still follows the individual shoot's tilt and roll.
+function leafShade(model:TreeModel){
+ const p:number[]=[],index:number[]=[]
+ for(const {start,end,across} of model.tips){
+  const i=p.length/3
+  const mid=start.clone().lerp(end,.55)
+  for(const v of [start,mid.clone().addScaledVector(across,.82),end,mid.addScaledVector(across,-.82)])p.push(v.x,v.y,v.z)
+  index.push(i,i+1,i+2,i,i+2,i+3)
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ geometry.setIndex(index)
+ return geometry
+}
+
+// Recreate only the five deterministic broadleaf graphs on the first switch
+// to June. The near sprays, far coverage and shadows share one set of tips.
+export function summerGrove(){
+ const tips=surface(size*4,size)
+ for(let j=0;j<4;j++)detail(tips,j,true)
+ const atlas=surface(cell*4,cell*2)
+ atlas.fillStyle='#000';atlas.fillRect(0,0,cell*4,cell*2)
+ atlas.globalCompositeOperation='lighter'
+ const shapes=[]
+ for(let i=0;i<pine;i++){
+  const model=grow(i)
+  for(const shoot of model.tips){
+   shoot.across.multiplyScalar(1.27)
+   shoot.end.lerp(shoot.start,-.12)
+  }
+  project(model,atlas,tips.canvas,i,true)
+  shapes.push({tips:fans(model),shadow:leafShade(model)})
+ }
+ return {shapes,map:new T.CanvasTexture(atlas.canvas),foliage:new T.CanvasTexture(tips.canvas)}
 }

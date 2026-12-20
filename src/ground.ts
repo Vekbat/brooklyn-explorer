@@ -14,7 +14,27 @@ const groundVert=/*glsl*/`
    wp=position;wn=normal;st=uv;
    gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
  }`
-const groundFrag=common+river+stoneCourse+/*glsl*/`
+// Keep the detailed tile within WebGL 2's minimum of 16 fragment
+// samplers. Additional skyline relief is needed only beyond these tiles.
+const relief=/*glsl*/`
+ #ifndef NEAR_GROUND
+ uniform sampler2D cityHeight;
+ vec3 reliefShade(vec3 stone,vec2 place,float outside){
+   vec2 uv=(place+3900.)/6144.;
+   if(outside<.001||any(greaterThan(abs(uv-.5),vec2(.497))))return stone;
+   float h=texture2D(cityHeight,uv).r*510.;
+   float nearRoof=texture2D(cityHeight,uv+sun.xz*(8./6144.)).r*510.;
+   float heightEdge=smoothstep(1.,14.,nearRoof-h);
+   float shade=1.-.21*heightEdge*(.38+.62*daylight);
+   // Hairline reveals demarcate the street network and give sunlight
+   // a surface where low-rise buildings are omitted from the model.
+   float street=1.-smoothstep(1.,6.,h);
+   float joint=street*smoothstep(.0,5.,nearRoof);
+   return stone*mix(1.,shade-.07*street-.12*joint,outside);
+ }
+ #endif
+`
+const groundFrag=common+river+relief+stoneCourse+/*glsl*/`
  varying vec3 wp;
  varying vec3 wn;
  varying vec2 st;
@@ -22,6 +42,12 @@ const groundFrag=common+river+stoneCourse+/*glsl*/`
  uniform float entered;
  void main(){
    vec3 n=normalize(wn);
+   // Tile skirts share edge vertices with the ground. Use the actual
+   // surface slope for snow so those vertical skirts leave no bare strips.
+   if(uSnow>.0){
+    vec3 slope=cross(dFdx(wp),dFdy(wp));
+    if(slope.y>0.)n=normalize(slope);
+   }
    float dist=distance(wp,cameraPosition);
    if(wp.y<.03){gl_FragColor=vec4(finish(water(wp),wp),1.);return;}
    float outside=smoothstep(0.0,260.0,distFromCore(wp.xz));
@@ -105,7 +131,9 @@ const groundFrag=common+river+stoneCourse+/*glsl*/`
      stone=mix(stone,soil,1.-smoothstep(-.009,.012+bound,pit));
     }
     stone*=1.-(1.-smoothstep(.002,.011+bound*.71,joint))*.418*local;
-    lawn=lawn*vec3(.76,.88,.595)+variation*.35;
+    vec3 dormant=lawn*vec3(.751,.782,.533)+variation*.18;
+    float clump=valueNoise(uv*.087)+.37*valueNoise(uv*.61);
+    lawn=mix(dormant,lawn*vec3(.576,.933,.551),mix(.42*clump,.93,uSummer));
     vec3 n1=mix(texture2D(roadN,rp).xyz,texture2D(roadN,rq).xyz,blend)*2.-1.;
     vec3 grit=asphalt;
     if(wp.z<-1110. && wp.z>-1630. && wp.x>-915. && wp.x<285.)setts(uv,grit,stone,asphalt,n1);
@@ -154,31 +182,40 @@ const groundFrag=common+river+stoneCourse+/*glsl*/`
     n=normalize(n+vec3(texN.x,0.,texN.y)*detail*.48);
     float mat=sat(walk+pavement+turf);
     surf=mix(mix(surf,corrected,.195),surf,mat);
-    surf=mix(surf,corrected,mix(.074,.88,smoothstep(55.,245.,dist)));
+    surf=mix(surf,corrected,mix(.074,.803,smoothstep(55.,245.,dist))*(1.-turf*.64));
     ao=1.-.59*(1.-mask.a*mask.a);
     c=mix(c,surf,smoothstep(.0,.42,entered));
    #endif
    #ifndef CANAL
     c=fringeStone(c,outside);
+    #ifndef NEAR_GROUND
+     c=reliefShade(c,wp.xz,outside);
+    #endif
    #endif
-   c=illuminate(c,wp,n,ao,vis);
+   c=illuminate(c,wp,n,ao,vis)+pavementLight(wp,c)*(.44+.56*ao);
    gl_FragColor=vec4(finish(c,wp),1.);
  }`
-const outerFrag=common+river+/*glsl*/`
+const outerFrag=common+river+relief+/*glsl*/`
  varying vec3 wp;
  uniform sampler2D land;
  void main(){
   if(max(abs(wp.x+256.),abs(wp.z+256.))<1908.) discard;
   vec2 st=(wp.xz+6144.)/10240.;
-  float solid=texture2D(land,st).r*step(max(abs(st.x-.5),abs(st.y-.5)),.5);
+  // The survey ends on land to the east and southeast. Continue that
+  // plain into haze without sampling stretched border texels. Keep the
+  // actual harbour open on the southwest edge.
+  float outside=smoothstep(0.,260.,distFromCore(wp.xz));
+  float solid=texture2D(land,st).r;
+  float apron=smoothstep(.978,1.,max(st.x,st.y));
+  float inland=max(step(.998,st.x),smoothstep(-3300.,-2350.,wp.x));
+  solid=mix(solid,inland,apron);
   vec3 landCol=overhead(wp.xz)*.79+vec3(.085,.079,.072);
   if(landCol.r>.811&&landCol.g>.815&&landCol.b>.808&&wp.x< -5000.)landCol=vec3(.35,.36,.352);
-  float outside=smoothstep(0.0,260.0,distFromCore(wp.xz));
-  landCol=fringeStone(landCol,outside);
-  vec3 sea=water(wp);
-  vec3 surface=finish(mix(sea,landCol,solid),wp);
-  vec3 ray=wp-cameraPosition;
-  gl_FragColor=vec4(mix(surface,skyColor(normalize(ray)),smoothstep(6850.,12500.,length(ray))*.989),1.);
+  landCol=mix(landCol,vec3(.465,.452,.434),apron);
+  landCol=reliefShade(fringeStone(landCol,outside),wp.xz,outside);
+  landCol=illuminate(landCol,wp,vec3(0.,1.,0.),1.,1.);
+  vec3 surface=finish(mix(water(wp),landCol,solid),wp);
+  gl_FragColor=vec4(surface,1.);
  }`
 
 function grid(h:HeightField,cx:number,cz:number,n:number,patch?:QuayTiles[string]){

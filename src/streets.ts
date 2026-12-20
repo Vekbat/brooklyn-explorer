@@ -134,7 +134,7 @@ function light(k:Kit,item:Fixture,sign:boolean){
   k.beam(f.at(0,y+h+.45,1.6),f.at(0,y+h+.46,2.32),.094,aluminum)
   k.beam(f.at(0,y+h-1.06),f.at(0,y+h+.32,1.42),.057,aluminum)
   f.box(0,y+h+.46,2.62,.43,.162,1.15,0x848883,'metal')
-  f.box(0,y+h+.37,2.68,.335,.065,.781,0xebebde)
+  f.box(0,y+h+.37,2.68,.335,.065,.781,0xebebde,'dusk')
  }else{
   const amber=0xd79321
   k.beam(f.at(0,y+6.1),f.at(0,y+6.05,4.61),.107,aluminum)
@@ -206,6 +206,18 @@ function planter(k:Kit,x:number,z:number,rot:number,length=2.35){
 }
 function furniture(k:Kit){
  albee(k)
+ // Slim plaza lanterns along the edges of the Albee Square planting beds.
+ // Keep the centre line from the opening viewpoint to the signs clear.
+ for(const [x,z] of [[-33.7,107.84],[-23.68,113.63],[-8.48,114.58],[3.76,101.77],[8.45,72.31]]){
+  const y=k.terrain.at(x,z)
+  k.palette.lanterns.push([x,z])
+  k.pole(x,y-.045,z,.32,.28,iron,'metal')
+  k.pole(x,y+.23,z,.136,3.91,iron,'metal')
+  k.pole(x,y+4.076,z,.322,.127,iron,'metal')
+  k.pole(x,y+4.2,z,.293,.64,0xf4e5c6,'dusk','tube')
+  k.pole(x,y+4.826,z,.426,.113,iron,'metal')
+  for(const side of [-1,1])k.pole(x+side*.144,y+4.18,z,.023,.677,iron,'metal')
+ }
  for(const [x,z,a,w] of plaza.boxes)planter(k,x,z,a,w)
  for(const [x,z] of plaza.bins){
   const y=k.terrain.at(x,z)

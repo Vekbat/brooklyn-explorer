@@ -36,9 +36,19 @@ const fragment=common+/*glsl*/`
    c=mix(glass,vec3(.357,.49,.591),.22);
    c*=.85+.23*max(0.,dot(n,sun))+.06*n.y;
    c=mix(c,c*shade*(.79+.21*spandrel),1.-smoothstep(1.65,4.,fwidth(wp.y)));
-   c+=fres*.105+vec3(.88,.9,1.)*pow(sat(dot(sun,r)),185.)*.58;
-   if(wp.y>387.)c*=.849;
+   c+=fres*.105+vec3(.88,.9,1.)*pow(sat(dot(sun,r)),185.)*.58*daylight;
+   c*=mix(vec3(1.),vec3(.195,.263,.437),sqrt(uNight));
+   float bay=dot(wp.xz,vec2(.5,.386));
+   vec2 office=vec2(bay,wp.y/4.1);
+   float light=hash(floor(office*vec2(.37,1.)));
+   float lit=smoothstep(.49,.82,light)*spandrel*(.25+.75*step(.25,fract(bay)));
+   float solid=1.-smoothstep(1.85,6.,fwidth(wp.y));
+   c+=uDusk*vec3(.782,.784,.703)*mix(.081,lit,solid);
+   if(wp.y>387.)c=mix(c*.849,vec3(.583,.732,1.),uDusk*.774);
   }
+  if(k==4.)c+=uDusk*vec3(.688,.762,.929);
+  if(k==3.||k==5.)c+=uDusk*vec3(.165,.367,.323);
+  if(k==6.)c+=uDusk*vec3(1.,.667,.232);
   gl_FragColor=vec4(finish(c,wp),1.);
  }`
 export function crowns(u:Uniforms){

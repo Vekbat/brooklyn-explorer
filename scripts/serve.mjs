@@ -40,7 +40,7 @@ const server=createServer((req,res)=>{
  res.setHeader('Cache-Control','no-cache')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
- res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
  if(req.headers['if-none-match']===tag){res.writeHead(304);res.end();return}
  res.writeHead(200,{'Content-Type':type,'Content-Length':st.size})
  if(req.method==='HEAD'){res.end();return}

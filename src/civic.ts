@@ -738,7 +738,8 @@ function parkGround(a:Skin,d:Skin){
    [1.035,.145,2.812],[3.836,.244,.136],[3.951,.447,.113],[4.609,.489,.102],[4.689,.138,.183]]){
    d.k.pole(x,h+y,z,w,l,0x2c302e,'metal','rod')
   }
-  d.k.pole(x,h+4.053,z,.417,.575,0xdddbc5,'matte','rod')
+  d.k.palette.lanterns.push([x,z])
+  d.k.pole(x,h+4.053,z,.417,.575,0xdddbc5,'dusk','rod')
   for(const q of [-1,1])d.k.pole(x+q*.202,h+4.049,z,.039,.593,iron,'metal','rod')
  }
 }

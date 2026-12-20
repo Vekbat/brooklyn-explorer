@@ -46,7 +46,20 @@ try{
  await go()
  await test('7 DeKalb','7 DeKalb Avenue','Fleet Street',true)
  await test('7 DeKalb from above','7 DeKalb Avenue','City Point')
- await test('Dime Savings Bank','Dime Savings Bank','Albee Square')
+ await select('Dime Savings Bank')
+ await p.waitForSelector('.fn-prompt:visible')
+ // Measure at the end of the tap, before a later frame can hide the prompt.
+ await p.evaluate(()=>{
+  const card=document.querySelector('#what')
+  const observer=new MutationObserver(()=>{
+   if(card.hidden)return
+   window.promptWidthOnInspect=document.querySelector('.fn-prompt').offsetWidth
+   observer.disconnect()
+  })
+  observer.observe(card,{attributeFilter:['hidden']})
+ })
+ await test(null,'Dime Savings Bank','Albee Square')
+ assert.equal(await p.evaluate(()=>window.promptWidthOnInspect),0,'The notes prompt must clear immediately on inspection')
  const beforeShed=await p.evaluate(()=>window.bk.shed.visible)
  await t.id('bankShed');assert.equal(await p.evaluate(()=>window.bk.shed.visible),!beforeShed)
  await t.id('bankShed');await t.id('orbitBuilding')

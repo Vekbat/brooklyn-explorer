@@ -38,6 +38,9 @@ const rampCenter=(u:number)=>-.46+.018*u
 const rampLevel=(u:number)=>mix(2.391,1.14,clamp((u+1)/17.3,0,1))
 const heights=new Axis(-1133.83,-944.89,-166.39,456.08)
 const BB=1595.5*.3048, MB=1470*.3048, BA=930*.3048, MA=725*.3048
+// Exactly half a bay between each tower and its nearest lamp. The steel
+// and timber decks use the same metric stations for fixtures and spill.
+const brooklynBay=BB/16,manhattanBay=MB/18
 const station=(u:number,length:number)=>Math.max(u,-length-u)
 const slope=(u:number,knots:XZ[])=>{
  for(let i=1;i<knots.length;i++){
@@ -54,6 +57,12 @@ function deck(u:number,mb:boolean){
    slope(s,[[0,42.35],[221,35],[340,31.66],[490,26.84],[610,23.154],[665,21.41],[710,20.24],[744,19.79]])
  return u>0?slope(s,[[0,37.35],[270,27.6],[465,22.4],[540,22.9],[603,23.5],[705,21.3]]):
    slope(s,[[0,37.35],[284,27.1],[675,10.6],[810,2.9]])
+}
+// The D uses the outer Brooklyn-bound track on the north side. Share the
+// deck grade and the surveyed axis with the rail mesh, right up to the portals.
+export function trainTrack(u:number,d=-12.545):V{
+ const [x,z]=manhattan.at(u,d)
+ return [x,deck(u,true)+.24,z]
 }
 function walk(u:number){
  const s=station(u,BB)
@@ -126,6 +135,9 @@ export function bridgeFloor(x:number,z:number,referenceY=Infinity):number|undefi
 // A single indexed batch for sloped decks, cut masonry, arches, mesh railings
 // and approach walls. Original procedural patterns use metric local coordinates.
 const surfaceVert=/*glsl*/`
+ #ifdef CLOTH
+  uniform float flagPhase;
+ #endif
  attribute vec4 pigment;
  attribute vec3 localCoord;
  varying vec3 wp,vLocal;
@@ -133,11 +145,22 @@ const surfaceVert=/*glsl*/`
  void main(){
   wp=(modelMatrix*vec4(position,1.)).xyz;
   vLocal=localCoord;paint=pigment;
+  #ifdef CLOTH
+   if(pigment.a<0.){
+    // A travelling ripple on the free edge. Keep the hoist pinned.
+    float span=clamp(localCoord.z*.249,0.,1.);
+    float phase=localCoord.z*2.82-flagPhase*4.36+localCoord.y*.38;
+    float wind=(.39*sin(phase)+.21*sin(phase*.55+flagPhase*.8))*span;
+    wp.xz+=vec2(.6917,.7222)*wind;
+    wp.y+=.17*span*cos(phase*.61);
+   }
+  #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
  }`
 const surfaceFrag=common+/*glsl*/`
  varying vec3 wp,vLocal;
  varying vec4 paint;
+ uniform float railHead;
  float seam(float t,float w){
   float aa=max(fwidth(t)*.7,.0005);
   return (1.-smoothstep(w-aa,w+aa,abs(fract(t+.5)-.5)))*(1.-smoothstep(.27,.72,aa));
@@ -162,7 +185,7 @@ const surfaceFrag=common+/*glsl*/`
    base*=.81+.19*c+.115*stain+.11*grit*detail+.064*lip-.31*joint;
    base+=vec3(.023,.017,.005)*(c-.5);
    base*=.77+.23*smoothstep(0.,5.3,wp.y);
-  }else if(mode>1.5&&mode<2.5){
+  }else if((mode>1.5&&mode<2.5)||mode==11.){
    float row=uv.x/.155;
    float g=hash(vec2(floor(row),0.));
    float cut=uv.y/2.09+floor(row)*.51;
@@ -172,10 +195,10 @@ const surfaceFrag=common+/*glsl*/`
   }else if(mode>2.5&&mode<3.5){
    float spread=fwidth(uv.x)*7.;
    if(spread>.99||max(seam((uv.x+uv.y)*6.4,.042),seam((uv.x-uv.y)*6.4,.042))<.5)discard;
-  }else if(mode>3.5&&mode<4.5){
+  }else if((mode>3.5&&mode<4.5)||mode==12.||mode==13.){
    vec2 slab=uv/1.46;
    base*=.87+.055*hash(floor(slab))+.09*valueNoise(uv*.65)+.079*valueNoise(uv*43.)*detail-.29*max(seam(slab.x,.003),seam(slab.y,.003));
-  }else if(mode>4.5&&mode<5.5){
+  }else if((mode>4.5&&mode<5.5)||mode==10.){
    base*=.89+.14*valueNoise(uv*.31)+.16*valueNoise(uv*48.)*detail;
   }else if(mode>5.5&&mode<6.5){
    // Tight vertical bars on the park rail. Resolve to open air in the distance.
@@ -190,11 +213,35 @@ const surfaceFrag=common+/*glsl*/`
    float row=vLocal.y/.149;
    base*=.946+.048*hash(vec2(floor(row),0.))-.25*seam(row,.036)
        +.051*seam(row-.079,.051)+.046*detail*valueNoise(uv*vec2(4.2,91.));
-  }else if(mode>8.5){
+  }else if(mode>8.5&&mode<9.5){
    float cut=uv.x/.625;
    base*=.94+.095*valueNoise(uv*39.)-.25*seam(cut,.008)-.16*seam(uv.x/.041,.066);
   }
   vec3 c=illuminate(base,wp,n,.89+.07*n.y,visibility(wp,n));
+  if(mode==4.&&n.y>.7&&wp.y<24.)c+=pavementLight(wp,base);
+  if(mode>=11.&&uDusk>0.&&n.y>.7){
+   // Analytic deck lighting stays on the walkway. The ground map has no
+   // record of these lamps, so they cannot light the street below.
+   bool mb=mode==13.;
+   float bay=mb?${manhattanBay}:${brooklynBay};
+   float x=mod(vLocal.x,bay)-.5*bay;
+   float u=vLocal.x-x;
+   float tower=abs(max(u,-${BB}-u));
+   float across=mb?abs(vLocal.z)-17.02:(tower<17.?abs(vLocal.z)-6.93:vLocal.z-1.03);
+   float d2=x*x+across*across;
+   float pool=(1.-smoothstep(.19,.25*bay*bay,d2))/(1.+.072*d2);
+   c+=base*(mb?vec3(.81,.611,.397):vec3(.973,.639,.287))*pool*uDusk;
+  }
+  if(mode==10.&&uDusk>0.){
+   // Paired cab headlights along the surveyed rail bed. Limit their spill
+   // to the track under the upper roadway, ahead of the leading bulkhead.
+   float ahead=vLocal.x-railHead-11.3;
+   float side=abs(abs(vLocal.z+12.545)-1.138);
+   float width=.83+.09*max(0.,ahead);
+   float pool=smoothstep(.5,5.,ahead)*(1.-smoothstep(8.,56.,ahead));
+   pool*=smoothstep(-984.,-906.,railHead)*(1.-smoothstep(484.,552.,railHead));
+   c+=vec3(.32,.277,.187)*pool*uDusk/(1.+side*side/(width*width));
+  }
   gl_FragColor=vec4(finish(c,wp),1.);
  }`
 export class Skin {
@@ -226,14 +273,16 @@ export class Skin {
  wall(a:number,b:number,y:number,h:number,d:number,height:number,c:number,m=0,d2=d){
   this.quad([a,y,d],[a,y+height,d],[b,h+height,d2],[b,h,d2],c,m)
  }
- finish(name:string,shadows=true){
+ finish(name:string,shadows=true,motion?:BridgeMotion){
   if(!this.positions.length)return
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))
   g.setAttribute('localCoord',new T.Float32BufferAttribute(this.local,3))
   g.setAttribute('pigment',new T.Float32BufferAttribute(this.pigment,4))
   g.setIndex(this.index);g.computeBoundingSphere()
-  const mat=new T.ShaderMaterial({vertexShader:surfaceVert,fragmentShader:surfaceFrag,uniforms:this.f.kit.palette.lights,side:T.DoubleSide})
+  const lights=this.f.kit.palette.lights
+  const mat=new T.ShaderMaterial({vertexShader:surfaceVert,fragmentShader:surfaceFrag,side:T.DoubleSide,
+   defines:motion?{CLOTH:1}:{},uniforms:motion?{...lights,flagPhase:motion.wind}:lights})
   const mesh=new T.Mesh(g,mat);mesh.name=name
   if(shadows)mesh.layers.enable(1)
   this.f.kit.group.add(mesh)
@@ -329,13 +378,13 @@ function brooklynTower(f:Front,skin:Skin,t:number){
   for(let j=0;j<7;j++)f.box(u+end*.19,45.77-j*.24,0,.034,.065,j%3===0?1.23:2.05,0x988870)
  }
  f.tube(t,84.3,0,.136,9.68,shadow,'matte','rod')
- // A folded, stationary flag. Individual stripes follow the cloth.
+ // The cloth shader bends all thirteen stripes with one continuous phase.
  const flag=(v:number,k:number):V=>[t+v*.72,93.63-2.15*k-.32*v+.14*Math.sin(v*7),4.02*v+.32*Math.sin(v*11)]
  for(let j=0;j<14;j++){
   const a=j/14,b=(j+1)/14
   for(let i=0;i<13;i++){
    const c=j<6&&i<7?0x354970:i%2?0xe3e3de:0xb1323b
-   skin.quad(flag(a,i/13),flag(b,i/13),flag(b,(i+1)/13),flag(a,(i+1)/13),c)
+   skin.quad(flag(a,i/13),flag(b,i/13),flag(b,(i+1)/13),flag(a,(i+1)/13),c,-1)
   }
  }
 }
@@ -469,7 +518,10 @@ class Wires {
      float pixel=max(fwidth(widthData.x),.00005);
      float cover=min(sat(2.*widthData.y/pixel),sat((widthData.y-abs(widthData.x))/pixel+.5));
      if(cover<.009)discard;
-     gl_FragColor=vec4(finish(wireColor,wp),cover);
+     // These camera-facing ribbons have no stable surface normal. Use
+     // skylight on the round cable, independent of the luminous necklace.
+     vec3 cable=wireColor*mix(vec3(.68+.32*daylight),vec3(.208,.265,.368),sqrt(uNight));
+     gl_FragColor=vec4(finish(cable,wp),cover);
     }`
   })
   mat.forceSinglePass=true
@@ -480,7 +532,45 @@ class Wires {
  }
 }
 
+// One point batch per crossing. Screen-space cores stay legible as the
+// cables narrow to subpixel lines at waterfront distances.
+function necklace(f:Front,mb:boolean,lamps:number[]){
+ const g=new T.BufferGeometry(),viewport=new T.Vector4(),height={value:1}
+ g.setAttribute('position',new T.Float32BufferAttribute(lamps,3))
+ const mat=new T.ShaderMaterial({
+  uniforms:{uDusk:f.kit.palette.lights.uDusk,viewportHeight:height},
+  blending:T.AdditiveBlending,transparent:true,depthWrite:false,
+  vertexShader:`
+   uniform float viewportHeight;
+   uniform float uDusk;
+   varying float strength;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    float distanceM=length(p.xyz);
+    float px=viewportHeight*projectionMatrix[1][1]*.5/max(-p.z,1.);
+    float sky=smoothstep(.03,.92,uDusk);
+    strength=sky*(1.-smoothstep(890.,2400.,distanceM))*(.65+.35*smoothstep(.6,2.8,px));
+    gl_PointSize=clamp(4.35+px*1.39,4.35,52.);
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   varying float strength;
+   void main(){
+    vec2 q=gl_PointCoord*2.-1.;
+    float r2=dot(q,q);
+    vec3 glow=vec3(1.,.51,.12)*.48*exp(-5.4*r2);
+    vec3 core=vec3(1.,.90,.67)*1.12*(1.-smoothstep(.018,.16,r2));
+    gl_FragColor=vec4((glow+core)*strength,1.);
+   }`
+ })
+ const points=new T.Points(g,mat)
+ points.name=(mb?'Manhattan':'Brooklyn')+' Bridge · necklace'
+ points.onBeforeRender=r=>{height.value=r.getCurrentViewport(viewport).w}
+ f.kit.group.add(points)
+}
+
 function suspension(f:Front,mb:boolean){
+ const lamps:number[]=[]
  const length=mb?MB:BB,anchor=mb?MA:BA
  const wires=new Wires(f)
  const cable=(u:number,side:number,outer:boolean):V=>{
@@ -499,6 +589,8 @@ function suspension(f:Front,mb:boolean){
     const u=mix(start,end,j/n),b=cable(u,side,outer)
     bar(f,a,b,mb?.55:.434,mb?0xb1c4c8:0xa7967d,true)
     const y=deck(u,mb)+(mb?6.1:3.95)
+    if(outer&&j%3===1&&b[1]>y+.32&&Math.abs(station(u,length))>6)
+     lamps.push(...f.at(u,b[1]+(mb?.41:.34),b[2]))
     if(b[1]>y+.28&&Math.abs(station(u,length))>((mb||outer)?9:24)){
      wires.add(b,[u,y,side*(mb?outer?14.8:6.04:outer?12.75:2.48)],mb?.091:.071)
     }
@@ -517,6 +609,7 @@ function suspension(f:Front,mb:boolean){
   }
  }
  wires.finish(mb)
+ necklace(f,mb,lamps)
 }
 // First-return controls along the side roadway. These two carriageways
 // stay separate well beyond the Manhattan anchorage (NOAA tile 985197).
@@ -544,7 +637,7 @@ function deckPanels(f:Front,skin:Skin,mb:boolean){
    const hbUpper=yb+upperLift(b,length)
    if(!mb&&u<558){
     const wa=plaza(a),wb=plaza(b)
-    skin.strip(a,b,ha,hb,0,wa*2,susp?0xb89777:concrete,susp?2:4,0,wb*2)
+    skin.strip(a,b,ha,hb,0,wa*2,susp?0xb89777:concrete,susp?11:12,0,wb*2)
     skin.strip(a,b,ha-.32,hb-.32,0,wa*2,iron,0,0,wb*2)
     for(const q of sides)skin.wall(a,b,ha-.32,hb-.32,q*wa,.32,brown,0,q*wb)
    }
@@ -554,7 +647,7 @@ function deckPanels(f:Front,skin:Skin,mb:boolean){
      // Two upper carriageways, lower centre roadway and the four track beds.
      const rail=s<565
      if(rail){
-      skin.strip(a,b,ya+.02,yb+.02,q*10.43,8.29,0x333333,5)
+      skin.strip(a,b,ya+.02,yb+.02,q*10.43,8.29,0x333333,q<0?10:5)
       for(const z of [7.49,8.96,11.81,13.28])run(f,a,b,ya+.135,yb+.135,q*z,.21,.135,0xb3b4ab)
      }
      if(haUpper>ya+.04||hbUpper>yb+.04){
@@ -564,7 +657,7 @@ function deckPanels(f:Front,skin:Skin,mb:boolean){
      }
      if(a>=-length-724&&b<=658){
       run(f,a,b,ha-.34,hb-.34,q*17.38,.44,3.19,0x82837f)
-      skin.strip(a,b,ha,hb,q*17.38,3.19,0x98958d,4)
+      skin.strip(a,b,ha,hb,q*17.38,3.19,0x98958d,13)
       for(const r of sides)run(f,a,b,ha-.105,hb-.105,q*17.38+r*1.542,.246,.108,navy)
       for(const z of [15.84,18.93])run(f,a,b,ha+1.33,hb+1.33,q*z,.093,.1,navy)
      }
@@ -650,14 +743,6 @@ function deckDetail(dst:T.Group,palette:Finishes,terrain:HeightField,axis:Axis,m
      skin.strip(a,b,road+.035,h2+.035,z,.127,gold)
     }
    }
-   if(!mb&&s>21&&i%10===4){
-    const d=plaza(a)-.15
-    f.tube(a,h,d,.152,4.06,iron,'matte','rod')
-    f.tube(a,h,d,.331,.51,iron,'matte','rod')
-    f.box(a,h+3.84,d-.46,.122,.13,1.07,iron)
-    f.kit.put('ball',...f.at(a,h+4.13,d-.9),.46,.62,.46,0xf0dfae,'lit')
-    f.tube(a,h+4.36,d-.9,.62,.32,iron,'matte','cone')
-   }
    if(i%11===0&&s>15){
     for(const side of sides){
      const z=side*(mb?14.74:12.74),l=mb?6.17:0
@@ -665,6 +750,29 @@ function deckDetail(dst:T.Group,palette:Finishes,terrain:HeightField,axis:Axis,m
      f.tube(a,road+l,z,.159,7.56,0x7a8180,'matte','rod')
      bar(f,[a,road+l+6.91,z],[a,road+l+7.76,z-side*2.9],.119,0x899294)
      f.box(a,road+l+7.77,z-side*3.1,.39,.18,1.11,0xbcbdb3)
+     f.box(a,road+l+7.661,z-side*3.1,.334,.06,.94,0xf5e1bf,'dusk')
+    }
+   }
+  }
+  const bay=mb?manhattanBay:brooklynBay
+  for(let k=Math.ceil(first/bay-.5);(k+.5)*bay<last;k++){
+   const u=(k+.5)*bay
+   if(mb){
+    const h=mbFoot(u)
+    for(const q of sides){
+     f.tube(u,h,q*15.86,.097,3.48,navy,'matte','rod')
+     f.box(u,h+3.44,q*16.46,.09,.121,1.26,blue)
+     f.box(u,h+3.42,q*17.02,.558,.16,.38,navy)
+     f.box(u,h+3.325,q*17.02,.48,.051,.313,0xffedcb,'dusk')
+    }
+   }else{
+    const h=walk(u),d=plaza(u)-.15
+    for(const q of d>3?sides:[1]){
+     f.tube(u,h,q*d,.152,4.06,iron,'matte','rod')
+     f.tube(u,h,q*d,.331,.51,iron,'matte','rod')
+     f.box(u,h+3.84,q*(d-.46),.122,.13,1.07,iron)
+     f.kit.put('ball',...f.at(u,h+4.13,q*(d-.9)),.46,.62,.46,0xf0dfae,'dusk')
+     f.tube(u,h+4.36,q*(d-.9),.62,.32,iron,'matte','cone')
     }
    }
   }
@@ -974,7 +1082,31 @@ function canal(group:T.Group,palette:Finishes,terrain:HeightField){
  group.add(k.flush('Manhattan Bridge · arch and colonnade'))
 }
 
-function crossing(group:T.Group,palette:Finishes,terrain:HeightField,mb:boolean){
+export class BridgeMotion{
+ readonly wind={value:0}
+ readonly wheel=new T.Group()
+ private frustum=new T.Frustum()
+ private matrix=new T.Matrix4()
+ private flags=[0,-BB].map(u=>{
+  const [x,z]=brooklyn.at(u)
+  return new T.Sphere(new T.Vector3(x,92,z),5)
+ })
+ private horses=new T.Sphere(new T.Vector3(-793.35,6,-1492.1),9)
+ update(cam:T.PerspectiveCamera,dt:number,enabled:boolean){
+  if(!enabled)return false
+  const close=(s:T.Sphere,range:number)=>s.center.distanceToSquared(cam.position)<range*range
+  const carousel=close(this.horses,245)
+  if(!carousel&&!this.flags.some(s=>close(s,570)))return false
+  this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  const turning=carousel&&this.frustum.intersectsSphere(this.horses)
+  const blowing=this.flags.some(s=>close(s,570)&&this.frustum.intersectsSphere(s))
+  if(turning)this.wheel.rotation.y=(this.wheel.rotation.y-dt*.31)%(Math.PI*2)
+  if(blowing)this.wind.value+=dt
+  return turning||blowing
+ }
+}
+
+function crossing(group:T.Group,palette:Finishes,terrain:HeightField,mb:boolean,motion?:BridgeMotion){
  const axis=mb?manhattan:brooklyn,name=mb?'Manhattan Bridge':'Brooklyn Bridge'
  const kit=new Kit(palette,terrain),f=axis.front(kit),skin=new Skin(f)
  for(const t of [0,mb?-MB:-BB]){
@@ -986,19 +1118,19 @@ function crossing(group:T.Group,palette:Finishes,terrain:HeightField,mb:boolean)
  anchorages(f,skin,mb)
  viaducts(f,skin,mb)
  if(!mb)connectWalk(kit,approach,3.88)
- skin.finish(name+' masonry and decks')
+ skin.finish(name+' masonry and decks',true,motion)
  group.add(kit.flush(name))
  deckDetail(group,palette,terrain,axis,mb)
 }
-export function bridges(palette:Finishes,terrain:HeightField):T.Group{
+export function bridges(palette:Finishes,terrain:HeightField,motion=new BridgeMotion()):T.Group{
  const group=new T.Group()
  group.name='East River and the Heights'
- crossing(group,palette,terrain,false)
+ crossing(group,palette,terrain,false,motion)
  crossing(group,palette,terrain,true)
  canal(group,palette,terrain)
  promenade(group,palette,terrain)
  expressway(group,palette,terrain)
- carousel(group,palette,terrain)
+ carousel(group,palette,terrain,motion)
  courts(group,palette,terrain)
  pitches(group,palette,terrain)
  piers(group,palette,terrain)
@@ -1060,7 +1192,8 @@ function promenade(group:T.Group,palette:Finishes,terrain:HeightField){
    f.tube(a,ya,-6.35,.31,.56,black,'matte','rod')
    f.tube(a,ya+.543,-6.35,.165,3.34,black,'matte','rod')
    f.tube(a,ya+3.84,-6.35,.365,.14,0x233336,'matte','rod')
-   f.kit.put('ball',...f.at(a,ya+4.338,-6.35),.626,.917,.626,0xe3dcc4,'matte')
+   palette.lanterns.push(f.xz(a,-6.35))
+   f.kit.put('ball',...f.at(a,ya+4.338,-6.35),.626,.917,.626,0xe3dcc4,'dusk')
    f.tube(a,ya+4.7,-6.35,.65,.28,0x263436,'matte','cone')
    f.tube(a,ya+4.96,-6.35,.115,.18,0x202722,'matte','rod')
   }
@@ -1191,27 +1324,27 @@ export function waterfrontTrees():import('./trees').Tree[]{
  return crowns.map(([x,z,diameter],i)=>[x,z,diameter,0,0,11815+i*137])
 }
 
-function carousel(group:T.Group,palette:Finishes,terrain:HeightField){
- const kit=new Kit(palette,terrain),detail=new Kit(palette,terrain)
+function carousel(group:T.Group,palette:Finishes,terrain:HeightField,motion:BridgeMotion){
+ const pavilion=new Kit(palette,terrain),kit=new Kit(palette,terrain),detail=new Kit(palette,terrain)
  const x=-793.35,z=-1492.1,y=3.01
- const f=new Axis(x,z,1,0).front(kit),skin=new Skin(f)
+ const building=new Axis(x,z,1,0).front(pavilion)
  const brass=0xd4a355,rouge=0x95352c,ivory=0xe6d6a8
  const tau=2*Math.PI
  const ring=(a:number,r:number,h:number):V=>[Math.cos(a)*r,y+h,Math.sin(a)*r]
  // Jean Nouvel pavilion. The square envelope contains a circular roof light.
- f.box(0,y-.16,0,22.42,.33,22.52,0xc8c4bb)
+ building.box(0,y-.16,0,22.42,.33,22.52,0xc8c4bb)
  for(const s of sides){
   for(const q of sides){
-   f.box(s*10.62,y+4.27,q*10.63,.24,8.52,.24,0xb4b9b5)
-   f.box(s*9.11,y+4.26,q*9.11,.35,8.52,.35,0xd9dbd2)
+   building.box(s*10.62,y+4.27,q*10.63,.24,8.52,.24,0xb4b9b5)
+   building.box(s*9.11,y+4.26,q*9.11,.35,8.52,.35,0xd9dbd2)
   }
   for(let i=-4;i<5;i++){
-   f.box(i*2.15,y+4.26,s*10.78,.046,8.51,.082,0x99a9ae)
-   f.box(s*10.78,y+4.26,i*2.15,.082,8.51,.046,0x99a9ae)
+   building.box(i*2.15,y+4.26,s*10.78,.046,8.51,.082,0x99a9ae)
+   building.box(s*10.78,y+4.26,i*2.15,.082,8.51,.046,0x99a9ae)
   }
   for(const h of [.11,8.03,8.48]){
-   f.box(0,y+h,s*10.77,21.78,.183,.24,0xb4bdbb)
-   f.box(s*10.77,y+h,0,.24,.183,21.78,0xb4bdbb)
+   building.box(0,y+h,s*10.77,21.78,.183,.24,0xb4bdbb)
+   building.box(s*10.77,y+h,0,.24,.183,21.78,0xb4bdbb)
   }
  }
  const glass=new T.Mesh(new T.BoxGeometry(21.55,8.27,21.56),new T.ShaderMaterial({
@@ -1228,17 +1361,19 @@ function carousel(group:T.Group,palette:Finishes,terrain:HeightField){
     vec3 r=reflect(-v,wn);
     vec3 tint=skyColor(r)*vec3(.79,.92,.98);
     if(reflectOn>.5&&probe<.5)tint=mix(tint,textureCube(envTex,r).rgb,.53);
-    float spec=pow(sat(dot(r,sun)),230.);
+    float spec=pow(sat(dot(r,sun)),230.)*daylight;
     float fresnel=pow(1.-sat(dot(v,wn)),3.);
     gl_FragColor=vec4(finish(tint+vec3(.3*spec),wp),.23+.46*fresnel);
    }`
  }))
  glass.position.set(x,y+4.22,z);glass.name="Jane’s Carousel · clear pavilion"
- kit.group.add(glass)
- f.box(0,y+8.41,0,21.94,.65,21.91,0x959c99)
- f.tube(0,y+8.72,0,16.57,.39,0x394a4b,'matte','disc')
- f.tube(0,y+9.09,0,16.26,.22,0x78938c,'matte','disc')
- for(let i=0;i<32;i++)bar(f,ring(i*tau/32,.15,9.34),ring(i*tau/32,8.13,9.34),.056,0x435e5b)
+ pavilion.group.add(glass)
+ building.box(0,y+8.41,0,21.94,.65,21.91,0x959c99)
+ building.tube(0,y+8.72,0,16.57,.39,0x394a4b,'matte','disc')
+ building.tube(0,y+9.09,0,16.26,.22,0x78938c,'matte','disc')
+ for(let i=0;i<32;i++)bar(building,ring(i*tau/32,.15,9.34),ring(i*tau/32,8.13,9.34),.056,0x435e5b)
+ group.add(pavilion.flush("Jane’s Carousel · glass house"))
+ const f=new Axis(x,z,1,0).front(kit),skin=new Skin(f)
  f.tube(0,y+.012,0,15.71,.22,0x895639,'matte','disc')
  f.tube(0,y+.232,0,15.55,.097,0xc79d6e,'matte','disc')
  f.tube(0,y+.328,0,6.97,3.96,rouge,'matte','disc')
@@ -1296,8 +1431,13 @@ function carousel(group:T.Group,palette:Finishes,terrain:HeightField){
   kit.box(x+u,v+.472,z+d,2.38,.166,1.53,brass,-a)
  }
  skin.finish('Painted carousel canopy')
- group.add(kit.flush("Jane’s Carousel · Empire Fulton Ferry"))
- lod(group,detail.flush('Carousel horses and bulbs',false),[x,y+3,z],165)
+ // Only the turntable, canopy and riders rotate. The glass shell stays put.
+ const center=motion.wheel,offset=new T.Group()
+ center.name="Jane’s Carousel · turntable"
+ center.position.set(x,y,z);offset.position.copy(center.position).negate()
+ offset.add(kit.flush("Jane’s Carousel · Empire Fulton Ferry"))
+ lod(offset,detail.flush('Carousel horses and bulbs',false),[x,y+3,z],165)
+ center.add(offset);group.add(center)
 }
 
 const pier2=new Axis(-1392.28,-1025.35,146.45,65.88)

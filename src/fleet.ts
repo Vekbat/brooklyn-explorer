@@ -232,7 +232,8 @@ export function fleetEntry(f:Front){
   for(const d of [1.1,2.85])f.box(q,y-.157,d,.172,.066,.139,0x656667,'metal')
   if(j===9)continue
   const tone=[0x959c9b,0x808b8d,0xabb2ad,0x989f9d,0x8e999b,0x9eaaab,0xa3abaa,0x969f9c,0x929f9e][j]
-  f.box(q+w/18,y-.124,1.972,w/9-.063,.052,2.886,tone,'lit')
+  // Daylight diffuses through the panels. Only the recessed lamps emit.
+  f.box(q+w/18,y-.124,1.972,w/9-.063,.052,2.886,tone)
   for(const d of [1.1,2.85]){
    f.box(q+w/18,y-.155,d,w/9-.059,.016,.145,0x7a8484,'metal')
    f.box(q+w/18,y-.167,d,w/9-.045,.014,.062,0x6a7070,'metal')

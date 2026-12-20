@@ -12,6 +12,10 @@ const places=new Set([...readFileSync('docs/PLACES.md','utf8').matchAll(/\]\((?:
 assert.equal(places.size,53,'The launch guide must include all 53 public viewpoints')
 assert(heroes.size>0,'Keep the README captures in Git')
 const errors=[]
+const hosted=JSON.parse(readFileSync('vercel.json','utf8')).headers
+const policy=hosted.find(group=>group.source==='/(.*)').headers.find(h=>h.key==='Content-Security-Policy').value
+assert.match(policy,/(?:^|;\s*)media-src\s+'self'\s+blob:(?:;|$)/,'Allow local movie previews in the hosted photo roll')
+assert(readFileSync('scripts/serve.mjs','utf8').includes(policy),'Local and hosted content policies must match')
 let links=0,largest=0,viewLinks=0
 for(const name of candidate){
  const size=statSync(name).size

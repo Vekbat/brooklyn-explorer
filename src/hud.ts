@@ -1,13 +1,20 @@
+import {CitySound} from './sound'
+import {Discover} from './discover'
+import type {FieldNotes} from './fieldNotes'
+import type {Photography} from './photography'
+import type {HistoryLayers} from './history'
+import type {WeatherMode} from './weather'
 import type {LastLight} from './lastLight'
 import {type Lighting,clockTime,defaultMinute,firstMinute,lastMinute,fultonBearing} from './light'
 import {identify,buildingNotes} from './names'
-import {createElement,Camera,Building2,ChevronDown,ChevronUp,ChevronRight,ArrowLeft,ArrowUpRight,Search,Plus,Minus,Play,Pause,Info,SquareArrowOutUpRight,Bookmark,BookmarkPlus,Maximize2,Minimize,RotateCcw,X,Footprints,Send,Orbit,Map,MapPin,EyeOff,Eye,Navigation2,Sun,LocateFixed,MousePointer2,ArrowUp,ArrowDown,Route,Undo2,Trash2,Keyboard,Check,HelpCircle} from 'lucide'
+import {createElement,Volume2,VolumeX,Camera,Building2,ChevronDown,ChevronUp,ChevronRight,ArrowLeft,ArrowUpRight,Search,Plus,Minus,Play,Pause,Info,SquareArrowOutUpRight,Bookmark,BookmarkPlus,Maximize2,Minimize,RotateCcw,X,Footprints,Send,Orbit,Map,MapPin,EyeOff,Eye,Navigation2,Sun,LocateFixed,MousePointer2,ArrowUp,ArrowDown,Route,Undo2,Trash2,Keyboard,Check,HelpCircle} from 'lucide'
 import {touch,clamp} from './data'
 import {Navigation,Shot,destinations,Mode} from './navigation'
 import {Chart,normalize,titleCase} from './chart'
 type Symbol=typeof Bookmark
 type Stop={id?:string,title:string,point:Shot,sub:string,zoom?:number,minute?:number,aligned?:boolean}
-type Panel='contact'|'places'|'saved'|'routes'|'map'|'help'|'credits'|'bookmark'|'recover'
+type Panel='contact'|'places'|'saved'|'routes'|'discover'|'notes'|'photos'|'history'|'entering'|'map'|'help'|'credits'|'bookmark'|'recover'
+const tabs=['places','routes','saved','discover']
 const glyph=(item:Symbol,size=20)=>{
  const el=createElement(item)
  el.setAttribute('width',''+size);el.setAttribute('height',''+size)
@@ -20,6 +27,9 @@ const button=(action:string,label:string,icon:Symbol,cls='',content='',size=20)=
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const icons={walk:Footprints,fly:Send,orbit:Orbit}
 const key='brooklyn.city.views.v1'
+// Older viewers discard a bookmark outside the original daylight window.
+// Keep a valid dusk fallback on disk and the exact minute in the current HUD.
+const legacyDusk=985
 const speeds=[.5,1,2,4]
 const clean=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const markup=(a:string[])=>a.join('')
@@ -38,7 +48,12 @@ const pretty=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:0})
 const steps=(n:number)=>(n/1000).toFixed(1)+' km'
 const question='How to explore'
 export class Hud{
+ sound=new CitySound()
+ discover=new Discover(this)
  game!:LastLight
+ photos!:Photography
+ notes!:FieldNotes
+ historyLayers!:HistoryLayers
  ui=$('ui')
  dialog:HTMLDialogElement
  panel?:Panel
@@ -65,7 +80,7 @@ export class Hud{
  currentName='City Point'
  activity=''
  showWorks=true
- constructor(public nav:Navigation,public chart:Chart,public paths:number[][][],public works:(v:boolean)=>void,public traffic:{enabled:boolean},public light:Lighting,public setTime:(minute:number,align?:boolean)=>void){
+ constructor(public nav:Navigation,public chart:Chart,public paths:number[][][],public works:(v:boolean)=>void,public traffic:{enabled:boolean},public light:Lighting,public setTime:(minute:number,align?:boolean)=>void,private setWeather:(mode:WeatherMode)=>void){
   this.paths=[...paths,flight]
   this.readSaved()
   window.addEventListener('storage',e=>{
@@ -82,21 +97,28 @@ export class Hud{
   const speedMarkup=speeds.map(s=>'<button data-action="pace-'+s+'" aria-label="Speed '+s+' times">'+s+'×</button>')
   const html=[
   '<div id="hud">',
-   '<button data-action="places" aria-label="Explore places" class="pane location" aria-haspopup="dialog" title="Places, routes and saved views (P)">',
+   '<button data-action="places" aria-label="Explore places" class="pane location" aria-haspopup="dialog" title="Places, routes, saved views and Discover (P)">',
     '<img src="/mark.svg" alt="" width="36" height="36"><span><small id="district">DOWNTOWN BROOKLYN</small><strong id="where">City Point</strong></span>',glyph(ChevronDown,17),
    '</button>',
    '<nav class="pane tools" aria-label="View tools">',
-   button('bookmark','Save this view',Bookmark),button('daylight','Winter daylight',Sun,'sunToggle'),button('help',question,HelpCircle),button('hide','Hide controls',EyeOff,'screen'),'</nav>',
-   '<section id="sunBar" class="pane" aria-label="Winter daylight" hidden>',
+   button('bookmark','Save this view',Bookmark),button('daylight','Light, weather and sound',Sun,'sunToggle'),button('help',question,HelpCircle),button('hide','Hide controls',EyeOff,'screen'),'</nav>',
+   '<section id="sunBar" class="pane" aria-label="Light, weather and sound" hidden>',
    '<div class="sunRow"><output for="sunlight" id="sunHour"></output><small>DEC 13 · EST</small>',
-   '<button data-action="nyc" aria-pressed="false" title="New York time, clamped to winter daylight">NYC time</button>',
+   '<button data-action="nyc" aria-pressed="false" title="New York time, 7:30 AM to 6:30 PM">NYC time</button>',
+   '<button data-action="audio" title="City sounds" aria-label="City sounds" role="switch" aria-checked="false">'+glyph(VolumeX,18)+'</button>',
    button('closeSun','Close daylight',X,'','',17),'</div>',
    '<input type="range" id="sunlight" min="'+firstMinute+'" max="'+lastMinute+'" step="1" aria-label="Simulated local time">',
    '<div class="sunPresets" role="group" aria-label="Light moments">',
-   '<button data-time="455" title="Jump to Fulton Mall for composed sunrise" aria-label="7:35 AM Fulton Sunrise">Fulton Sunrise<small>7:35 AM</small></button>',
+   '<button data-time="455" title="Jump to Fulton Mall for composed sunrise" aria-label="7:35 AM Fulton Sunrise">Sunrise<small>7:35 AM</small></button>',
    '<button data-time="'+defaultMinute+'" title="Reset lighting here to 1:10 PM" aria-label="1:10 PM Default daylight">Default<small>1:10 PM</small></button>',
-   '<button data-time="962" title="Jump to the Promenade for last light" aria-label="4:02 PM Promenade Last Light">Promenade Last Light<small>4:02 PM</small></button>',
-   '</div></section>',
+   '<button data-time="962" title="Jump to the Promenade for last light" aria-label="4:02 PM Promenade Last Light">Last light<small>4:02 PM</small></button>',
+   '<button data-time="1020" title="Blue hour here" aria-label="5:00 PM Blue hour">Blue hour<small>5 PM</small></button>',
+   '</div><div class="weather" role="group" aria-label="Weather and foliage">',
+   '<button data-weather="winter" aria-pressed="true">Winter</button>',
+   '<button data-weather="snow" aria-pressed="false">Snow</button>',
+   '<button data-weather="fog" aria-pressed="false">Fog</button>',
+   '<button data-weather="june" aria-pressed="false" aria-describedby="juneHint">June</button>',
+   '</div><small id="juneHint" hidden>June leaves · December sun and skating</small></section>',
    '<button class="north pane" aria-label="Face north" title="Face north" data-action="north">',
    '<svg viewBox="0 0 56 56" width="54" height="54" aria-hidden="true"><g id="dial"><path d="M6 28h4m36 0h4M28 46v4" stroke="#e0eaedaa" stroke-width="1.35"/><text x="28" y="13" text-anchor="middle" font-size="10" font-weight="720" fill="#fcfcf9">N</text><path d="M28 15L34 29H22Z" fill="#dfff68"/><path d="M28 42L34 29H22Z" fill="#cbd4d7"/></g></svg></button>',
    '<aside class="corner"><button data-action="map" class="mini pane" aria-label="Open map" title="Open map"><canvas id="mini"></canvas><span>',glyph(Maximize2,15),'</span></button>',
@@ -110,7 +132,7 @@ export class Hud{
    '<section class="pane" id="vertical">',button('up','Rise',ArrowUp),button('down','Descend',ArrowDown),'</section>',
    button('home','City Point',RotateCcw,'pane reset','<span>City Point</span>',18),'</div>',
    '<section id="boarding" class="pane" hidden aria-label="Board a vehicle">',
-   '<button data-action="board-ferry">Board LUNCH BOX</button><button data-action="board-b25">Board B25</button><button data-action="board-b52">Board B52</button></section>',
+   '<button data-action="board-ferry">Board LUNCH BOX</button><button data-action="board-b25">Board B25</button><button data-action="board-b52">Board B52</button><button data-action="board-train">Board D train</button></section>',
    '<section id="ride" class="pane" aria-label="Passenger controls" hidden><strong></strong>',
    '<button data-action="rideSpeed" aria-label="Change ride speed">1×</button><button data-action="leave">Disembark</button></section>',
    '<section id="trail" class="pane" hidden>',
@@ -118,7 +140,8 @@ export class Hud{
    '<span id="dist"></span><button data-action="face" title="Face path (F)" hidden>Face path</button>',
    '<button data-action="rejoin" hidden></button>',button('stop','Leave route',X),'</section>',
    '<section id="what" class="pane" aria-label="Identified building" hidden>',
-    '<header>',glyph(Building2,19),'<div aria-live="polite"><strong></strong><small></small></div>',button('dismissCard','Dismiss building',X,'','',17),'</header>',
+    '<header>',glyph(Building2,19),'<div aria-live="polite"><strong></strong><small></small></div>',
+    '<button class="enter" aria-haspopup="dialog" hidden>Enter</button>',button('dismissCard','Dismiss building',X,'','',17),'</header>',
     '<p></p><div class="whatActions"><button data-action="orbitBuilding">Orbit</button><button data-action="overBuilding">Fly over</button><button data-action="saveBuilding">Save</button></div>',
     '<button data-action="bankShed" role="switch" class="toggle" hidden>Bank sidewalk shed<i></i></button></section>',
    '<div id="reticle" aria-hidden="true" hidden>',glyph(Building2,15),glyph(ArrowDown,14),'</div>',
@@ -160,6 +183,7 @@ export class Hud{
    note.textContent=buildingNotes[name]||''
    note.hidden=!note.textContent
    const shed=n.querySelector<HTMLButtonElement>('[data-action=bankShed]')!
+   this.discover.identify(n.querySelector<HTMLButtonElement>('.enter')!,name)
    shed.hidden=name!=='Dime Savings Bank'
    shed.setAttribute('aria-checked',String(this.showWorks))
    this.whatTimer=window.setTimeout(()=>{
@@ -307,12 +331,21 @@ export class Hud{
   const release=()=>{this.light.scrubbing=false}
   slider.onpointerup=slider.onpointercancel=slider.onlostpointercapture=release
   addEventListener('blur',release)
+  const modes=$('sunBar').querySelectorAll<HTMLButtonElement>('[data-weather]')
+  for(const b of modes){
+   b.onclick=()=>{
+    const mode=b.dataset.weather as WeatherMode
+    this.setWeather(mode)
+    for(const option of modes)option.setAttribute('aria-pressed',String(option===b))
+    $('juneHint').hidden=mode!=='june'
+   }
+  }
   for(const b of $('sunBar').querySelectorAll<HTMLButtonElement>('[data-time]')){
    b.onclick=()=>{
     this.nycTime=false
     const minute=Number(b.dataset.time)
     this.setTime(minute,minute===455);this.syncSun()
-    if(this.nav.trail||this.nav.ride||minute===defaultMinute)return
+    if(this.nav.trail||this.nav.ride||minute===defaultMinute||minute===1020)return
     const place=byPlace(minute===455?'Fulton Mall':'The Promenade')
     const point={...place.point}
     if(minute===455){point.yaw=fultonBearing;point.pitch=4}
@@ -451,11 +484,13 @@ export class Hud{
    const street=nav.mode==='walk'?this.chart.street(x,z):''
    const title=nav.ride?nav.rides!.name:named?nav.label:street||district
    const bus=title==='Fulton Mall buses'
-   const showBoard=named&&!nav.ride&&!nav.trail&&!nav.tween&&(bus||title==='NYC Ferry'||title==='Ferry gangway')
+   const train=title==='Manhattan Bridge'||title==='Manhattan Bridge path'
+   const showBoard=named&&!nav.ride&&!nav.trail&&!nav.tween&&(train||bus||title==='NYC Ferry'||title==='Ferry gangway')
    $('boarding').hidden=!showBoard
    if(showBoard){
     this.dismiss()
-    for(const b of $('boarding').querySelectorAll('button'))b.hidden=bus===(b.dataset.action==='board-ferry')
+    const actions=train?['board-train']:bus?['board-b25','board-b52']:['board-ferry']
+    for(const b of $('boarding').querySelectorAll('button'))b.hidden=!actions.includes(b.dataset.action!)
    }
    this.currentName=title
    const kicker=district===title?'Brooklyn  /  NYC':district
@@ -479,6 +514,7 @@ export class Hud{
   this.last={time,x,z,h:nav.h,yaw:nav.yaw,mode:nav.mode,progress:nav.progress}
  }
  select(place:Stop){
+  this.photos.stop()
   this.game?.stop()
   this.close()
   const nav=this.nav
@@ -494,6 +530,7 @@ export class Hud{
   })
  }
  close(){
+  this.discover.exit()
   if(!this.panel)return
   this.panel=undefined;this.dialog.close();this.revealFlight()
   this.nav.clear()
@@ -508,7 +545,18 @@ export class Hud{
  endPhotos(minute:number,aligned:boolean){
   this.light.scrubbing=false;this.setTime(minute,aligned);this.syncSun()
  }
+ async toggleSound(announce=true){
+  try{
+   const on=await this.sound.toggle()
+   if(announce)this.notify(on?'City sounds on':'City sounds off')
+  }catch{this.notify('Audio unavailable on this device')}
+  for(const b of this.ui.querySelectorAll<HTMLButtonElement>('[data-action=audio]')){
+   b.setAttribute('aria-checked',String(this.sound.enabled))
+   if(!b.classList.contains('toggle'))b.innerHTML=glyph(this.sound.enabled?Volume2:VolumeX,18)
+  }
+ }
  handle(action:string){
+  if(this.discover.indoors&&action!=='close'&&action!=='goHome')return
   const target=this.target
   if(action!=='bankShed')this.hideInspection()
   const nav=this.nav
@@ -517,8 +565,10 @@ export class Hud{
    nav.speed=Number(action.slice(5));this.refresh();return
   }
   if(action.startsWith('place-')){this.select(this.page[Number(action.slice(6))]);return}
+  if(action.startsWith('enter-')){void this.discover.enter(action);return}
   if(action.startsWith('route-')){
    const [,i,d]=action.split('-'),k=Number(i)
+   this.photos.stop()
    this.close()
    nav.route(labels[k][0],k===3?'fly':'walk',this.paths[k],d==='back')
    return
@@ -535,17 +585,18 @@ export class Hud{
    case 'closeSun':this.sunlight(false);break
    case 'daylight':
     this.close();this.sunlight(!!$('sunBar').hidden);break
+   case 'audio':void this.toggleSound();break
    case 'nyc':
     this.nycTime=!this.nycTime;this.lastNYC=-Infinity
     this.syncNYC(performance.now());this.syncSun();break
    case 'walk':case 'fly':case 'orbit':nav.switch(action,touch);break
-   case 'board-b25':case 'board-b52':case 'board-ferry':
-    this.sunlight(false);nav.rides!.board(action==='board-b25'?'b25':action==='board-b52'?'b52':'ferry');break
+   case 'board-b25':case 'board-b52':case 'board-ferry':case 'board-train':
+    this.photos.stop();this.close();this.sunlight(false);nav.rides!.board(action.slice(6) as 'b25'|'b52'|'ferry'|'train');break
    case 'rideSpeed':
     if(nav.ride){const r=nav.rides!;r.rate=r.rate===4?1:r.rate*2;this.refresh()}
     break
    case 'leave':nav.rides?.leave();break
-   case 'sunset':case 'sunrise':this.game.start(action);break
+   case 'sunset':case 'sunrise':this.photos.stop();this.game.start(action);break
    case 'exitPhotos':this.game.stop();break
    case 'shutter':this.game.shutter();break
    case 'guide':this.game.guide();break
@@ -582,6 +633,7 @@ export class Hud{
    case 'nextZoom':this.chart.zoom(1.65,$<HTMLCanvasElement>('bigMap'));break
    case 'prevZoom':this.chart.zoom(1/1.65,$<HTMLCanvasElement>('bigMap'));break
    case 'fitMap':this.chart.full($<HTMLCanvasElement>('bigMap'),true);break
+   case 'discover':case 'notes':case 'photos':case 'history':
    case 'help':case 'places':case 'routes':case 'saved':case 'map':case 'credits':case 'bookmark':
     if(action==='bookmark'&&nav.tween){this.notify('Wait for the camera to arrive');return}
     this.show(action);break
@@ -594,7 +646,7 @@ export class Hud{
     if(nav.progress>=nav.trail.length)nav.progress=0
     nav.playing=!nav.playing;this.refresh();break
    case 'stop':nav.stopTrail();break
-   case 'goHome':this.game.stop();this.close();nav.home();break
+   case 'goHome':this.photos.stop();this.game.stop();this.close();nav.home();break
    case 'recover':this.close();nav.rides?.leave();nav.stopTrail();nav.cancelTween();nav.recover();nav.zoom=1;nav.lens();this.notify('Camera restored');break
    case 'traffic':{
     this.traffic.enabled=!this.traffic.enabled
@@ -625,7 +677,8 @@ export class Hud{
      typeof v.title==='string'&&typeof v.sub==='string'
    })
    const counts=new globalThis.Map<string,number>()
-   this.saved=valid.map((v:Stop)=>{
+   this.saved=valid.map(({nightMinute,...v}:Stop & {nightMinute?:unknown})=>{
+    if(v.minute===legacyDusk&&typeof nightMinute==='number'&&Number.isInteger(nightMinute)&&nightMinute>legacyDusk&&nightMinute<=lastMinute)v.minute=nightMinute
     if(typeof v.id==='string'&&v.id.length>0&&v.id.length<90)return v
     // Stable identities for bookmarks created before IDs existed. Distinguish
     // even exact duplicates, then persist their IDs on the next local change.
@@ -639,27 +692,39 @@ export class Hud{
  }
  store(){
   if(!this.persistent)return
-  try{localStorage.setItem(key,JSON.stringify(this.saved));this.persistent=true}
+  try{
+   const views=this.saved.map(v=>v.minute!==undefined&&v.minute>legacyDusk?{...v,minute:legacyDusk,nightMinute:v.minute}:v)
+   localStorage.setItem(key,JSON.stringify(views))
+  }
   catch{this.persistent=false}
  }
  show(kind:Panel){
+  if(this.discover.indoors)return
+  this.photos.stop()
   if(this.game?.active)this.game.stop()
   this.dismiss();this.sunlight(false)
   this.panel=kind
   if(document.pointerLockElement)document.exitPointerLock()
   this.nav.clear();this.nav.paused=true
   const d=this.dialog
-  const library=['places','routes','saved'].includes(kind)
-  const tabs=library?'<nav class="tabs">'+markup(['places','routes','saved'].map(k=>'<button data-action="'+k+'" aria-pressed="'+(kind===k)+'">'+k[0].toUpperCase()+k.slice(1)+'</button>'))+'</nav>':''
-  const titles={contact:'Brooklyn Contact Sheet',places:'Explore Brooklyn',routes:'Explore Brooklyn',saved:'Explore Brooklyn',map:'Brooklyn',help:'How to explore',credits:'About this model',bookmark:'Save this view',recover:'Camera'}
-  const back=kind==='map'?'places':kind==='credits'?'help':''
+  const library=tabs.includes(kind)
+  const menu=library?'<nav class="tabs" aria-label="Explore Brooklyn">'+markup(tabs.map(k=>'<button data-action="'+k+'" aria-pressed="'+(kind===k)+'">'+k[0].toUpperCase()+k.slice(1)+'</button>'))+'</nav>':''
+  const titles={contact:'Brooklyn Contact Sheet',places:'Explore Brooklyn',routes:'Explore Brooklyn',saved:'Explore Brooklyn',discover:'Explore Brooklyn',notes:'Field notes',photos:'Photo roll',history:'History',entering:'Walk inside',map:'Brooklyn',help:'How to explore',credits:'About this model',bookmark:'Save this view',recover:'Camera'}
+  const back=kind==='map'?'places':kind==='credits'?'help':['notes','photos','history'].includes(kind)?'discover':''
   d.dataset.section=kind
   const mapBtn=library?(touch?button('goHome','Return to City Point',RotateCcw,'plain'):'')+button('map','Open map',Map,'plain'):''
-  d.innerHTML='<header>'+(back?button(back,'Back',ArrowLeft,'plain'):'')+'<h2>'+titles[kind]+'</h2>'+mapBtn+button('close','Close',X,'plain')+'</header>'+tabs+'<div id="content"></div><div id="panelNote" role="status"></div>'
+  d.innerHTML='<header>'+(back?button(back,back==='discover'?'Back to Discover':'Back',ArrowLeft,'plain'):'')+'<h2>'+titles[kind]+'</h2>'+mapBtn+button('close','Close',X,'plain')+'</header>'+menu+'<div id="content"></div><div id="panelNote" role="status"></div>'
   if(!d.open)d.showModal()
   d.ariaLabel=titles[kind]
   const area=$('content')
+  if(library||back==='discover'||kind==='entering'){
+   d.querySelector<HTMLButtonElement>(library?'.tabs [aria-pressed=true]':'header button')?.focus({preventScroll:true})
+  }
   if(kind==='contact')this.game.sheet(area)
+  else if(kind==='discover')this.discover.render(area)
+  else if(kind==='notes')this.notes.render(area)
+  else if(kind==='photos')this.photos.render(area)
+  else if(kind==='history')this.historyLayers.render(area)
   else if(kind==='places'){
    area.innerHTML='<label id="lookup">'+glyph(Search,18)+'<input type="search" id="query" aria-label="Place, street, address or subway" autocomplete="off" placeholder="Place, street, address or subway"></label><div class="list" id="results"></div>'
    const input=$<HTMLInputElement>('query')
@@ -725,12 +790,14 @@ export class Hud{
     row('Identify a building','Click or I at center'),row('Places or save view','P  /  B'),row('Hide controls','U'),row('City Point / undo','R / Z'),row('Face path','F')
    ].join('')
    area.innerHTML='<div class="list guide">'+(touch?phone:desk)+
+    '<p>Open Discover in the places menu to find field notes, take photos, see historical layers or walk inside five buildings.</p>'+
     '<p>Building names follow the modeled exterior. A mapped lot may have several buildings and entrances.</p>'+
-    '<p>Tap LUNCH BOX or a Fulton Mall bus to board. Boarding starts traffic. Drag to look around, then choose Disembark or press Escape to leave.</p>'+
+    '<p>Tap LUNCH BOX, a Fulton Mall bus or the D train on the Manhattan Bridge to board. Boarding starts traffic. Drag to look around, then choose Disembark or press Escape to leave.</p>'+
     '<p>Orbit turns around the point at the center of your view. Zoom to move closer. The compass turns you north.</p>'+
     '<div class="actions">'+button('recover','Restore camera',LocateFixed,'secondary','Restore camera',16)+button('goHome','City Point',RotateCcw,'secondary','City Point',16)+'</div>'+
-    button('daylight','Winter daylight',Sun,'link','Winter daylight '+glyph(ChevronRight,17),18)+
-    '<button data-action="traffic" class="link toggle" role="switch" aria-checked="'+this.traffic.enabled+'">Traffic and ferry<i></i></button>'+
+    button('daylight','Light, weather and sound',Sun,'link','Light, weather and sound '+glyph(ChevronRight,17),18)+
+    '<button data-action="audio" class="link toggle" role="switch" aria-checked="'+this.sound.enabled+'">City sounds<i></i></button>'+
+    '<button data-action="traffic" class="link toggle" role="switch" aria-checked="'+this.traffic.enabled+'">Traffic, trains and ferry<i></i></button>'+
     '<button data-action="construction" class="link toggle" role="switch" aria-checked="'+this.showWorks+'">Bank sidewalk shed<i></i></button>'+
     button('credits','About this model',Info,'link','About this model '+glyph(ChevronRight,17),18)+
     button('hide','Hide controls',EyeOff,'link','Hide controls '+glyph(ChevronRight,17),18)+'</div>'

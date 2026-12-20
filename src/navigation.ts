@@ -9,6 +9,7 @@ export type Mode='walk'|'fly'|'orbit'
 export type Shot={x:number,z:number,h:number,yaw:number,pitch:number,mode:Mode,absolute?:number,widePortrait?:boolean}
 export type Trail={title:string,mode:Mode,points:number[][],length:number,offset:number[],end:number}
 export const eye=1.72
+const ceiling=500 // absolute metres, including restored aerial views
 const short=(a:number)=>T.MathUtils.euclideanModulo(a+180,360)-180
 export const reset:Shot={...shot(places['City Point'],'walk'),widePortrait:true}
 export function shot(p:number[],m:Mode=p[2]<=2?'walk':'fly'):Shot{
@@ -125,6 +126,7 @@ export class Navigation{
  canvasPointers=new Map<number,{x:number,y:number,sx:number,sy:number,at:number,multi:boolean}>()
  coverage:Coverage
  private edgeWarned=false
+ private pendingLook=new Set<string>()
  get h(){return this.pos.y-this.floor(this.pos.x,this.pos.z,this.pos.y)}
  constructor(public camera:T.PerspectiveCamera,public canvas:HTMLCanvasElement,public streets:Streets,public deck:Surface,core:number[][][],private bank:Surface){
   this.coverage=new Coverage(core)
@@ -147,7 +149,7 @@ export class Navigation{
   return this.floor(x,z,ref)+this.minFlyAlt(d)
  }
  fits(x:number,z:number,y:number,walk=false,d=walk?0:this.coverage.edge(x,z).d){
-  if(!Number.isFinite(x+y+z)||y>1550)return false
+  if(!Number.isFinite(x+y+z)||y>ceiling)return false
   if(walk?!this.validLand(x,z,y):d>flightLimit+1e-8||d>0&&y<this.flyFloor(x,z,y,d)-.001)return false
   return !this.streets.solid(x,z,y,walk?.32:.17)
  }
@@ -164,7 +166,7 @@ export class Navigation{
   return null
  }
  clear(){
-  this.keys.clear();this.joystick.x=this.joystick.y=0;this.up=0;this.canvasPointers.clear()
+  this.keys.clear();this.pendingLook.clear();this.joystick.x=this.joystick.y=0;this.up=0;this.canvasPointers.clear()
  }
  setLabel(title:string,x:number,z:number,widePortrait=false){
   this.label=title;this.labelX=x;this.labelZ=z;this.widePortrait=widePortrait
@@ -175,7 +177,7 @@ export class Navigation{
   const {x,z}=v.mode==='walk'?v:this.coverage.limit(v.x,v.z)
   const base=this.floor(x,z,v.absolute)
   const min=v.mode==='walk'?eye:this.minFlyAlt(this.coverage.edge(x,z).d)
-  this.pos.set(x,Math.max(base+min,v.absolute??base+v.h),z)
+  this.pos.set(x,clamp(v.absolute??base+v.h,base+min,ceiling),z)
   if(this.mode==='orbit')this.anchor()
   this.sync()
  }
@@ -204,7 +206,7 @@ export class Navigation{
   }else{
    Object.assign(target,this.coverage.limit(target.x,target.z))
    const targetFloor=this.floor(target.x,target.z,target.absolute)
-   target.absolute=clamp(target.absolute??targetFloor+target.h,this.flyFloor(target.x,target.z,target.absolute),1400)
+   target.absolute=clamp(target.absolute??targetFloor+target.h,this.flyFloor(target.x,target.z,target.absolute),ceiling)
    target.h=target.absolute-targetFloor
    if(!this.fits(target.x,target.z,target.absolute)){
     let roof=targetFloor+target.h
@@ -286,7 +288,7 @@ export class Navigation{
    this.pos.set(p.x,Math.max(this.pos.y,this.flyFloor(p.x,p.z,this.pos.y)),p.z)
    if(!this.fits(p.x,p.z,this.pos.y)){
     const rows=this.streets.candidates(p.x,p.z)
-    this.pos.y=Math.min(1510,Math.max(this.pos.y,...rows.map(r=>r[3]))+3)
+    this.pos.y=Math.min(ceiling,Math.max(this.pos.y,...rows.map(r=>r[3]))+3)
    }
   }
   if(this.mode==='orbit')this.anchor()
@@ -410,6 +412,7 @@ export class Navigation{
   const fwd=clamp(axis('KeyW','KeyS')-this.joystick.y,-1,1)
   const dy=clamp(axis('KeyE','KeyQ')+axis('Space','KeyC')+this.up,-1,1)
   const dx=axis('ArrowRight','ArrowLeft'),dp=axis('ArrowUp','ArrowDown')
+  if(dt>0)this.pendingLook.clear()
   this.moving=!!(dx||dp||side||fwd||dy)
   if(!side&&!fwd)this.edgeWarned=false
   if(!side&&!fwd&&!dy&&this.mode==='fly'&&!this.tween&&!this.playing&&!this.ride){
@@ -459,7 +462,7 @@ export class Navigation{
   const p=this.pos
   for(let i=0;i<steps;i++){
    if(vy){
-    const y=clamp(p.y+vy/steps,this.flyFloor(p.x,p.z,p.y),1400)
+    const y=clamp(p.y+vy/steps,this.flyFloor(p.x,p.z,p.y),ceiling)
     if(this.fits(p.x,p.z,y))p.y=y
    }
    const move=(a:number,b:number)=>{
@@ -492,7 +495,7 @@ export class Navigation{
    // A straight line between legal endpoints may cut across a concavity.
    const {x,z}=this.coverage.limit(T.MathUtils.lerp(a.x,b.x,move),T.MathUtils.lerp(a.z,b.z,move))
    const height=T.MathUtils.lerp(a.absolute!,b.absolute!,k)+tr.arch*Math.sin(Math.PI*k)
-   this.pos.set(x,Math.max(this.flyFloor(x,z,height),height),z)
+   this.pos.set(x,clamp(height,this.flyFloor(x,z,height),ceiling),z)
    this.yaw=a.yaw+short(b.yaw-a.yaw)*k
    this.pitch=clamp(T.MathUtils.lerp(a.pitch,b.pitch,k)-Math.min(40,tr.arch*.19)*Math.sin(k*Math.PI),-88,88)
    if(t>=1){this.tween=undefined;this.setPose(b);tr.done?.();this.fitEntry();this.changed()}
@@ -614,7 +617,11 @@ export class Navigation{
     e.preventDefault();this.rides!.leave();return
    }
    const bound=['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight']
-   if(bound.includes(e.code)){e.preventDefault();this.keys.add(e.code);return}
+   if(bound.includes(e.code)){
+    e.preventDefault()
+    if(e.code.startsWith('Arrow')&&!this.keys.has(e.code))this.pendingLook.add(e.code)
+    this.keys.add(e.code);return
+   }
    if(e.repeat)return
    switch(e.code){
     case 'Digit1':this.switch('walk');break
@@ -638,7 +645,16 @@ export class Navigation{
     case 'Minus':this.dolly(1/1.13);break
    }
   })
-  addEventListener('keyup',e=>this.keys.delete(e.code))
+  addEventListener('keyup',e=>{
+   this.keys.delete(e.code)
+   // A tile upload can span an entire brief key press. Give an otherwise
+   // unobserved arrow tap one frame of look input, including on a route.
+   if(this.pendingLook.delete(e.code)){
+    const dx=Number(e.code==='ArrowRight')-Number(e.code==='ArrowLeft')
+    const dy=Number(e.code==='ArrowUp')-Number(e.code==='ArrowDown')
+    this.turn(dx*77/60,dy*61/60)
+   }
+  })
   for(const event of ['blur','pagehide','resize'])addEventListener(event,()=>this.clear())
   document.addEventListener('pointerlockchange',()=>{
    // Acquiring lock ends a free drag. By the time the delayed release event

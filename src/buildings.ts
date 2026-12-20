@@ -147,7 +147,9 @@ const farFrag=common+/*glsl*/`
    if(s==24.)c=mix(vec3(.201,.202,.22),vec3(.372,.313,.258),rnd)*light;
    if(s==23.)c=mix(vec3(.378,.26,.204),vec3(.613,.602,.581),r)*light;
    if(s==25.)c=vec3(.215,.393,.339)*light;
-   vec3 massing=mix(c,vec3(.498,.526,.551)*light,.32);
+   // Unify the apron as warm plaster, retaining relief and occlusion
+   // from the actual height field. Tall landmarks keep more glass.
+   vec3 massing=vec3(.636,.611,.567)*light*(.958+.073*r);
    float unit=s==21.?1.734:s==23.?2.51:2.96;
    float bays=max(1.,floor(cell.z/unit+.53));
    vec2 uv=vec2(cell.x*bays/cell.z,cell.y/wl);
@@ -172,7 +174,7 @@ const farFrag=common+/*glsl*/`
     float slab=smoothstep(.407-aa.y,.496+aa.y,f.y)*aaRow;
     c=mix(c,vec3(.581,.618,.655)*light,.25*mullion);
     c*=1.-.252*slab;
-    c+=vec3(.94,.847,.696)*pow(sat(dot(ref,sun)),210.)*.57*(1.-block);
+    c+=vec3(.94,.847,.696)*pow(sat(dot(ref,sun)),210.)*.57*(1.-block)*daylight;
    }else if(s!=25.){
     float verticalWindow=1.-smoothstep(.34-aa.x,.47+aa.x,f.x);
     float rib=step(21.5,s)*(1.-step(22.5,s));
@@ -184,17 +186,33 @@ const farFrag=common+/*glsl*/`
     c*=1.+aaGroup*(group*.029+row*aaRow*.049);
    }
    c*=.912+.088*smoothstep(.3,2.16,min(cell.x,cell.z-cell.x));
-   c=mix(c,massing,outside*mix(.91,.47,smoothstep(75.,205.,cell.w)));
-   if(n.y>.5)c=mix(vec3(.405+r*.245),overhead(wp.xz),.36*(1.-outside))*(.793+.52*sunlight);
+   c=mix(c,massing,outside*mix(.87,.34,smoothstep(65.,183.,cell.w)));
+   c*=mix(vec3(1.),vec3(.155,.206,.322),sqrt(uNight));
+   // Key adjacent rooms to one tenant, then vary the lit panes. Average
+   // unresolved floors into a faint wash instead of glittering points.
+   float occupied=smoothstep(.056,.24,group+.41*row+.34*pane);
+   float glow=mix(.038,occupied*win,aaGroup*mix(.46,1.,density));
+   vec3 tintLight=mix(vec3(1.,.637,.32),vec3(.794,.883,1.),smoothstep(.43,.57,row+.22));
+   c+=tintLight*glow*uDusk*(.637+.46*uNight)*smoothstep(.2,3.,cell.y);
+   c+=vec3(1.,.709,.373)*uDusk*smoothstep(112.,231.,cell.w)*
+      smoothstep(cell.w-4.9,cell.w-.58,cell.y)*.36;
+   if(n.y>.5)c=illuminate(mix(vec3(.431+r*.172),overhead(wp.xz),.31*(1.-outside)),wp,n,.96,1.);
    gl_FragColor=vec4(finish(c,wp),1.);return;
   }
   vec2 uv=vec2(cell.x/2.5,cell.y/wl);
   float window=(1.-smoothstep(.294,.42,abs(fract(uv.x)-.5)))*(1.-smoothstep(.28,.39,abs(fract(uv.y)-.5)));
   vec3 pane=mix(vec3(.13,.177,.203),vec3(.418,.506,.563),sat((cell.y+25.)/(cell.w+5.)*.54+r*.21+hash(floor(uv))*.24));
   float vis=visibility(wp,n);
+  tint=mix(tint,vec3(.601,.577,.542)*(.948+.088*r),outside*.89);
   vec3 wall=illuminate(tint,wp,n,.86+.14*smoothstep(0.,25.,cell.y),vis);
+  pane*=1.-.78*uNight;
   vec3 c=mix(wall,pane,(1.-outside)*mix(window,.45,smoothstep(460.,1820.,dist)));
-  if(n.y>.5)c=illuminate(mix(vec3(.425+r*.21),overhead(wp.xz),.415*(1.-outside)),wp,n,1.,vis);
+  vec2 tenancy=floor(uv*vec2(.48,1.));
+  float glow=hash(tenancy+seed*1.71);
+  float aa=1.-smoothstep(.31,1.15,max(fwidth(uv).x,fwidth(uv).y));
+  float room=mix(.047,window*smoothstep(.56,.734,glow),aa);
+  c+=vec3(.983,.649,.309)*uDusk*room*(.58+.62*uNight)*smoothstep(.2,2.,cell.y);
+  if(n.y>.5)c=illuminate(mix(vec3(.433+r*.173),overhead(wp.xz),.321*(1.-outside)),wp,n,1.,vis);
   gl_FragColor=vec4(finish(c,wp),1.);
  }`
 export class Buildings{

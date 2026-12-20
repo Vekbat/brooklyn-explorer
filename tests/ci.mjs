@@ -2,6 +2,7 @@
 // instead of the short gesture deadlines used by the hardware QA suite.
 import assert from 'node:assert/strict'
 import {setup} from './browser.mjs'
+import {groundBudget} from './groundBudget.mjs'
 
 const targets=process.env.CI_BROWSER?[process.env.CI_BROWSER]:['chromium','webkit']
 // Linux WebKit can retain the portrait viewport after a headed window resize.
@@ -54,6 +55,24 @@ for(const engine of targets)for(const phone of [false,true]){
    console.log('PASS',width,height,place,'search and map zoom')
   }
   await p.waitForFunction(()=>!window.bk.land.active&&!window.bk.life.pending)
+  console.log('Ground texture units',JSON.stringify(await groundBudget(p)))
+  // Exercise the night controls once per browser, without relying on frame
+  // rate or an audio output device on a hosted software renderer.
+  if(!phone){
+   await activate('.tools [data-action=daylight]')
+   assert(await p.evaluate(()=>!window.bk.hud.sound.ctx&&!window.bk.hud.sound.enabled))
+   assert.equal(await p.locator('#sunBar [data-action=audio]').getAttribute('aria-checked'),'false')
+   await p.locator('#sunlight').fill('1110')
+   await p.waitForFunction(()=>window.bk.light.uniforms.uNight.value>.9&&!window.bk.light.dirty)
+   await activate('#sunBar [data-action=closeSun]')
+   await p.evaluate(()=>{location.hash='manhattan-bridge-path'})
+   await activate('#boarding [data-action=board-train]')
+   await p.waitForFunction(()=>window.bk.nav.ride==='train')
+   await activate('#ride [data-action=leave]')
+   await p.waitForFunction(()=>!window.bk.nav.ride&&window.bk.nav.mode==='walk')
+   await p.waitForFunction(()=>!window.bk.land.active&&!window.bk.life.pending)
+   console.log('PASS sound off at start, night lighting, D train boarding and exit')
+  }
   assert.deepEqual(t.errors,[])
   assert.deepEqual(t.failed,[])
  }finally{await t.end()}

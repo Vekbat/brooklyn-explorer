@@ -530,7 +530,9 @@ const wakeFragment=common+/*glsl*/`
   vec3 hit=p+q*d;
   vec3 reflected=vec3(.68,.712,.756);
   if(d==hull)reflected=vec3(.037,.146,.267);
-  else if((hit.y>2.28&&hit.y<4.11&&hit.x>-7.9)||(hit.y>5.56&&hit.y<6.74))reflected=vec3(.079,.143,.186);
+  reflected*=mix(vec3(1.),vec3(.23,.28,.36),sqrt(uNight));
+  if((hit.y>2.28&&hit.y<4.11&&hit.x>-7.9)||(hit.y>5.56&&hit.y<6.74))
+    reflected=mix(vec3(.079,.143,.186),vec3(.433,.289,.153),uDusk);
   float fres=.231+.43*pow(1.-sat(-eye.y),2.);
   return vec4(reflected,fade*fres*(1.-smoothstep(8.,22.,d)));
  }
@@ -566,8 +568,9 @@ const wakeFragment=common+/*glsl*/`
   float body=(1.-smoothstep(22.,29.,aft))*smoothstep(-2.4,3.,aft);
   float shade=body*(1.-smoothstep(3.75,5.853,lateral+fuzz))*.595;
   vec3 foam=mix(vec3(.276,.602,.644),vec3(1.,1.,.963),.472+.51*torn);
-  foam*=.738+.262*daylight;
-  vec3 color=mix(vec3(.056,.136,.213),foam,sat(whiteness/max(.001,shade+whiteness)));
+  foam*=mix(vec3(.738+.262*daylight),vec3(.171,.226,.302),sqrt(uNight));
+  vec3 meniscus=mix(vec3(.056,.136,.213),vec3(.013,.031,.062),uNight);
+  vec3 color=mix(meniscus,foam,sat(whiteness/max(.001,shade+whiteness)));
   float factor=(1.-smoothstep(1465.,2090.,dist))*farFade;
   float alpha=sat(whiteness+shade);
   if(dist<211.&&aft<47.&&alpha<.99){

@@ -1,0 +1,116 @@
+/* Camera library */
+#panel[data-section=photos]{height:min(710px,calc(100dvh - var(--t) - var(--b)))}
+#panel .album{padding:2px 16px 15px;scrollbar-gutter:auto;overflow-x:hidden}
+.albumActions,.printTools,.printExport,.cameraExports{display:flex;align-items:center;justify-content:center;gap:7px}
+.albumActions button{flex:1;white-space:nowrap;padding-inline:7px;letter-spacing:-.02em}
+.albumActions [aria-expanded=true]{color:var(--acid);border-color:#dfff6873}
+.album p{font-size:13px;font-weight:440;color:var(--soft);line-height:1.5;margin:10px 3px 14px}
+.album .albumWhere{margin:16px 4px 0;font-size:12px}
+.albumLapse{margin:10px 0;padding:15px;border:var(--line);background:#f1f7ff08;border-radius:15px;font-size:15px}
+.albumLapse p{margin:5px 0 10px}
+.albumLapse select{font:inherit;font-size:16px;color:inherit;background:#121b20;border:var(--line);padding:0 8px;height:44px;border-radius:11px;width:100%;margin-bottom:8px;text-overflow:ellipsis}
+.albumLapse button{width:100%}
+.albumHeading{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 9px}
+.albumHeading h3{font-size:16px;font-weight:610;letter-spacing:-.03em;margin:0}
+.album code,.printInfo small{font:500 11px var(--mono);color:var(--soft)}
+.albumHeading code,.album .done>svg:first-child,.printInfo small{color:var(--acid)}
+.albumProgress,.albumProgress span{display:flex;gap:5px}
+.albumProgress span{gap:2px;flex:1}
+.albumProgress i{flex:1;height:4px;border-radius:3px;background:#ffffff26}
+.albumProgress .done{background:var(--acid)}
+.album details{border-top:var(--line);padding:1px 0}
+.album details[open]{padding-bottom:7px}
+.album summary{display:flex;align-items:center;list-style:none;min-height:47px;gap:12px;cursor:pointer;padding:0 4px;touch-action:manipulation}
+.album summary::-webkit-details-marker{display:none}
+.album summary:focus-visible,.album select:focus-visible{outline:2px solid var(--acid);outline-offset:1px;border-radius:10px}
+.album summary strong{flex:1;font-size:14px;font-weight:590;letter-spacing:-.01em}
+.album details[open] summary svg{transform:rotate(180deg)}
+.album [data-shot]{width:100%;text-align:left;gap:10px;min-height:57px;padding:9px;margin-bottom:3px;background:#ffffff08}
+.album [data-shot] span{flex:1}
+.album [data-shot] strong,.album [data-shot] small{display:block}
+.album [data-shot] strong{font-size:14px;font-weight:540;letter-spacing:-.017em}
+.album [data-shot] small{font-size:12px;line-height:1.38;color:var(--soft);font-weight:425;margin-top:3px}
+.album [data-shot] svg,.album summary svg{color:var(--gray)}
+@media(hover:hover){.album [data-shot]:hover{background:#ffffff14}}
+.filmstrip{display:flex;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;gap:6px;margin-top:13px;padding:4px;scrollbar-width:thin}
+.filmstrip button{position:relative;flex:none}
+.filmstrip img{display:block;width:70px;height:70px;object-fit:cover;border-radius:9px;border:var(--line)}
+.filmstrip svg{position:absolute;bottom:5px;right:4px;color:white;fill:currentColor;filter:drop-shadow(0 1px 2px #000)}
+#panel[data-section=photos]:has(.printViewer){inset:var(--t) var(--r) var(--b) var(--l);margin:auto;width:min(810px,calc(100vw - var(--l) - var(--r)))}
+.printViewer{display:flex;flex:1;flex-direction:column;min-height:0;gap:12px;padding:0 16px 14px}
+.printInfo{display:grid;gap:4px;text-align:center}
+.printInfo strong{font-size:16px;font-weight:580;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.printMedia{position:relative;background:#0e1519;flex:1;min-height:0;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+.printMedia :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.printMedia button{position:relative;padding:14px}
+.printTools button,.printExport button{height:44px;min-width:44px;width:auto}
+.printTools [data-photo=delete]{color:#ffb7a8;font-size:12px}
+.printExport [data-photo=share]{padding-inline:9px}
+/* Viewfinder sits outside the normal HUD. Reuse the collision-aware stick,
+   flight buttons and scene drag / pinch handlers. */
+#ui.composing #hud>:not(.right,#stick),#ui.composing .right>:not(#vertical),#ui.recording #hud{display:none}
+#ui.composing #hud #vertical{display:flex}
+#ui.composing #note{bottom:auto;top:calc(var(--t) + 64px)}
+#cameraView{position:absolute;inset:0;pointer-events:none}
+.cameraTitle,.cameraDock{position:absolute;left:var(--l);right:var(--r);margin:auto;display:flex;align-items:center}
+.cameraTitle{width:min(430px,calc(100vw - var(--l) - var(--r)));top:var(--t);padding:4px;gap:1px}
+.cameraTitle>div{flex:1;min-width:0;padding-left:6px}
+.cameraTitle strong,.cameraTitle small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cameraTitle strong{font-size:14px;letter-spacing:-.02em;font-weight:600}
+.cameraTitle small{font-size:12px;margin-top:3px;color:var(--soft)}
+.cameraTitle button,.cameraTools button{flex:none;width:44px;height:44px}
+.cameraTitle [aria-pressed=true],.cameraTools [aria-expanded=true]{background:#ffffff17;color:var(--acid)}
+.cameraDock{bottom:var(--b);flex-direction:column;gap:8px}
+.cameraTools{display:flex;align-items:center;padding:4px;gap:3px;border-radius:40px}
+.cameraTools button{border-radius:50%}
+.cameraTools [data-photo=snap]{width:58px;height:58px;background:#fff;border:3px solid #fff;box-shadow:inset 0 0 0 3px #11171b;margin:0 3px}
+.cameraTools [data-photo=snap]:active{transform:scale(.89)}
+.cameraInfo{font:500 11px var(--mono);letter-spacing:.01em;background:#0b131ad4;border-radius:14px;white-space:pre;padding:4px 10px}
+.cameraLight,.cameraExports{display:flex;align-items:center;gap:7px;padding:5px}
+.cameraLight{padding:0 14px}
+.cameraLight input{height:46px;width:200px;pointer-events:auto;accent-color:var(--acid);touch-action:none}
+.cameraExports [data-photo=last] img{width:44px;height:44px;object-fit:cover;border-radius:11px}
+.frameGrid,.focusTarget{position:absolute;pointer-events:none}
+.frameGrid{inset:0;--grid:#ffffff6e;background:linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);background-size:calc(100% / 3) calc(100% / 3)}
+.focusTarget{left:50%;transform:translate(-50%,-50%);width:14%;height:12%;color:white;filter:drop-shadow(0 1px 2px #0009)}
+.focusTarget i{position:absolute;width:clamp(10px,2vw,19px);aspect-ratio:1;border:2px solid currentColor}
+.focusTarget i:nth-child(1){top:0;left:0;border-width:2px 0 0 2px}
+.focusTarget i:nth-child(2){top:0;right:0;border-width:2px 2px 0 0}
+.focusTarget i:nth-child(3){bottom:0;left:0;border-width:0 0 2px 2px}
+.focusTarget i:nth-child(4){bottom:0;right:0;border-width:0 2px 2px 0}
+.inFrame .focusTarget,.inFrame .cameraTitle small{color:var(--acid)}
+.inFrame [data-photo=snap]{background:var(--acid);border-color:var(--acid)}
+#cameraView.still{background:#151e23}
+#cameraView canvas{display:none}
+#cameraView.still canvas{display:block;width:100%;height:100%;object-fit:cover}
+.recording .cameraTitle{padding:8px 12px 13px;overflow:hidden}
+.recording .cameraTitle button{font-size:14px;width:auto;padding-inline:9px}
+.recording progress{position:absolute;bottom:0;left:0;height:5px;width:100%;border:0;accent-color:var(--acid)}
+@media(max-width:550px){
+ #ui.composing.touch #stick{--size:92px;left:var(--l)}
+ #ui.composing .right,#ui.composing.touch #stick{bottom:calc(var(--b) + 106px)}
+ #ui.composing:has(.cameraLight:not([hidden]),.cameraExports:not([hidden])) :is(#stick,.right){bottom:calc(var(--b) + 168px)}
+ .printViewer{padding-inline:8px}
+ .printTools,.printExport{gap:4px}
+}
+@media(max-width:380px){
+ #panel .album{padding-inline:10px}
+ .albumActions button,.printExport button{font-size:12px;padding-inline:6px;gap:4px}
+ .cameraTitle strong{font-size:13px}
+ .cameraTitle small{font-size:11px}
+ .cameraTitle>div{padding-left:0}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .printViewer{gap:6px;padding-bottom:6px}
+ .printInfo{display:flex;justify-content:center;align-items:center;gap:10px}
+ .printInfo small{flex-shrink:0}
+ .cameraTitle{padding:2px}
+ .cameraDock{gap:4px}
+ .cameraTools{padding:2px}
+ .cameraTools [data-photo=snap]{width:52px;height:52px}
+ .cameraExports,.cameraLight{position:absolute;bottom:calc(100dvh - var(--t) - var(--b) - 112px)}
+ .cameraExports{padding:3px}
+}
+@media(max-height:540px) and (min-width:720px) and (orientation:landscape){
+ .cameraExports,.cameraLight{left:0}
+}

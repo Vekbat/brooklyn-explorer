@@ -40,7 +40,7 @@ export const facadeFrag=common+/*glsl*/`
     env=mix(env,actual,1.-smoothstep(145.,455.,length(loc)));
   }else if(reflected.y<.37){
     vec3 urban=mix(vec3(.18,.21,.255),vec3(.47,.475,.47),valueNoise(reflected.xz*vec2(14.,18.)));
-    env=mix(urban,env,smoothstep(.06,.41,reflected.y));
+    env=mix(urban*(1.-.77*uNight),env,smoothstep(.06,.41,reflected.y));
   }
   vec3 tint=vec3(.64,.807,.90);
   if(style==8.)tint=vec3(.36,.40,.455);
@@ -166,12 +166,13 @@ export const facadeFrag=common+/*glsl*/`
       c*=1.+detail*(.025*(hash(vec2(floor(width),seed))-.5)+patina*.094+grit+.095*lip*m-.274*m*seam);
       c+=vec3(.055,.061,.066)*pow(1.-max(dir.y,0.),3.)*detail;
     }
-    float photoMix=(tileData.z>.5?.834:.35)*(.064+.936*farRoof);
+    float photoMix=(tileData.z>.5?.682:.33)*(.064+.936*farRoof);
     // The March survey's baked shadows do not track winter sun angles.
     photoMix*=mix(.26,1.,smoothstep(.045,.41,sun.y));
     if(s==9.)photoMix*=.14;
     if(s==8.||s==13.||s==10.&&wp.y>140.)photoMix*=.235;
-    c=mix(c,mix(aerial,vec3(grey),.17),photoMix);
+    aerial*=1.-.27*smoothstep(.51,.98,grey);
+    c=mix(c,mix(aerial,vec3(grey),.13),photoMix);
     gl_FragColor=vec4(finish(illuminate(c,wp,n,1.,vis),wp),1.);return;
   }
   float face=clamp(dot(n,dir),.01,1.);
@@ -256,7 +257,7 @@ export const facadeFrag=common+/*glsl*/`
   vec3 wallN=n;
   float rib=0.;
   if(brickwork&&dist<245.){
-   vec2 buv=vec2(x,-height)/1.85;
+   vec2 buv=vec2(x,-height)/1.35;
    vec3 br=texture2D(brick,buv).rgb;
    float l=dot(br,vec3(.3,.5,.2));
    col*=mix(vec3(1.),vec3(.53+1.04*l)*(.87+.24*br),.95);
@@ -367,6 +368,7 @@ export const facadeFrag=common+/*glsl*/`
     }
   }
   if(kind.z>.5&&height<.35)wall*=.65;
+  wall+=vec3(.486,.282,.114)*lamplight(wp+n*1.65,height)*ao;
   gl_FragColor=vec4(finish(wall,wp),1.);
  }
 `

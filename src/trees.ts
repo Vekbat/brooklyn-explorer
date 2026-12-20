@@ -3,7 +3,7 @@ import * as T from 'three'
 import {HeightField,clamp,touch} from './data'
 import {common,un,Uniforms} from './light'
 import {random} from './kit'
-import {winterGrove,pine,column,holly,span,variants} from './foliage'
+import {winterGrove,summerGrove,pine,column,holly,span,variants} from './foliage'
 
 export type Tree=[x:number,z:number,diameter:number,evergreen:number,pit:number,seed:number]
 type Plant={x:number,z:number,y:number,m:T.Matrix4,index:number,tint:T.Color,d:number,pit:boolean}
@@ -66,12 +66,36 @@ const farVert=transition+/*glsl*/`
   rel=wp-root-instanceMatrix[1].xyz*.57;
   gl_Position=alpha<.004?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(wp,1.);
  }`
-const farFrag=common+/*glsl*/`
+// Derive a consistent shade from the per-tree tint shared by both LODs.
+// A cooler interior and warm sunlit margins give each crown some relief.
+const leafLight=/*glsl*/`
+ vec3 green(float tint,vec3 rel,float lightAmount){
+  float warm=smoothstep(.87,1.14,tint);
+  vec3 base=mix(vec3(.174,.293,.149),vec3(.337,.413,.157),warm);
+  float face=dot(sun,normalize(rel+vec3(.013,.26,.017)));
+  float key=(.59+.38*face)*daylight*lightAmount;
+  vec3 light=mix(vec3(.65,.77,.79),vec3(.19,.24,.36),sqrt(uNight));
+  vec3 direct=mix(vec3(.82,.65,.28),vec3(1.1,.49,.15),uDusk);
+  return base*(light+direct*key);
+ }
+`
+// Branch sprites have baked daytime shading. Match the cooler light on
+// the solid trunks as a tree crosses the near/far transition.
+const branchLight=/*glsl*/`
+ vec3 branchTint(){
+  vec3 dusk=mix(vec3(1.),vec3(.77,.81,.88),uDusk);
+  return mix(dusk,vec3(.22,.27,.37),sqrt(uNight));
+ }
+`
+const farFrag=common+leafLight+branchLight+/*glsl*/`
  varying vec2 st;
  varying vec3 wp,channel,weight,rel;
- uniform sampler2D crown;
+ uniform sampler2D crown,leaves;
  void main(){
   float a=dot(texture2D(crown,st,-.33).rgb,channel)*weight.x;
+  float cover=0.;
+  if(uSummer>.5)cover=dot(texture2D(leaves,st,-.37).rgb,channel)*(1.-step(.5,weight.z));
+  a=max(a,cover*weight.x);
   if(a<.014)discard;
   vec3 color=vec3(.241,.211,.188)*weight.y*(.994+.104*channel.z);
   if(weight.z>.5){
@@ -79,11 +103,20 @@ const farFrag=common+/*glsl*/`
    float tone=.897+.291*face+.21*valueNoise(wp.xz*1.83+wp.y);
    color=(weight.z>2.5?vec3(.183,.247,.124):vec3(.156,.222,.172))*tone*weight.y;
   }
+  color*=branchTint();
+  if(cover>0.){
+   vec2 uv=st*vec2(4.,2.);
+   float tone=.53+.41*valueNoise(uv*16.)+.35*valueNoise(uv*48.);
+   color=mix(color,green(weight.y,rel,.84)*tone,smoothstep(.0,.36,cover));
+  }
   gl_FragColor=vec4(finish(color,wp),min(1.,a));
  }`
 const treeVert=transition+/*glsl*/`
  varying vec3 wp,wn,albedo;
  varying float detail,reach;
+ #ifdef JUNE
+  varying vec4 crownData;
+ #endif
  #ifdef BRANCHLETS
   varying vec2 st;
  #else
@@ -102,7 +135,14 @@ const treeVert=transition+/*glsl*/`
    shape+=radial*(instanceColor.r-1.);
   #endif
   wp=(instanceMatrix*vec4(shape,1.)).xyz;
-  wn=normalize(mat3(instanceMatrix)*normal);
+  #ifdef JUNE
+   crownData=vec4(wp-root-instanceMatrix[1].xyz*.57,instanceColor.b);
+   mat3 basis=mat3(instanceMatrix);
+   vec3 scale2=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+   wn=normalize(basis*(normal/scale2));
+  #else
+   wn=normalize(mat3(instanceMatrix)*normal);
+  #endif
   albedo=color*instanceColor.b;
   reach=wp.y-root.y;
   detail=focus(cameraPosition-root-instanceMatrix[1].xyz*.398);
@@ -135,7 +175,7 @@ const barkFrag=common+/*glsl*/`
   float ao=.68+.24*smoothstep(-.04,.34,reach);
   gl_FragColor=vec4(finish(illuminate(wood,wp,n,ao,vis),wp),detail);
  }`
-const tipFrag=common+/*glsl*/`
+const tipFrag=common+branchLight+/*glsl*/`
  varying vec3 wp,wn,albedo;
  varying vec2 st;
  varying float detail;
@@ -153,7 +193,28 @@ const tipFrag=common+/*glsl*/`
   float vis=visibility(wp,n);
   float sunlit=(.41+.44*abs(dot(n,sun)))*vis;
   c*=evergreen?.72+.54*sunlit:.816+.29*sunlit;
-  gl_FragColor=vec4(finish(c,wp),min(1.,a*(evergreen?1.39:1.085))*detail);
+  gl_FragColor=vec4(finish(c*branchTint(),wp),min(1.,a*(evergreen?1.39:1.085))*detail);
+ }`
+
+const summerFrag=common+leafLight+/*glsl*/`
+ varying vec3 wp,wn,albedo;
+ varying vec4 crownData;
+ varying vec2 st;
+ varying float detail;
+ uniform sampler2D leaf;
+ void main(){
+  vec2 uv=vec2(st.x,st.y*3.-2.);
+  vec4 blade=texture2D(leaf,uv,-.35);
+  vec3 n=normalize(wn);
+  vec3 eye=cameraPosition-wp;
+  float facing=abs(dot(eye,n))/max(.001,length(eye));
+  float a=blade.a*smoothstep(.31,1.12,length(eye))*smoothstep(.08,.34,facing);
+  if(a<.025)discard;
+  if(!gl_FrontFacing)n=-n;
+  float lightAmount=(.51+.76*abs(dot(sun,n)))*visibility(wp,n);
+  vec3 c=green(crownData.w,crownData.xyz,lightAmount);
+  c*=(.46+.74*blade.r)*(.45+2.13*albedo.r);
+  gl_FragColor=vec4(finish(c,wp),min(1.,a*1.28)*detail);
  }`
 
 // A soft contact term only around the root flare. Its patch follows the
@@ -198,6 +259,7 @@ export class Canopy {
  far:T.InstancedMesh[]=[]
  trees:Plant[]=[]
  private clusters=new Map<number,T.InstancedMesh>()
+ private summer?:ReturnType<Canopy['makeSummer']>
  private contact:T.InstancedMesh
  private cells=new Map<number,Plant[]>()
  private lastClose=new Set<Plant>()
@@ -234,7 +296,7 @@ export class Canopy {
    this.near.push(branches);this.tips.push(sprays)
    this.group.add(branches,sprays)
   }
-  const farMat=new T.ShaderMaterial({uniforms:{...uniforms,crown:un(map)},vertexShader:farVert,fragmentShader:farFrag,
+  const farMat=new T.ShaderMaterial({uniforms:{...uniforms,crown:un(map),leaves:un(null)},vertexShader:farVert,fragmentShader:farFrag,
    transparent:true,depthWrite:false,side:T.DoubleSide})
   farMat.forceSinglePass=true
   const far=prepare(new T.InstancedMesh(projections(),farMat,Math.max(1,data.length)))
@@ -263,6 +325,41 @@ export class Canopy {
    if(!this.cells.has(k))this.cells.set(k,[])
    this.cells.get(k)!.push(tree)
   }
+ }
+ private makeSummer(){
+  const {shapes,map,foliage}=summerGrove()
+  const twigs=this.tips[0].material as T.ShaderMaterial
+  const far=this.far[0].material as T.ShaderMaterial
+  far.uniforms.leaves.value=map
+  const leaves=new T.ShaderMaterial({vertexColors:true,defines:{BRANCHLETS:1,JUNE:1},
+   uniforms:{...twigs.uniforms,leaf:un(foliage)},
+   vertexShader:treeVert,fragmentShader:summerFrag,transparent:true,depthWrite:false,side:T.DoubleSide})
+  leaves.forceSinglePass=true
+  const crowns=shapes.map(({tips,shadow},i)=>{
+   const a=this.near[i]
+   const shade=new T.InstancedMesh(shadow,a.material,closeLimit)
+   shade.name='June leaf shadows';shade.layers.set(1);shade.frustumCulled=false
+   shade.instanceMatrix=a.instanceMatrix;shade.instanceColor=a.instanceColor
+   this.group.add(shade)
+   return {bare:this.tips[i].geometry,tips,shade}
+  })
+  return {twigs,leaves,crowns}
+ }
+ setSummer(active:boolean){
+  if(!active&&!this.summer)return
+  const {twigs,leaves,crowns}=this.summer??=this.makeSummer()
+  this.far[0].name=active?'Distant June crowns':'Distant winter crowns'
+  // The camera can stay still across a season switch. Sync the existing
+  // close selection now and keep only active shadows in the update list.
+  crowns.forEach(({bare,tips,shade},i)=>{
+   const t=this.tips[i]
+   t.material=active?leaves:twigs
+   t.geometry=active?tips:bare
+   t.name=active?'June leaves':'Winter twigs'
+   shade.count=active?t.count:0;shade.visible=shade.count>0
+   if(active)this.clusters.set(i,shade)
+   else this.clusters.delete(i)
+  })
  }
  private distant(x:number,z:number,r:number){
   this.fx=x;this.fz=z;this.fr=r

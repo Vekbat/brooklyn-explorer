@@ -30,6 +30,9 @@ The build type-checks the project, validates the binary sources, emits the app, 
 | Destinations, routes, input, map and saved views | [navigation.ts](../src/navigation.ts), [routes.py](../scripts/routes.py), [hud.ts](../src/hud.ts), [chart.ts](../src/chart.ts), [style.css](../src/style.css) |
 | Neighborhood envelope and skyline | [coverage.ts](../src/coverage.ts), [street.py](../scripts/street.py), [backdrop.py](../scripts/backdrop.py), [buildings.ts](../src/buildings.ts) |
 | Rides, skating and photo outings | [rides.ts](../src/rides.ts), [ferry.ts](../src/ferry.ts), [buses.ts](../src/buses.ts), [rink.ts](../src/rink.ts), [lastLight.ts](../src/lastLight.ts) |
+| D train, walking routes for pedestrians, lamps and audio | [train.ts](../src/train.ts), [walkers.ts](../src/walkers.ts), [lamps.ts](../src/lamps.ts), [sound.ts](../src/sound.ts) |
+| Weather, local shops and gardens | [weather.ts](../src/weather.ts), [foliage.ts](../src/foliage.ts), [neighborhoods.ts](../src/neighborhoods.ts), [shopfronts.ts](../src/shopfronts.ts), [backyards.ts](../src/backyards.ts) |
+| Discover and its collections | [discover.ts](../src/discover.ts), [field notes](FIELD-NOTES.md), [photography.ts](../src/photography.ts), [history.ts](../src/history.ts), [interiors.ts](../src/interiors.ts) |
 | Curated height, construction, terrain and skyline controls | [overrides](../data/overrides.json), [changes](../data/changes.json), [grade](../data/grade-control.json), [horizon](../data/horizon.json), [east bank](../data/eastbank.json) |
 
 See [source notes](SOURCES.md) for the district modules and their references. The shared coordinate frame is east, up, south in metres about (−73.983°, 40.691°). The [GIS helpers](../scripts/geo.py) transform source geometry. The [asset decoder](../src/data.ts) describes the compact record fields. Most world arrays are zlib-compressed JSON, with mobile variants of larger artwork. Rendered landmarks are code plus those processed assets. Do not edit files in `dist` directly.
@@ -80,6 +83,17 @@ node tests/scenes.mjs wk phone ui prefix=phone-final 'match=^00|^02|^09|^07|^49|
 The [playback check](../tests/playback.mjs) compares every uncompressed and negotiated response with the local distribution. It checks gzip decoding and repeat visits with ETags. It works with Node alone, including in an extracted folder without npm dependencies. The matrix adds the optional Playwright checks with external requests blocked in both browser engines. Run the [photo test](../tests/lastLight.mjs) with `node tests/lastLight.mjs wk motion realtime` to verify the shutter while the ferry moves and watch a full 90-second sunset in simulated touch WebKit.
 
 The [test matrix](../tests/release.mjs) includes long-running tests with both flags. Those include [curated place links](../tests/placeLinks.mjs), [the Fleet entrance](../tests/fleet.mjs), [missing or rejected bitmap decoding](../tests/images.mjs), [reflection refreshes](../tests/reflections.mjs) and [timed travel with a moving camera](../tests/traverse.mjs). Use `node tests/fleet.mjs` and `node tests/fleet.mjs wk` to recheck just the entrance. A short run omits `--soak --measure`. For a selected check, try `node tests/release.mjs 'match=flyovers|recovery'`. Use a quiet GPU during performance runs. [QA.md](QA.md) separates simulation results from device evidence.
+
+For reproducible lighting comparisons, pass local time in minutes after midnight. The default is 790 (1:10 PM). The following runs use 1110 (6:30 PM).
+
+```sh
+node tests/perf.mjs full minute=1110 name=night-desktop
+node tests/perf.mjs full wk phone minute=1110 name=night-touch
+```
+
+The two runs write JSON under `evidence/logs/`. Compare frame intervals, render widths and triangle counts together. `submitP95ms` measures main-thread time from the frame pacing decision through render submission. It excludes the GPU time needed to finish drawing. On a 60 Hz display, frame intervals of 16.7 ms alone cannot establish how much capacity is left.
+
+The [ground check](../tests/groundBudget.mjs) inspects the linked near-ground shader in the browser and enforces a 16-unit texture budget. For photo export tests, serve the built viewer with `npm start`. Both the [local server](../scripts/serve.mjs) and [Vercel configuration](../vercel.json) must allow `blob:` in `media-src` for recorded movies to play in the photo roll.
 
 ## Regenerate the illustrated guide
 

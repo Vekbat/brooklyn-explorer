@@ -15,12 +15,24 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 ## Highlights
 
 - **Explore 5.62 km² on foot or from the air.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walk the streets and bridge paths, or fly up to 160 m beyond the neighborhoods. Over the East River, Fly and Orbit stop short of Manhattan and Governors Island.
-- **Move the winter sun as you walk.** Keep Winter Daylight open and slide from 7:30 AM to 4:25 PM EST. Watch the clocks at Dime Savings Bank, DUMBO’s Clocktower and One Hanson Place follow the time. At dusk, windows, lanterns and the ferry cabin glow.
+- **Move the winter sun as you walk.** Open the sun menu and slide from 7:30 AM to 6:30 PM EST. Watch the clocks at Dime Savings Bank, DUMBO’s Clocktower and One Hanson Place follow the time. Try blue hour over the East River, then switch on city sounds for bells, traffic and the ferry horn.
+- **Take the D train over the Manhattan Bridge.** Choose Manhattan Bridge path in Places, board the Brooklyn-bound train and look out over the East River. Disembark on the walkway. Flying stays within the same boundary.
 - **Ride the river or Fulton Mall.** Board the looping [LUNCH BOX ferry](https://brooklyn-explorer-3bhkj.vercel.app/#nyc-ferry) and head to the upper deck, or catch a [B25 or B52 bus](https://brooklyn-explorer-3bhkj.vercel.app/#fulton-mall-buses) at Hoyt Street.
 - **Take a detour.** Four guided routes run in both directions. Look sideways and the camera holds your gaze. Step away, then choose **Rejoin** to pick up where you left off. Hit **Home** by accident? You have four seconds to undo it.
 - **Find a familiar block.** Search by street, address, subway station or train line. Select a landmark to orbit it, fly over it or save the view. The map shades neighborhoods as you visit them.
 - **Try *Chasing Last Light*.** Open **Routes → Last Light** and choose Downtown Sunrise or Waterfront Sunset. You have 90 seconds to frame three photos and save your favorite views.
-- **Play offline.** The local build includes the world, textures and fonts. No API keys or telemetry. Saved views stay in your browser.
+- **Play offline.** The local build includes the world, textures and fonts. No API keys or telemetry. Saved views, field notes progress and photos stay in your browser. Opening external sources requires a connection.
+
+## Discover Brooklyn
+
+Open the location menu and choose **Discover**. These additions are in the source build. The v1.0.0 downloads below preserve the original experience.
+
+- **Field notes.** Start a short walk to a brass marker. Walk within 5.5 metres to collect its story. Follow all [67 stops](docs/FIELD-NOTES.md) across the seven neighborhoods, or ask for the nearest unread story.
+- **Photo roll.** Frame one of 14 neighborhood shots, or use the free camera to download a PNG. Save a view, then select **Time-lapse** to record the day in six seconds. Depending on browser support, export uses MP4, WebM or animated PNG. Download favorites before they leave the 12-item roll.
+- **Walk inside.** Explore the Dime rotunda, Brooklyn Bridge anchorage, BAM lobby, One Hanson Place banking hall and Jane’s Carousel. **Exit** returns you to your outdoor view.
+- **History.** Overlay the Fulton and Myrtle elevated railways or the earlier Fulton Ferry crossing on the present-day city.
+
+In the **sun menu**, switch between winter, snow, river fog and June foliage. June changes the trees and lawns. The sun follows December’s path and the rink stays open.
 
 ## Controls
 
@@ -32,7 +44,8 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 | Zoom and speed | Wheel or + / −, hold Shift to sprint, 1× menu | Pinch, 1× menu |
 | Identify a building | Click it or press I at center | Tap it |
 | Land in Fly | Click clear ground | Tap clear ground |
-| Places, routes and saved views | P to browse, B to save | Location menu and bookmark |
+| Places, routes, Discover and saved views | P to browse, B to save | Location menu and bookmark |
+| Face a brass marker or read a collected story | N | Tap the marker prompt |
 | Face the route or return from a detour | F or **Rejoin** | **Face path** or **Rejoin** |
 | Return to City Point and undo | R or Home, then Z within 4 seconds | Hold the location or use its menu, then tap **Undo** |
 | Reset light without moving | Sun → **Default 1:10 PM** | Sun → **Default 1:10 PM** |
@@ -59,7 +72,7 @@ Import the repository at its root. The included [vercel.json](vercel.json) selec
 
 ## Accuracy, Benchmarks & Limits
 
-The reconstruction targets **December 13, 2026**. It combines 2017 LiDAR, March 2024 NYC OTI aerial imagery and 2026 records with hand-modeled landmarks. Storefronts, construction, entrances and roof details can differ from the street. Private interiors are inaccessible. Use the model for visual exploration.
+The reconstruction targets **December 13, 2026**. It combines 2017 LiDAR, March 2024 NYC OTI aerial imagery and 2026 records with hand-modeled landmarks. Store names are illustrative, courtyards are inferred, and entrances and roof details can differ from the street. The five interiors and historical overlays are interpretive reconstructions. Sounds and traffic are simulated.
 
 [Local benchmarks](docs/QA.md#mac-benchmarks-and-repeated-travel) on an Apple M3 Pro Mac averaged about 60 fps across five moving scenes. Phone checks used simulated touch WebKit on the Mac in portrait and landscape. Physical iPhone frame rate, battery use and cellular startup remain unmeasured.
 
