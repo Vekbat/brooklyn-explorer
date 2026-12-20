@@ -12,21 +12,22 @@ const source=await rolldown({input:'wallabout-check',plugins:[{
   export {wallaboutSolids} from './src/wallabout.ts'
   export {greenway} from './src/wallaboutGreenway.ts'
   export {Streets,HeightField} from './src/data.ts'
-  export {insideYard} from './src/north.ts'`}
+  export {restrictedGround} from './src/north.ts'`}
 }]})
 const {output}=await source.generate({format:'es'})
 await source.close()
 globalThis.matchMedia=()=>({matches:false})
-const {wallaboutSolids,greenway,Streets,HeightField,insideYard}=await import(
+const {wallaboutSolids,greenway,Streets,HeightField,restrictedGround}=await import(
  'data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
 const bytes=inflateSync(fs.readFileSync('public/world/wburg-terrain.bin'))
 const dem=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2)
 assert.equal(dem.length,1153*1921)
-const height=new HeightField(new Int16Array(),[],dem)
+const raw=inflateSync(fs.readFileSync('public/world/terrain.bin'))
+const height=new HeightField(new Int16Array(raw.buffer,raw.byteOffset,raw.length/2),[],dem)
 const blocks=wallaboutSolids(height)
 const records=name=>JSON.parse(inflateSync(fs.readFileSync('public/world/'+name+'.bin')))
 const north=records('williamsburg')
-const buildings=[...records('buildings'),...north.buildings]
+const buildings=[...records('buildings'),...north.buildings,...records('east').buildings]
 const streets=new Streets(blocks,height),publicStreets=new Streets([...blocks,...buildings],height)
 const eye=(x,z)=>height.at(x,z)+1.72
 const summary={blocks:blocks.length}
@@ -44,7 +45,7 @@ function along(name,line,offsets,solid=false){
    assert.ok(Number.isFinite(eye(a,b)))
    assert.equal(streets.solid(a,b,eye(a,b),solid?0:.32),solid,name+' '+[a,b,side])
    if(!solid){
-    assert.equal(insideYard(a,b),false,name+' yard '+[a,b])
+    assert.equal(restrictedGround(a,b),false,name+' yard '+[a,b])
     assert.equal(publicStreets.solid(a,b,eye(a,b),.32),false,name+' building '+[a,b])
    }
    count++
@@ -52,8 +53,31 @@ function along(name,line,offsets,solid=false){
  }
  summary[name]=count
 }
-along('fence',fence,[0],true)
-along('freight frontage',fromDisk('kentLot').slice(0,7).flat(),[0],true)
+// Walk through each signed gate with room to turn. The beam above the
+// entrance still stops low flight and all other panels stay solid.
+for(const [start,end] of [[0,5],[6,7],[8,13],[14,21],[22,28],[29,30]]){
+ along('fence '+start,fence.slice(start*2,2*end+2),[0],true)
+}
+for(const i of [5,7,13,21,28]){
+ const [a,b,u,v]=fence.slice(2*i,2*i+4),x=(a+u)/2,z=(b+v)/2,d=Math.hypot(u-a,v-b)
+ const normal=t=>[x+t*(b-v)/d,z+t*(u-a)/d]
+ along('gate '+i,[...normal(5),...normal(-15)],[-1,0,1])
+ assert(streets.solid(x,z,Math.max(height.at(x,z),height.at(a,b),height.at(u,v))+3.1,.17),'gate beam '+i)
+}
+const west=fromDisk('yardAccess').west
+for(const [a,b] of [[0,8],[9,12],[13,14]])along('western perimeter '+a,west.slice(a,b+1).flat(),[0],true)
+const freight=fromDisk('kentLot')
+for(const [i,[x,z]] of freight.slice(0,6).entries()){
+ const [u,v]=freight[i+1]
+ if(i!==2&&i!==4){along('freight fence '+i,[x,z,u,v],[0],true);continue}
+ const mid=i===2?-1495:-1724
+ const at=t=>[x+(t-z)*(u-x)/(v-z),t]
+ along('freight fence south '+i,[x,z,...at(mid+5)],[0],true)
+ along('freight fence north '+i,[...at(mid-5),u,v],[0],true)
+ const [a,b]=at(mid)
+ assert(streets.solid(a,b,Math.max(height.at(a,b),height.at(...at(mid-5)),height.at(...at(mid+5)))+3.1,.17),'freight beam '+i)
+}
+along('freight through walk',[1314,-1495,1282,-1495,1206,-1724,1238,-1724],[-1,0,1])
 along('Kent sidewalk',[1317,-1476,1292,-1550,1259.5,-1650,1230,-1740],[-.45,0,.45])
 along('greenway',greenway.flat(),[-1.4,0,1.4])
 // Fixtures and trunks have no individual collision hull in the city model.

@@ -13,3 +13,7 @@ Use the neighborhood polygons for coverage and navigation. Use independent stree
 ## Wallabout to Williamsburg
 
 The boundaries in [williamsburg.json](williamsburg.json) and [northWalks.json](northWalks.json) and the additional distance field in `public/world/wburg-coredist.bin` adapt the same pinned neighborhood data under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). © NYC Neighborhood Boundaries contributors, derived from Zillow. The three new district labels describe partial areas. The edited envelope follows Flushing Avenue, the Navy Yard fence, the BQE, Kent and Bedford avenues, Broadway and Driggs Avenue as far as North 7th Street, including the Marcy station approach. The [route compiler](../scripts/williamsburg.py) subtracts the Yard and dissolves the shared edge with Fort Greene. Its output is in metres east and south of the project origin. The original neighborhood and context GeoJSON remain unchanged.
+
+## Navy Yard and Clinton Hill
+
+The [east extension](../docs/EAST.md) reprojects and clips Clinton Hill and joins the South Williamsburg street boundary, the Navy Street seam and NYC's Yard coastline to the earlier survey. [eastWalks.json](eastWalks.json), [yardAccess.json](yardAccess.json) and the resulting distance field retain the neighborhood attribution above. © NYC Neighborhood Boundaries contributors, derived from Zillow, adapted under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

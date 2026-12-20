@@ -42,11 +42,11 @@ export class Neighborhoods{
    const f=k.face([x,z],[u,v]),cx=(x+u)*.5,cz=(z+v)*.5
    if(b[6]){
     if(f.l<4.05||f.l>78||b[3]-b[2]<5.3||setback>6)continue
-    const street=shopStreet(f,roads,district('DUMBO',cx,cz),district('Fort Greene',cx,cz))
+    const street=shopStreet(f,roads,district('DUMBO',cx,cz),district('Fort Greene',cx,cz)||district('Clinton Hill',cx,cz))
     if(street<0||!atlas.core.some(p=>contains(p,cx,cz)))continue
     for(const shop of shopfront(f,b,street,streets,signs))add(shop)
    }else if((b[1]===0||b[1]===1)&&b[4]>=2&&b[4]<=5&&f.l>=4.3&&f.l<=9&&
-    ['Boerum Hill','Cobble Hill','Fort Greene','Brooklyn Heights'].some(name=>district(name,cx,cz))){
+    ['Boerum Hill','Cobble Hill','Fort Greene','Brooklyn Heights','Clinton Hill'].some(name=>district(name,cx,cz))){
     const lot=lotBehind(f,b,setback)
     if(lot)lots.push(lot)
    }

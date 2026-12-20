@@ -81,25 +81,24 @@ export function front77(k:Kit,rows:Block[]){
  }
 }
 
+export const clymerBays=Array.from({length:9},(_,i)=>5+i*12.47)
 export function industry(k:Kit,f:Front){
  const rand=random(1546)
- // The Kent and Clymer container lot. Vary the corrugated backs, locking
- // rods and top rails, keeping all trailers inside the yard.
+ // Clymer rises almost five metres behind this row. Keep the cargo on
+ // the level strip instead of parking trailers halfway into the bank.
  const enamel=[0x80513d,0x8f6149,0x405f70,0x7c8788,0x375367,0xbcb4a3,0x874d3c,0x406158]
- const n=9
- for(let i=0;i<n;i++){
-  const u=5+i*12.47,y=f.h(u,-3),color=enamel[Math.floor(rand()*enamel.length)]
+ for(const [i,u] of clymerBays.entries()){
+  const y=f.h(u,-1.6),color=enamel[Math.floor(rand()*enamel.length)]
   f.box(u,y+1.13,-2.5,12.18,3.02,2.46,color)
   for(const dy of [.17,2.53])f.box(u,y+dy,-1.23,12.16,.112,.12,seal)
   for(let j=0;j<38;j++)f.box(u-5.91+j*.32,y+1.33,-1.217,.122,2.22,.085,color)
   for(const s of [-1,1])f.box(u+s*5.98,y+1.33,-1.193,.13,2.36,.105,aluminum)
   if(i%2===0)f.box(u-4.79,y+1.91,-1.142,1.28,.42,.04,0xd1c4a0)
-  const l=f.kit.face(f.xz(u,-4.28),f.xz(u,-17.8))
-  for(const d of [-2.14,2.14]){
-   l.box(6.2,y+2.19,d,12,2.75,2.64,rand()<.24?0x717773:0xbebeb2)
-   l.box(6.2,y+.88,d,12.25,.24,2.69,seal)
-   for(const du of [1.4,2.46,10.87])l.box(du,y+.46,d,.81,.97,2.51,0x282620)
-  }
+  // The rear of the row faces the footpath on the embankment.
+  for(const dy of [.17,2.53])f.box(u,y+dy,-3.76,12.16,.112,.12,seal)
+  for(let j=0;j<38;j++)f.box(u-5.91+j*.32,y+1.33,-3.78,.122,2.22,.085,color)
+  for(const side of [-1,1])f.box(u+side*5.98,y+1.33,-3.8,.13,2.36,.105,aluminum)
+  f.box(u+4.79,y+1.93,-3.84,.88,.54,.04,0xd1c4a0)
  }
 }
 
@@ -129,10 +128,23 @@ export function freightLot(k:Kit){
    k.beam(f.at(u,y+.47,-1.24),f.at(u,y+.47,1.24),.96,0x282828,'matte')
   }
   for(const s of [-1,1]){
+   // Visitors now see the tractor ends and both flanks from the yard.
    f.box(f.l-2,y+.43,s*.84,.2,1.27,.22,seal)
+   f.box(f.l-2,y+.084,s*.84,.41,.13,.36,aluminum)
+   f.box(f.l+.02,y+2.45,s*1.23,.081,2.62,.1,aluminum)
+   f.box(f.l+.024,y+3.63,s*1.08,.049,.083,.19,0xce712c)
+   for(let i=1;i<8;i++){
+    const u=i*f.l/8
+    f.box(u,y+2.46,s*1.268,.024,2.55,.018,aluminum)
+    f.box(u,y+1.14,s*1.301,.43,.073,.022,0xb33420)
+   }
    f.box(-.038,y+2.49,s*.58,.086,2.51,.055,aluminum)
    f.box(-.046,y+1.03,s*.92,.075,.123,.44,0xb33420)
   }
   f.box(-.03,y+2.49,0,.077,2.58,.037,seal)
+  f.box(f.l+.031,y+1.65,-.46,.091,.31,.58,seal)
+  for(const d of [-.64,-.41])f.box(f.l+.1,y+1.65,d,.074,.114,.126,d<-.5?0xa43024:0x3064a1)
+  f.box(f.l+.03,y+3.12,.75,.047,.29,.52,0x365267)
+  for(let j=0;j<4;j++)f.box(f.l+.06,y+3.12,.61+j*.092,.026,.144,.036,piers)
  }
 }

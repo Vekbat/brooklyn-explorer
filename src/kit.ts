@@ -88,6 +88,7 @@ const frag=common+/*glsl*/`
  vec3 paintUV(vec2 p){
   vec3 uv;
   if(p.x>=640.&&p.x<2688.&&p.y>=-3968.&&p.y< -128.)uv=vec3(p.y+3968.,p.x-640.,2.);
+  else if(p.x>=1408.&&p.x<2688.&&p.y>=-128.&&p.y<1664.)uv=vec3(p.x-1408.,p.y+128.,3.);
   else if(p.y< -256.)uv=vec3(p.x+2304.,p.y+2303.,0.);
   else uv=vec3(p.x+2304.,p.y+257.,1.);
   return uv/vec3(4096.,2048.,1.);

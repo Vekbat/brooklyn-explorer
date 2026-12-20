@@ -61,7 +61,7 @@ for(const engine of targets)for(const phone of [false,true]){
    assert(await p.evaluate(()=>{
     const {nav:n,hud,chart}=window.bk,{x,y,z}=n.pos
     return n.mode==='walk'&&n.fits(x,z,y,true)&&chart.district(x,z)==='Williamsburg'&&
-      !n.validLand(1281,-769)&&hud.paths.length===6
+      n.validLand(1281,-769)&&n.validLand(1210,-1620)&&!n.validLand(1290,-1454)&&hud.paths.length===9&&n.coverage.inside(165,-1190)&&n.coverage.inside(1550,180)
    }))
    console.log('PASS',width,height,place,'search, map zoom and Williamsburg arrival')
   }

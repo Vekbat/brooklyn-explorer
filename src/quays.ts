@@ -2,10 +2,17 @@
  * contours at both resolutions keep a pier from changing shape on approach.
  * For walking on these same triangles see quaywalk.ts and docs/QUAYWALK.md. */
 import * as T from 'three'
+import {records} from './data'
 import {common,type Uniforms} from './light'
 
 type Tile=[cells:number[],xyz:number[],triangles:number[],edges:number[],seams:number[]]
 export type QuayTiles=Record<string,Tile>
+
+export async function loadQuays(){
+ // The eastern pack includes the legacy cells at the shared tile boundary.
+ const [base,yard]=await Promise.all([records<QuayTiles>('quays'),records<QuayTiles>('yard-quays')])
+ return Object.assign(base,yard)
+}
 
 export function patchMask(tile?:Tile){
  if(!tile)return

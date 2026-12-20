@@ -4,7 +4,7 @@ The [hosted viewer](https://brooklyn-explorer-3bhkj.vercel.app/) (or local copy 
 
 ## Source build
 
-The [Wallabout to Williamsburg expansion](docs/WILLIAMSBURG.md) connects Fort Greene Park to Domino Park and the Bedford Avenue L station on foot. The source build now has 61 named stops, six reversible routes and 7.24 km² of connected coverage. The original release downloads below retain the December 13 survey.
+The [Wallabout to Williamsburg expansion](docs/WILLIAMSBURG.md) connects Fort Greene Park to Domino Park and the Bedford Avenue L station on foot. The source build now has 72 named stops, nine reversible routes and a 9.53 km² map including the [Navy Yard and Clinton Hill](docs/EAST.md). The original release downloads below retain the December 13 survey.
 
 The sun menu now reaches 6:30 PM EST. Use it to turn on city sounds or change the weather. The location menu includes **Discover** for the [field notes](docs/FIELD-NOTES.md) and photo roll. Try **Manhattan Bridge path** to board the Brooklyn-bound D train.
 

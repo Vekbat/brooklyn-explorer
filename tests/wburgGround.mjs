@@ -29,12 +29,16 @@ try{
  const {Lighting}=await load('light')
  const {lampPools}=await load('lamps')
  const {Land}=await load('ground')
+ const {insideBedfordCut}=await load('bedfordCut')
+ const {loadQuays}=await load('quays')
+ const {quayFloor}=await load('quaywalk')
+ const shore=await loadQuays(),floor=quayFloor(shore)
  const {adjustEastbank}=await load('eastbank')
  const {Sidewalks}=await load('walkers')
  const light=new Lighting()
  const [height,road]=await Promise.all([HeightField.open(),inkBoundary(),light.load()])
  const {width,height:depth,depth:layers,data}=road.image
- assert.deepEqual([width,depth,layers,data.length],[4096,2048,3,4096*2048*3])
+ assert.deepEqual([width,depth,layers,data.length],[4096,2048,4,4096*2048*4])
  assert.equal(road.format,T.RedFormat)
  const old=inflateSync(readFileSync('public/world/roadmask.bin'))
  for(const x of [-1700,-500,0,400,630])for(const z of [-1352,-258,-257,-256,-255,570]){
@@ -43,6 +47,25 @@ try{
  const oldHeight=new HeightField(height.data,height.islands)
  for(let z=-2176;z<=-128;z+=2)assert.equal(height.at(384,z),oldHeight.at(384,z))
  for(let x=384;x<=1664;x+=2)assert.equal(height.at(x,-128),oldHeight.at(x,-128))
+ // The eastern grid shares both of its upper edges with the other two surveys.
+ const northHeight=new HeightField(height.data,height.islands,height.north)
+ for(let x=1664;x<=2688;x+=2)assert.equal(height.at(x,-128),northHeight.at(x,-128))
+ for(let z=-128;z<=1664;z+=2)assert.equal(height.at(1664,z),oldHeight.at(1664,z))
+ // The BQE trench stays below the crossing. Quantisation is one 2 cm step.
+ for(let d=-20;d<=20;d++){
+  const x=1933.45+.648*d,z=-1359.13+.762*d
+  assert(Math.abs(height.at(x,z)-(10.53-.03*d))<=.02,'Bedford deck at '+[x,z])
+ }
+ assert(insideBedfordCut(1920,-1328)&&insideBedfordCut(1950,-1398))
+ assert(!insideBedfordCut(1933.45,-1359.13))
+ const eastMask=inflateSync(readFileSync('public/world/east-roadmask.bin'))
+ let painted=0
+ for(let i=0;i<eastMask.length;i+=11){
+  const x=1408+i%1280,z=-128+Math.floor(i/1280)
+  assert.equal(data[roadIndex(x,z)],eastMask[i])
+  if(x>=1792&&z>=0&&eastMask[i]>140)painted++
+ }
+ assert(painted>1000,'No road paint beyond the original survey')
  const paths=new Sidewalks({heights:height,solid:()=>false},data,[],[],[])
  assert.equal(paths.free(2172,-1914),false)
  assert.equal(paths.free(1254.89,-2627.01),true)
@@ -55,7 +78,7 @@ try{
  const distance=(x,z)=>fog.data[Math.floor((z+3968)/10)*fog.width+Math.floor((x+3328)/10)]*2
  assert.equal(distance(-31,130),0)
  assert.equal(distance(-3000,-2850),510)
- const land=new Land(adjustEastbank(height),{patch(){}},light.uniforms,read('public/world/sectors.json'),new T.Texture())
+ const land=new Land(adjustEastbank(height),{patch(){}},light.uniforms,read('public/world/sectors.json'),new T.Texture(),shore)
  const sections=new Map(land.sections.map(s=>[s.key,s]))
  assert.equal(land.sections.length,sections.size)
  assert.equal(land.h.at(2172,-1914),12.5)
@@ -74,14 +97,20 @@ try{
   assert.equal(decoded-disposed,2*land.loaded)
   assert(!land.sections.some(t=>t.failed))
  }
+ const eastern=read('data/eastRoutes.json'),yard=read('data/yardAccess.json')
+ // Tile centres are guaranteed to settle, including the outer context that
+ // is not reached by a guided walk. Missing tile files fail inside fetch().
+ for(const [i,j] of read('data/east-ground.json').tiles)await settle(i*256,j*256)
+ const routes=[...walks,...Object.values(eastern),...yard.lines,yard.route,yard.shuttle]
  // Check all road-centreline samples and settled near ground on every tile of
  // the actual walk. Traverse in order so this exercises eviction and re-entry.
- for(const [index,line] of [city.outward,city.returning,...walks.map(r=>r.flat())].entries()){
+ for(const [index,line] of [city.outward,city.returning,...routes.map(r=>r.flat())].entries()){
   let previous,priorKey
   for(let k=2;k<line.length;k+=2){
    const x0=line[k-2],z0=line[k-1],dx=line[k]-x0,dz=line[k+1]-z0,n=Math.ceil(Math.hypot(dx,dz)/.2)
    for(let j=0;j<=n;j++){
-    const x=x0+dx*j/n,z=z0+dz*j/n,key=tileKey(x,z),h=land.h.at(x,z)
+    const x=x0+dx*j/n,z=z0+dz*j/n,key=tileKey(x,z),h=floor(x,z)??land.h.at(x,z)
+    assert(!insideBedfordCut(x,z),'Route enters the BQE trench at '+[x,z])
     assert(sections.has(key),key+' missing')
     assert(h>.12&&distance(x,z)<=36,'Coverage '+[x,z,h,distance(x,z)])
     if(index<2)assert(data[roadIndex(x,z)]>=140,'Off road at '+[x,z])

@@ -76,7 +76,9 @@ def height_at(terrain):
 def cells(edge,remove):
  # Supercover the 8 m cells. Include a short inland collar so only dry edges
  # meet untouched grid cells. Narrow fingers remain vector polygons at distance.
- tag=rf.rasterize([edge.buffer(3.42,quad_segs=2),remove.buffer(.8)],
+ cuts=[edge.buffer(3.42,quad_segs=2)]
+ if not remove.is_empty:cuts.append(remove.buffer(.8))
+ tag=rf.rasterize(cuts,
    out_shape=(512,512),transform=Affine(8,0,gridMin,0,8,gridMin),all_touched=True)
  marked=defaultdict(set)
  for j,i in zip(*np.where(tag)):
@@ -86,15 +88,13 @@ def cells(edge,remove):
   marked[tx,tz].add(((x+128)%256)//8+32*(((z+128)%256)//8))
  return marked
 
-def pack():
- area,edge,remove=bank()
- levels=height_at(Terrain())
- marked=cells(edge,remove)
+def triangulate(area,levels,marked):
  print('Refreshing',sum(len(v) for v in marked.values()),'cells in',len(marked),'tiles',flush=True)
  keys={};adjacent={};count=Counter()
  for (tx,tz),active in sorted(marked.items()):
   ox,oz=tx*256-128,tz*256-128
   region=area.intersection(box(ox,oz,ox+256,oz+256),grid_size=.01)
+  if region.geom_type=='GeometryCollection':region=shapely.union_all(list(polygons(region)))
   shapely.prepare(region)
   cells8=sorted(active);points=[];indices=[];walls=[];seals=[]
   key=f'{tx}_{tz}'
@@ -157,6 +157,12 @@ def pack():
    count['wall metres']+=length
    count['wall segments']+=1
   else:count['skirt segments']+=1
+ return keys,count
+
+
+def pack():
+ area,edge,remove=bank()
+ keys,count=triangulate(area,height_at(Terrain()),cells(edge,remove))
  assert count['wall metres']>12000
  assert abs(count['wall metres']-edge.length)<edge.length*.005
  raw=json.dumps(keys,separators=(',',':'),allow_nan=False).encode()
