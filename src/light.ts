@@ -11,7 +11,7 @@ export function sunAt(hour=13+10/60) {
 }
 export type Uniforms=Record<string,T.IUniform>
 export const un=(value:unknown)=>({value})
-export const defaultMinute=790,firstMinute=450,lastMinute=985
+export const defaultMinute=790,firstMinute=450,lastMinute=1110
 export const fultonBearing=117.7
 export const clockTime=(minute:number)=>{
  minute=Math.round(minute)
@@ -23,6 +23,11 @@ export const common=/*glsl*/`
  uniform sampler2D skyTex;
  uniform sampler2D outerMap;
  uniform sampler2D coreDist;
+ uniform sampler2D lampMap;
+ uniform float uNight;
+ uniform float uFog;
+ uniform float uSnow;
+ uniform float uSummer;
  uniform float cameraAltitude;
  float distFromCore(vec2 xz){
   // R8 stores 2 metres per code, saturated past 510 metres.
@@ -32,7 +37,7 @@ export const common=/*glsl*/`
  }
  vec3 fringeStone(vec3 c,float outside){
   float gray=dot(c,vec3(.25,.60,.15));
-  return mix(c,vec3(.351,.382,.412)+(gray-.42)*.195,outside*.91);
+  return mix(c,vec3(.479,.463,.424)+(gray-.42)*.41,outside*.94);
  }
  uniform sampler2D shadowNear;
  uniform sampler2D shadowFar;
@@ -57,24 +62,50 @@ export const common=/*glsl*/`
   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
  }
+ // Low sun scatter transitions from apricot to violet to city glow.
+ // Use the same aerosol colour at the horizon, on roofs and in reflections.
+ vec3 airLight(float forward){
+   float side=pow(forward,5.);
+   vec3 day=mix(vec3(.727,.806,.876),vec3(.992,.901,.784),side);
+   vec3 gold=mix(vec3(.716,.679,.713),vec3(1.,.677,.415),side);
+   vec3 dust=mix(day,gold,1.-smoothstep(.018,.325,sun.y));
+   vec3 eve=mix(vec3(.281,.343,.535),vec3(.975,.483,.345),side);
+   dust=mix(dust,eve,smoothstep(.0,.095,-sun.y));
+   return mix(dust,vec3(.135,.164,.258)+vec3(.103,.048,.027)*side,smoothstep(.24,1.,uNight));
+ }
  vec3 skyColor(vec3 d){
-  float up=max(d.y,0.);
-  float az=atan(d.x,d.z)-atan(sun.x,sun.z);
-  float v=asin(min(1.,up))/PI*2.;
-  // Stay above the photographed treeline and place the physical sun below.
-  vec2 uv=vec2(.8069+az/(2.*PI),clamp(.815-v*.81,.005,.814));
-  vec3 sky=textureLod(skyTex,uv,0.).rgb;
-  float forward=sat(dot(d,sun));
-  vec3 haze=mix(vec3(.735,.804,.855),vec3(.97,.885,.76),pow(forward,5.));
-  sky=mix(haze,sky*vec3(.957,1.055,1.132),smoothstep(.015,.44,up));
-  sky+=vec3(1.,.88,.61)*(.14*pow(forward,110.)+.24*pow(forward,900.)+.44*pow(forward,4000.));
-  sky=mix(sky,vec3(.49,.657,.829),.079*smoothstep(.05,.58,up));
-  float low=1.-smoothstep(.018,.326,sun.y);
-  // Winter light is redder near the horizon. Preserve the cool upper sky.
-  vec3 dusk=mix(vec3(.864,.733,.664),vec3(1.11,.641,.307),pow(forward,7.));
-  dusk=mix(dusk,sky*vec3(.665,.739,.859),smoothstep(.047,.64,up));
-  dusk+=vec3(1.,.895,.664)*(.181*pow(forward,84.)+.273*pow(forward,792.)+.556*pow(forward,5600.));
-  return mix(sky,dusk,low);
+   float up=sat(d.y);
+   float az=atan(d.x,d.z)-atan(sun.x,sun.z);
+   float v=asin(up)/PI*2.;
+   vec2 uv=vec2(.8069+az/(2.*PI),clamp(.815-v*.81,.005,.814));
+   vec3 sky=textureLod(skyTex,uv,0.).rgb*vec3(.952,1.057,1.132);
+   float forward=sat(dot(d,sun));
+   float low=1.-smoothstep(.018,.326,sun.y);
+   float sunlit=smoothstep(-.045,.002,sun.y);
+   vec3 air=airLight(forward);
+   sky*=mix(vec3(1.),vec3(.72,.774,.902),low);
+   sky=mix(sky,vec3(.093,.179,.372),smoothstep(.002,.112,-sun.y));
+   sky=mix(sky,vec3(.022,.047,.105),smoothstep(.21,.99,uNight));
+   sky=mix(air,sky,smoothstep(.002,.46-.19*uNight,up));
+   // Map ice clouds onto a dome. A plane at grazing incidence stretches
+   // every wisp into the same vanishing point when looking across the river.
+   if(up>.02){
+    vec2 dome=d.xz/(1.+up);
+    vec2 p=mat2(.8,-.6,.6,.8)*dome*vec2(6.7,7.44)+vec2(21.7,9.27);
+    p.x+=uTime*.009;
+    float veil=valueNoise(p);
+    float filament=valueNoise((mat2(.6,.8,-.8,.6)*p)*vec2(2.23,3.98)+veil*1.28);
+    float w=.64*veil+.36*filament;
+    if(quality>.8)w+=.113*(valueNoise(p*vec2(6.4,15.63)+filament)-.5);
+    float alpha=smoothstep(.456,.77,w)*smoothstep(.02,.24,up);
+    vec3 cirrus=mix(vec3(.965,.967,.963),vec3(.965,.68,.55),low);
+    cirrus=mix(cirrus,vec3(.129,.148,.244),smoothstep(.0,.69,uNight));
+    sky=mix(sky,cirrus,alpha*(.36-.14*uNight));
+   }
+   float glare=.159*pow(forward,92.)+.283*pow(forward,1040.)+.747*pow(forward,9600.);
+   sky+=vec3(1.,.878,.615)*glare*sunlit;
+   float storm=max(uSnow*.75,uFog*.45);
+   return mix(sky,mix(air,vec3(.691,.747,.813),.53*(1.-uNight)),storm);
  }
  float checkShadow(sampler2D sm,vec3 p,float stepSize,float bias) {
    vec2 grid=p.xy/stepSize-.5;
@@ -86,6 +117,7 @@ export const common=/*glsl*/`
    return mix(mix(hit.x,hit.y,f.x),mix(hit.z,hit.w,f.x),f.y);
  }
  float visibility(vec3 pos,vec3 n) {
+   if(sun.y<=-.012)return 0.;
    if(shadeOn<.5)return 1.;
    vec3 a=(nearTransform*vec4(pos+n*.095,1.)).xyz*.5+.5;
    float edge=max(abs(a.x-.5),abs(a.y-.5));
@@ -99,31 +131,68 @@ export const common=/*glsl*/`
    float sf=checkShadow(shadowFar,b,texel.y,.00024);
    return mix(sn,sf,smoothstep(.447,.495,edge));
  }
+ // One texel covers two metres. The ground glow decays above the
+ // fixtures rather than projecting stretched columns up the skyscrapers.
+ float lamplight(vec3 p, float height){
+   vec2 uv=(p.xz+2304.)/4096.;
+   if(uDusk<=0.||height>17.||any(greaterThan(abs(uv-.5),vec2(.5))))return 0.;
+   return texture2D(lampMap,uv).r*uDusk*(1.-smoothstep(6.,17.,height));
+ }
+ vec3 pavementLight(vec3 p){
+   return vec3(.592,.357,.161)*lamplight(p,0.);
+ }
+ vec3 pavementLight(vec3 p,vec3 albedo){
+   // Preserve the colour and grain of asphalt, pavers and painted markings.
+   return pavementLight(p)*albedo*1.44;
+ }
  vec3 illuminate(vec3 c, vec3 pos,vec3 n,float ao,float vis){
   float ndl=max(0.,dot(sun,n));
-  vec3 bounce=vec3(.46,.554,.677)*(.814+.186*n.y);
-  bounce+=vec3(.065,.055,.046)*(1.-max(n.y,0.));
+  vec3 bounce=vec3(.317,.393,.512)*(.811+.189*n.y);
+  bounce+=vec3(.046,.038,.032)*(1.-max(n.y,0.));
   float twilight=1.-smoothstep(.025,.318,sun.y);
-  bounce*=mix(vec3(1.),vec3(.546,.594,.713),twilight);
-  vec3 key=mix(vec3(1.05,.972,.829),vec3(1.311,.674,.271),twilight);
-  vec3 lit=bounce*ao+key*ndl*vis*daylight;
-  return c*sqrt(lit)*1.09;
+  bounce*=mix(vec3(1.),vec3(.624,.662,.785),twilight);
+  bounce=mix(bounce,vec3(.034,.054,.109)*(.82+.18*n.y),sqrt(uNight));
+  vec3 key=mix(vec3(1.55,1.427,1.187),vec3(1.692,.848,.369),twilight);
+  float cloud=max(.68*uSnow,.4*uFog);
+  vec3 lit=bounce*(1.+cloud*.33)*ao+key*ndl*vis*daylight*(1.-cloud);
+  if(uSnow>0.&&n.y>.38){
+    float dust=smoothstep(.38,.955,n.y)*(.74+.24*valueNoise(pos.xz*.255));
+    c=mix(c,vec3(.834,.87,.912),dust*uSnow);
+  }
+  return c*sqrt(lit)*1.071;
  }
  vec3 finish(vec3 c,vec3 p){
   vec3 delta=p-cameraPosition;
   float dist=length(delta);
-  float haze=1.-exp(-max(dist-12.,0.)*(.000169+.000000019*dist));
-  if(cameraAltitude<45.&&dist>105.){
-   float outside=smoothstep(0.,260.,distFromCore(p.xz));
-   haze+=(1.-haze)*outside*.28*(1.-smoothstep(8.,45.,cameraAltitude))*smoothstep(105.,540.,dist);
-  }
   vec3 dir=delta/max(.01,dist);
-  vec3 air=mix(vec3(.675,.771,.877),vec3(.94,.867,.764),pow(max(dot(dir,sun),.0),5.));
-  float t=1.-smoothstep(.018,.325,sun.y);
-  air=mix(air,mix(vec3(.61,.612,.674),vec3(1.0,.694,.447),pow(max(0.,dot(dir,sun)),4.)),t);
+  vec3 air=airLight(sat(dot(dir,sun)));
+  float mist=exp(-max(0.,p.y-12.)*.017);
+  float haze=1.-exp(-max(dist-14.,0.)*(.000131+.000000027*dist));
+  if(dist>90.){
+   float outside=smoothstep(0.,420.,distFromCore(p.xz));
+   float edge=outside*mix(.065,.392,mist)*smoothstep(90.,570.,dist);
+   // From above, ease the survey-edge veil into the longer atmospheric
+   // falloff over open water. Keep the masked terrain and river fog intact.
+   float waterView=smoothstep(62.,380.,cameraAltitude)*(1.-smoothstep(-1.,2.,p.y));
+   edge=mix(edge,.234*smoothstep(480.,3310.,dist),waterView);
+   haze+=(1.-haze)*edge;
+  }
+  float weather=uSnow*.00088;
+  if(uFog>.0){
+    // Break up the top of the fog bank in world space. Keep the river
+    // and lower floors in mist while the bridge towers catch clear light.
+    float bank=valueNoise(p.xz*.009)*23.+valueNoise(p.xz*.026)*8.;
+    float low=1.-smoothstep(3.,49.,p.y+15.-bank);
+    weather+=uFog*(.00056+.00146*mist+.0063*low);
+  }
+  haze=1.-(1.-haze)*exp(-weather*max(dist-4.,0.));
+  // Fade the inland backdrop first. Preserve the real harbour skyline
+  // and Liberty to the west, and the Midtown silhouette to the north.
+  float inland=smoothstep(-.34,.39,max(dir.x,dir.z)+min(dir.x,dir.z)*.68);
+  haze=mix(haze,1.,smoothstep(2760.,mix(8900.,5140.,inland),dist));
   c=mix(c,air,haze);
   c+=(hash(gl_FragCoord.xy)-.5)/258.;
-  return min(c,vec3(1.));
+  return clamp(c,vec3(0.),vec3(1.));
  }
  vec3 overhead(vec2 xz){
   return texture2D(outerMap,(xz+6144.)/10240.).rgb;
@@ -167,6 +236,7 @@ export class Lighting {
  uniforms:Uniforms={
   coreDist:un(null),cameraAltitude:un(2),sun:un(sun),skyTex:un(null),outerMap:un(null),shadowNear:un(this.near.target.depthTexture),shadowFar:un(this.far.target.depthTexture),
   nearTransform:un(this.near.matrix),farTransform:un(this.far.matrix),texel:un(new T.Vector2(1/this.near.resolution,1/this.far.resolution)),
+  lampMap:un(null),railHead:un(-2000),uNight:un(0),uSnow:un(0),uSummer:un(0),uFog:un(0),
   uDusk:un(0),uTime:un(0),probe:un(0),quality:un(touch?.72:1),shadeOn:un(0),daylight:un(1),localMinute:un(defaultMinute),
   envTex:un(null),probeCenter:un(new T.Vector3(0,0,0)),reflectOn:un(0)
  }
@@ -189,7 +259,8 @@ export class Lighting {
   }
   this.uniforms.localMinute.value=this.minute
   this.uniforms.uDusk.value=1-T.MathUtils.smoothstep(sun.y,.03,.17)
-  this.uniforms.daylight.value=.72+.28*T.MathUtils.smoothstep(sun.y,.042,.298)
+  this.uniforms.uNight.value=T.MathUtils.smoothstep(-sun.y,0,.208)
+  this.uniforms.daylight.value=T.MathUtils.smoothstep(sun.y,-.012,.004)*(.72+.28*T.MathUtils.smoothstep(sun.y,.042,.298))
   this.dirty=true
  }
  async load(){
@@ -221,6 +292,13 @@ export class Lighting {
   scene.add(sky)
  }
  update(r:T.WebGLRenderer,scene:T.Scene,cam:T.PerspectiveCamera){
+  // The sun contributes zero below the horizon. Avoid both depth passes
+  // until it returns, even when street detail changes during a ride.
+  if(sun.y<=-.012){
+   this.uniforms.shadeOn.value=0
+   this.dirty=false
+   return
+  }
   const now=performance.now()
   const far=this.dirty&&(!this.scrubbing||now-this.lastFar>=65)
   const near=far||this.dirty&&now-this.lastNear>=32||this.last.distanceTo(cam.position)>34

@@ -6,7 +6,28 @@ Run the [test matrix](../tests/release.mjs) against the built copy using the [re
 
 Chrome and touch-enabled Playwright WebKit run on a Mac. WebKit emulates phone layouts and gestures using the Mac GPU. Physical iPhone frame rate, memory pressure, battery use and startup over cellular have not been measured. Previous simulator observations do not establish mobile Safari performance on hardware.
 
-## Release verification
+## After-dark source build
+
+The [release matrix](../tests/release.mjs) lists 70 standard checks. Adding `--soak --measure` brings the total to 79. Run the full set before packaging a new archive. A selected run writes a separate report and leaves the full results intact.
+
+The first full run passed 78 of 79 checks. In simulated phone WebKit, a field note prompt briefly overlapped the Dime Savings Bank card. The fix hides the prompt as soon as the card opens. After rebuilding, all six playback, identification and field note checks passed across the two browsers. The compiled JavaScript was byte-identical, and the only change to the compiled CSS was the prompt rule.
+
+- [Light and sound](../tests/daylight.mjs) checks the clock through 6:30 PM, verifies that audio starts only after opt-in and measures the signal before muting. A saved night view keeps its exact minute and a 4:25 PM fallback for older viewers.
+- [Street life](../tests/streetLife.mjs) follows moving vehicles from normal arrival views. [Night materials](../tests/nightMaterials.mjs) compares lit surfaces with nearby gaps on both bridges. [Ground rendering](../tests/groundBudget.mjs) counts active texture samplers in the linked shader against the device limit and a ceiling of 16.
+- [The D train](../tests/train.mjs) covers boarding late in the crossing, getting off on the walkway and restoring traffic preferences. [Field notes](../tests/fieldNotes.mjs) checks all 67 markers. [Building identification](../tests/identify.mjs) checks that the nearby marker prompt disappears in the same interaction that opens the building card.
+- [Photography](../tests/photography.mjs) checks image content and the change from daylight to night in a recorded clip. Run it with `fallback` to exercise animated PNG export. The WebKit test inspects the file passed to a simulated share API. It cannot establish that a physical phone saves or shares the file successfully.
+
+On the development Mac, four circuits of all 53 viewpoints per browser completed without a lost WebGL context. The peak geometry, texture and shader program counts were unchanged from the second through the fourth circuit in each browser.
+
+The table covers five scenes per run on December 20, 2026, before the prompt visibility fix. Each range spans the averages of the five scenes. The last column is the highest 95th-percentile frame interval across those scenes. All runs used the Mac GPU.
+
+| Browser and render width | 1:10 PM fps | 6:30 PM fps | Longest p95 |
+| --- | ---: | ---: | ---: |
+| Chrome, 1,440 px | 60.0 | 60.0 | 16.8 ms |
+| Chrome, 2,306 px | 60.0 | Unmeasured | 16.7 ms |
+| WebKit simulated touch, 604 px | 59.9–60.0 | 60.0 | 18 ms |
+
+## Original release verification
 
 For v1.0.0, the [local playback check](../tests/playback.mjs) tested 443 resources, 24 compressed representations and 443 conditional requests. Both browser engines loaded the opening scene, the rink, the ferry and Boerum Hill with external requests blocked. Neither attempted a remote request.
 
@@ -52,7 +73,7 @@ An early duration cap made long cross-city transfers move up to 59.88 m in a 1/9
 
 - The [smoke test](../tests/smoke.mjs) projects the edges of the City Point signs and Dime clock at 1440 × 900 and 390 × 844. It also checks clearance from the nearest traffic signal. Route checks cover free look, **Face path**, leaving and rejoining at the saved distance, and Home undo.
 - [Boarding checks](../tests/ride.mjs) covered six rides per browser, including the upper deck, both bus routes, direct vehicle taps, ride speeds, full turns, keyboard exits, the terminus and switching traffic off. The [curb survey](../scripts/buses.py) found 608 sidewalk or plaza positions. Both browsers checked 1,690 exits at half-metre intervals. All were walkable on the correct side of Fulton. The largest distance along the street from the front door to the exit was 11.34 m.
-- [Daylight checks](../tests/daylight.mjs) verified the 4:25 PM limit, clock hands, NYC time, all three light presets, saved light and movement while the controls remain open. During a slider drag, the far shadow map refreshed at intervals of at least 65 ms. The [rink check](../tests/boundary.mjs) compared 11 desktop and six mobile skaters with their reflections, including a static interval under reduced motion. Touch FXAA was enabled at render scale 0.75 and disabled at 0.74.
+- [Daylight checks](../tests/daylight.mjs) for v1.0.0 verified the original 4:25 PM limit, clock hands, NYC time, the three original light presets, saved light and movement while the controls remain open. During a slider drag, the far shadow map refreshed at intervals of at least 65 ms. The [rink check](../tests/boundary.mjs) compared 11 desktop and six mobile skaters with their reflections, including a static interval under reduced motion. Touch FXAA was enabled at render scale 0.75 and disabled at 0.74.
 - Both [Last Light](../tests/lastLight.mjs) outings produced three framed photos with reduced motion and with normal traffic, including a shutter lock on the moving ferry. The test checks exit and restored light, save and recall, and a three-photo result without pressing the shutter. A full WebKit run took 89.84 seconds from the first post-start observation to the contact sheet. The test used 390 × 844, 844 × 390 and 667 × 375, with twelve checks of the viewfinder and contact sheet against the simulated safe areas.
 
 ## Phone interaction

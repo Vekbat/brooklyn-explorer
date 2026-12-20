@@ -107,7 +107,7 @@ dialog{
 dialog[open]{display:flex;flex-direction:column;animation:enter .18s ease-out}
 dialog::backdrop{background:rgba(7,12,17,.25)}
 @keyframes enter{from{opacity:0;transform:translateY(-5px) scale(.992)}}
-dialog:is([data-section=places],[data-section=saved],[data-section=routes]){height:min(697px,calc(100dvh - var(--t) - var(--b)))}
+dialog:is([data-section=places],[data-section=saved],[data-section=routes],[data-section=discover]){height:min(697px,calc(100dvh - var(--t) - var(--b)))}
 dialog:is([data-section=help],[data-section=credits]){right:var(--r);left:auto}
 dialog:is([data-section=bookmark],[data-section=map]){inset:var(--t) var(--r) var(--b) var(--l);margin:auto}
 dialog[data-section=map]{width:min(940px,calc(100vw - var(--l) - var(--r)));height:min(820px,calc(100dvh - var(--t) - var(--b)))}
@@ -117,7 +117,7 @@ dialog header button:first-child{margin-left:-10px;margin-right:2px}
 dialog .plain{color:#dde7eb}
 #content{flex:1;display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;margin:0 18px 13px;background:#080f1480;border-radius:14px;gap:4px;align-items:center;padding:4px}
-.tabs button{flex:1;height:36px;min-height:36px;font-size:14px;color:#aebcc2;border-radius:10px}
+.tabs button{flex:1;height:40px;min-height:40px;font-size:14px;color:#bdc9cf;border-radius:10px}
 .tabs [aria-pressed=true]{background:#343f45;color:#fff;box-shadow:0 2px 4px #0002}
 #lookup{display:flex;align-items:center;gap:11px;background:#ffffff09;border:1px solid #ffffff22;border-radius:13px;color:#adbbc0;padding:0 14px;margin:1px 18px 9px}
 #lookup:focus-within{border-color:#dfff6899}
@@ -244,7 +244,7 @@ input::placeholder{color:#a3afb4}
  dialog header{padding:10px 10px 10px 18px;gap:0}
  dialog header h2{font-size:20px}
  .tabs{margin:0 13px 12px}
- .tabs button{min-height:39px}
+ .tabs button{min-height:42px}
  #lookup{margin:0 13px 6px}
  #lookup input{font-size:16px}
  .place{padding:10px 8px}
@@ -260,6 +260,9 @@ input::placeholder{color:#a3afb4}
  .list{scrollbar-gutter:auto}
 }
 @media(max-width:380px){
+ .tabs{margin-inline:9px;gap:2px}
+ .tabs button{font-size:13px}
+ dialog:has(.tabs) header h2{font-size:clamp(16px,5vw,19px)}
  #movement button{font-size:13px;gap:4px;padding:0 10px}
  .location{padding:9px 10px}
  .location small{font-size:8px}
@@ -305,11 +308,11 @@ input::placeholder{color:#a3afb4}
  .hint,#ui.touch .hint{bottom:calc(var(--b) + 58px)}
  #trail{top:calc(var(--t) + 57px);width:min(370px,60vw);left:50%;transform:translateX(-50%);padding:3px}
  #trail>div{flex:1;min-width:0}
- dialog:is([data-section=places],[data-section=routes],[data-section=saved]){width:min(385px,calc(100vw - var(--l) - var(--r)))}
+ dialog:is([data-section=places],[data-section=routes],[data-section=saved],[data-section=discover]){width:min(385px,calc(100vw - var(--l) - var(--r)))}
  dialog header{padding:4px 9px 4px 16px}
  dialog header h2{font-size:18px}
  .tabs{margin:0 12px 7px}
- .tabs button{height:34px;min-height:34px}
+ .tabs button{height:40px;min-height:40px}
  #lookup{margin:0 12px 5px}
  #lookup input{height:37px;font-size:16px}
  .place{padding:8px}
@@ -333,18 +336,21 @@ input::placeholder{color:#a3afb4}
 .toggle[aria-checked=true] i:after{background:#172427;transform:translateX(17px)}
 /* Low profile solar controls. Keep the view unobscured and undimmed. */
 #sunBar{pointer-events:auto;position:absolute;top:calc(var(--t) + 64px);right:calc(var(--r) + 62px);width:355px;max-width:calc(100vw - var(--l) - var(--r) - 58px);padding:5px 10px 10px}
-.sunToggle[aria-expanded=true],#sunBar [aria-pressed=true]{background:var(--acid);color:#102020}
-.sunRow,.sunPresets{display:flex;gap:5px;align-items:center}
+#sunBar [aria-checked=true],.sunToggle[aria-expanded=true],#sunBar [aria-pressed=true]{background:var(--acid);color:#102020}
+.sunRow,.sunPresets,.weather{display:flex;gap:5px;align-items:center}
+.weather{margin-top:6px}
+.weather button{flex:1;min-height:40px;font-size:12px;background:#ffffff0e}
+#juneHint{display:block;text-align:center;margin:6px 0 0;color:var(--soft);font-size:11px;line-height:1.25}
 .sunRow output{font-weight:650;letter-spacing:-.035em;color:var(--acid);font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sunRow small{font:500 10px var(--mono);color:var(--soft);margin-left:3px}
 .sunRow [data-action=nyc]{margin-left:auto;min-width:72px;background:#ffffff12;font-size:12px}
 .sunRow button{height:40px;min-width:40px}
 .sunPresets button{height:46px;font-size:11px;line-height:1.08;letter-spacing:-.02em;display:flex;flex-direction:column;gap:3px;flex:1;background:#ffffff12;padding:0 3px}
-.sunPresets button:last-child{flex:1.35}
+.sunPresets button:last-child{flex:1.04}
 .sunPresets small{font:500 10px/1.1 var(--mono);opacity:.86}
 #sunlight{appearance:none;-webkit-appearance:none;height:40px;cursor:pointer;touch-action:none;width:100%;margin:0;display:block;background:transparent}
-#sunlight::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#f08d56,#f6ce9a 15%,#a9cdec 38%,#9cc2e6 63%,#edc28d 85%,#ec7642)}
-#sunlight::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#f08d56,#f6ce9a 15%,#a9cdec 38%,#9cc2e6 63%,#edc28d 85%,#ec7642)}
+#sunlight::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#f08d56,#f6ce9a 15%,#a9cdec 38%,#9cc2e6 55%,#edc28d 72%,#ec7642 79%,#7182b6 86%,#292f55)}
+#sunlight::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#f08d56,#f6ce9a 15%,#a9cdec 38%,#9cc2e6 55%,#edc28d 72%,#ec7642 79%,#7182b6 86%,#292f55)}
 #sunlight::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:#fff;width:21px;height:21px;box-shadow:0 0 0 3px #12202480,0 2px 8px #0007;border-radius:50%;margin-top:-7.5px}
 @media(max-width:950px){
  .routing #sunBar{top:calc(var(--t) + 146px)}
@@ -355,6 +361,8 @@ input::placeholder{color:#a3afb4}
  .sunRow small{display:none}
 }
 @media(max-width:359px){
+ .sunRow{gap:2px}
+ .sunRow [data-action=nyc]{min-width:61px;font-size:11px}
  .sunRow output{font-size:15px}
  .sunPresets button{font-size:10px}
  .sunPresets button:last-child{flex:1.1}
@@ -363,6 +371,7 @@ input::placeholder{color:#a3afb4}
  #ui #sunBar{left:50%;right:auto;transform:translateX(-50%);top:calc(var(--t) + 54px);width:min(420px,calc(100vw - var(--l) - var(--r) - 130px));display:grid;grid-template-columns:1fr;gap:2px 7px;padding:4px 8px 7px}
  .sunRow small{display:inline}
  .sunPresets button{height:40px}
+ .weather,#juneHint{margin-top:2px}
 }
 @media(max-height:540px) and (orientation:portrait){#ui.touch #alt{display:none}}
 

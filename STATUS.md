@@ -2,7 +2,13 @@
 
 The [hosted viewer](https://brooklyn-explorer-3bhkj.vercel.app/) (or local copy at `http://127.0.0.1:4178/`) opens on Albee Square. [7 DeKalb](https://brooklyn-explorer-3bhkj.vercel.app/#7-dekalb) opens at the public Fleet Street entrance. Use the illustrated guide (separate release attachment) to choose a view by sight.
 
-## Completed
+## Source build
+
+The sun menu now reaches 6:30 PM EST. Use it to turn on city sounds or change the weather. The location menu includes **Discover** for the [field notes](docs/FIELD-NOTES.md) and photo roll. Try **Manhattan Bridge path** to board the Brooklyn-bound D train.
+
+The 300 m survey surround supplies scenery. Fly has a maximum 160 m margin at the edge of the seven neighborhoods and a 500 m altitude ceiling. Flight over the East River stops before Manhattan and Governors Island. The bridge paths have separate walking limits.
+
+## Original survey and release
 
 - Seven neighborhoods and a 300 m surround. The audit covers 11,521 mapped footprint records including another 60 m along the edge. Both bridge spans, parts of the East River and a distant skyline extend beyond it.
 - 53 named stops, street, address and subway search, a visited-neighborhood map, four reversible routes with detours, bus and ferry rides, saved views, touch controls, live winter lighting and two optional Last Light photo outings.

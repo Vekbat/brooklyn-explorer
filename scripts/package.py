@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from tempfile import NamedTemporaryFile
-import argparse, hashlib, json, os, re
+import argparse, hashlib, json, os, re, subprocess
 from rebuild import hashes, root
 
 os.chdir(root)
@@ -58,7 +58,11 @@ def verify_assets():
     log = json.loads(Path("evidence/logs/release.json").read_text())
     if set(log["bundle"]) != {p.name for p in Path("dist/assets").glob("*.js")}:
         raise ValueError("Tested bundle differs from the built viewer.")
-    if len({t['cmd'] for t in log['checks']}) != 57 or not all(t['ok'] for t in log['checks']):
+    expected = json.loads(subprocess.check_output([
+        "node", "tests/release.mjs", "--soak", "--measure", "--list"
+    ], text=True))
+    actual = [t["cmd"] for t in log["checks"]]
+    if not expected or sorted(actual) != sorted(expected) or not all(t['ok'] for t in log['checks']):
         raise ValueError("The complete release matrix must pass before creating a release archive.")
     shots = json.loads(Path("evidence/logs/trace.json").read_text())["poses"]
     views = {"A-" + tag for tag in (

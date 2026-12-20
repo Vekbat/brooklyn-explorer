@@ -1,4 +1,5 @@
 import {setup,report} from './browser.mjs'
+import {groundBudget} from './groundBudget.mjs'
 import assert from 'node:assert/strict'
 const wk=process.argv.includes('wk'),phone=process.argv.includes('phone')
 const suite='smoke-'+(wk?'webkit':'chrome')+(phone?'-touch':'')
@@ -50,6 +51,7 @@ async function layout(w,h){
 try{
  tests.loading=await go()
  await p.waitForFunction(()=>window.bk.life.generation&&window.bk.land.active===0)
+ tests.ground=await groundBudget(p)
  const start=await at()
  tests.start=start
  await p.setViewportSize(phone?{width:390,height:844}:{width:1440,height:900})

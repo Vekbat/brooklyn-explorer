@@ -217,12 +217,13 @@ function railing(f:Front,u:number,y:number,d:number,w:number,h:number,c:number,s
  for(const h1 of [.1,h])f.box(u+w/2,y+h1,d,w,.048,.052,c,'metal')
 }
 function lamp(f:Front,x:number,d:number,branches=false){
+ f.kit.palette.lanterns.push(f.xz(x,d))
  const y=f.h(x,d)
  for(const [bottom,h,w] of [[-.14,.33,.43],[.18,.45,.246],[.58,.27,.16],[.83,2.67,.099],[3.36,.22,.21]])
   f.tube(x,y+bottom,d,w,h,iron,'metal','rod')
  const head=(u:number,b:number)=>{
   f.tube(u,b,d,.31,.09,iron,'metal')
-  f.kit.put('ball',...f.at(u,b+.32,d),.37,.6,.37,0xf2deb3,'matte')
+  f.kit.put('ball',...f.at(u,b+.32,d),.37,.6,.37,0xf2deb3,'dusk')
   f.tube(u,b+.53,d,.43,.22,iron,'metal','cone')
   f.tube(u,b+.74,d,.082,.089,iron,'metal')
  }
@@ -432,7 +433,7 @@ function grounds(main:Kit,k:Kit,s:Stonework,t:Stonework){
   surface(t,f,j*10.76-.61,-10.24,1.22,20.48,0xa5715d)
   surface(t,f,j*32.16-.55,-32.5,1.1,65,0x986451)
   for(const i of [-24,-14,-5.2,5.2,14,24])parkBench(j===-1?f:face(f,0,0,-1,0),i,-17.05)
-  for(const u of [-30,30])lamp(f,u,j*17)
+  for(const u of [-30,-10,10,30])lamp(f,u,j*17)
  }
  for(const u of [-29.8,-17.73,17.73,29.8])surface(t,f,u-.49,-17.3,.98,34.6,0x9e6952)
  // The eagles use compact faceted silhouettes on fluted pedestals.

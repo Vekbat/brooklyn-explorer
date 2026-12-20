@@ -46,11 +46,38 @@ const ambient=depth+/*glsl*/`
    gl_FragColor=vec4(vec3(1.-clamp(occ*2.38/float(SAMPLES),0.,.61)),1.);
  }
 `
+// Two separable, half-size passes. Threshold the source before averaging
+// so a single lamp contributes, but a whole pale sky does not turn white.
+const halation=/*glsl*/`
+ varying vec2 st;
+ uniform sampler2D src;
+ uniform vec2 axis;
+ uniform bool extract;
+ vec3 bright(vec2 uv){
+  vec3 c=texture2D(src,uv).rgb;
+  if(!extract)return c;
+  return c*smoothstep(.662,.987,max(c.r,c.b)*.69+c.g*.31);
+ }
+ void main(){
+  vec3 glow=bright(st)*.203;
+  for(int i=1;i<=4;i++){
+    float v=float(i);
+    float w=.203*exp(-v*v*.125);
+    glow+=w*(bright(st+axis*v)+bright(st-axis*v));
+  }
+  gl_FragColor=vec4(glow,1.);
+ }
+`
 const composite=depth+/*glsl*/`
  uniform sampler2D shade;
  uniform sampler2D src;
  uniform vec2 pixel;
  uniform bool fxaa;
+ uniform float uFog;
+ #ifdef BLOOM
+ uniform sampler2D halo;
+ uniform float dusk;
+ #endif
  float lum(vec2 offset){
   return dot(texture2D(src,st+offset*pixel).rgb,vec3(.299,.587,.114));
  }
@@ -84,11 +111,19 @@ const composite=depth+/*glsl*/`
    sum+=w;ao+=texture2D(shade,p).r*w;
   }
   ao/=sum;
+  // Suppress post-process contact shadows behind the river fog.
+  ao=mix(ao,1.,uFog*smoothstep(35.,310.,center));
   float close=1.-smoothstep(450.,1080.,center);
   rgb*=mix(vec3(1.),vec3(.98,.995,1.02)*ao+vec3(.02,.005,-.02),close);
+  #ifdef BLOOM
+   if(dusk>.001){
+    vec3 light=texture2D(halo,st).rgb;
+    rgb+=dusk*(1.-rgb)*light*.381;
+   }
+  #endif
   // Restrained shoulder and cool shadow response on an sRGB display.
-  rgb=(rgb-.40)*1.064+.40;
-  rgb=.92*rgb+.06*rgb*rgb+.018;
+  rgb=(rgb-.40)*1.039+.40;
+  rgb=.946*rgb+.044*rgb*rgb+.018;
   rgb+=vec3(-.006,.002,.011)*(1.-smoothstep(.02,.56,rgb.b));
   rgb=vec3(1.)-pow(max(vec3(.0),1.-rgb*.89),vec3(1.136));
   rgb*=1.-.062*dot(st-.5,st-.5);
@@ -100,13 +135,24 @@ export class Optics {
  cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
  color=new T.WebGLRenderTarget(2,2,{depthTexture:new T.DepthTexture(2,2),samples:touch?0:4})
  ao=new T.WebGLRenderTarget(2,2,{depthBuffer:false})
+ private bloom=touch?null:{
+  x:new T.WebGLRenderTarget(2,2,{depthBuffer:false}),
+  y:new T.WebGLRenderTarget(2,2,{depthBuffer:false}),
+  blur:new T.ShaderMaterial({uniforms:{src:un(null),axis:un(new T.Vector2()),extract:un(true)},depthTest:false,depthWrite:false,vertexShader,fragmentShader:halation})
+ }
  proj=new T.Vector4()
  step=new T.Vector2()
  shade=new T.ShaderMaterial({uniforms:{projection:un(this.proj),pixel:un(this.step),depthTex:un(this.color.depthTexture)},defines:{SAMPLES:touch?10:18},depthTest:false,depthWrite:false,vertexShader,fragmentShader:ambient})
  finish=new T.ShaderMaterial({uniforms:{fxaa:un(false),projection:un(this.proj),pixel:un(this.step),depthTex:un(this.color.depthTexture),src:un(this.color.texture),shade:un(this.ao.texture)},depthTest:false,depthWrite:false,vertexShader,fragmentShader:composite})
  surface=new T.Mesh(new T.PlaneGeometry(2,2),this.shade)
  on=true
- constructor(){
+ constructor(private dusk:T.IUniform=un(0),fog:T.IUniform=un(0)){
+  this.finish.uniforms.uFog=fog
+  if(this.bloom){
+   this.finish.defines.BLOOM=1
+   this.finish.uniforms.halo=un(this.bloom.y.texture)
+   this.finish.uniforms.dusk=dusk
+  }
   this.scene.add(this.surface)
  }
  render(r:T.WebGLRenderer,world:T.Scene,camera:T.PerspectiveCamera,scale=1){
@@ -122,6 +168,19 @@ export class Optics {
   r.setRenderTarget(this.color);r.render(world,camera)
   this.surface.material=this.shade
   r.setRenderTarget(this.ao);r.render(this.scene,this.cam)
+  if(this.bloom&&this.dusk.value>.001){
+   const {x,y,blur}=this.bloom
+   x.setSize(Math.ceil(w/2),Math.ceil(h/2));y.setSize(x.width,x.height)
+   this.surface.material=blur
+   blur.uniforms.extract.value=true
+   blur.uniforms.src.value=this.color.texture
+   blur.uniforms.axis.value.set(1/x.width,0)
+   r.setRenderTarget(x);r.render(this.scene,this.cam)
+   blur.uniforms.extract.value=false
+   blur.uniforms.src.value=x.texture
+   blur.uniforms.axis.value.set(0,1/x.height)
+   r.setRenderTarget(y);r.render(this.scene,this.cam)
+  }
   this.surface.material=this.finish
   r.setRenderTarget(null);r.render(this.scene,this.cam)
  }

@@ -86,6 +86,19 @@ if(process.argv.includes('--browser')){
    await t.tick(180)
   }
   for(const key of ['atlas','coredist','buildings','skyline'])assert(paths.has('/world/'+key+'.bin'),key)
+  // Exercise the lazy interior chunk offline and interrupt it with a public
+  // link. The outdoor loop must resume before the new destination renders.
+  await t.id('places','.location')
+  await t.id('discover','#panel ')
+  await t.id('enter-dime','#panel ')
+  await t.p.waitForSelector('dialog.interior[open]')
+  const before=await t.p.evaluate(()=>window.bk.timing.frames)
+  await t.p.evaluate(()=>{location.hash='the-promenade'})
+  await t.p.waitForFunction(before=>{
+   const {nav,timing}=window.bk
+   return !document.querySelector('dialog.interior')&&!nav.paused&&!nav.tween&&
+    nav.label==='The Promenade'&&timing.frames>before
+  },before)
   assert(paths.size>40)
   assert.deepEqual(external,[]);assert.deepEqual(t.failed,[]);assert.deepEqual(t.errors,[])
   report('local-playback-'+(wk?'webkit-touch':'chrome'),{resources,variants,cached,size,wire,requests:paths.size,external})

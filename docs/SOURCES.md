@@ -1,6 +1,6 @@
 # Sources, coverage and uncertainty
 
-The reference date is **December 13, 2026** in New York. All sources below were checked or acquired on that date unless specified in a linked note. A map update, a permit and a photograph tell us different things. In particular, few surfaces were observed on the reference date. This is an exterior architectural reconstruction for exploration. Do not use it to determine access, property lines, current works, transit service, safety or accessibility.
+The reference date is **December 13, 2026** in New York. The original survey used sources checked or acquired on that date unless specified in a linked note. The field notes, interiors and historical overlays were added later. A map update, a permit and a photograph tell us different things. In particular, few surfaces were observed on the reference date. The street model reconstructs building exteriors. Five interiors are separate, walkable interpretations. Do not use it to determine access, property lines, current works, transit service, safety or accessibility.
 
 The [machine-readable manifest](manifest.json) includes agency URLs, geographic filters, record counts, acquisition dates, portal data updates, units, confidence and checksums for the local extracts. “Unknown” means no reliable capture date for an individual feature. NYC agency tables are from [NYC Open Data](https://www.nyc.gov/opendata/get-started/FAQs) under [the City's terms](https://www.nyc.gov/main/terms-of-use). Most portal entries do not specify a separate license. See the linked providers for their terms and disclaimers. No agency or business endorses this reconstruction.
 
@@ -32,9 +32,17 @@ The [backdrop converter](../scripts/backdrop.py) adds 1,721 simplified, windowle
 
 ### Winter light and moving subjects
 
-[Winter light](../src/light.ts) uses a December 13 solar approximation at the model origin. **NYC time** reads the time in New York from the device clock, constrained to 7:30 AM through 4:25 PM. It keeps that winter sun path year-round. The named **Fulton Sunrise** composition retains the 7:35 AM elevation but turns the sun to 117.7° to align with Fulton Mall. The slider, NYC time and both [photo outings](../src/lastLight.ts) use the unadjusted solar calculation. Clock hands follow the simulated time. Glowing rooms and porch lights are artistic estimates.
+[Winter light](../src/light.ts) uses a December 13 solar approximation at the model origin. **NYC time** reads the time in New York from the device clock, constrained to 7:30 AM through 6:30 PM. It keeps that winter sun path year-round. The named **Fulton Sunrise** composition retains the 7:35 AM elevation but turns the sun to 117.7° to align with Fulton Mall. The slider, NYC time and both [photo outings](../src/lastLight.ts) use the unadjusted solar calculation. Clock hands follow the simulated time. Glowing rooms and porch lights are artistic estimates.
 
 The [building notes](../src/names.ts) describe details visible in the reconstruction or documented in the district studies below. The [ferry](FERRY.md), [Fulton buses](BUSES.md) and [skaters](RINK.md) are local animations. Last Light positions the ferry and a bus for its two short outings.
+
+### What Discover adds
+
+The [field notes](FIELD-NOTES.md) link each story to a source. The person standing at the marker may see a simplified version of a building described in a historic survey. The [shopfronts](../src/shopfronts.ts) use illustrative storefront names. The [courtyards](../src/backyards.ts) use space inferred behind narrow residential frontages. Neither is an inventory of current tenants or private gardens.
+
+The [interiors](../src/interiors.ts) draw on the Landmarks Preservation Commission reports for [Dime Savings Bank](https://s-media.nyc.gov/agencies/lpc/lp/1908.pdf) and [One Hanson Place](https://s-media.nyc.gov/agencies/lpc/lp/1909.pdf), [Creative Time’s Anchorage archive](https://creativetime.org/programs/archive/1996/ArtAnchorage/anch/anch.html), [BAM](https://www.bam.org/visit) and [Jane’s Carousel](https://janescarousel.com/history/). The rooms interpret proportions, lighting, artwork and circulation. They do not establish actual public access.
+
+The [D train](../src/train.ts) is a looping Brooklyn-bound ride. [City sounds](../src/sound.ts) are synthesized locally after opt-in. [Weather](../src/weather.ts) is user-selected. June changes foliage and grass while retaining the winter sun path, clock and rink.
 
 ## What establishes the geometry
 

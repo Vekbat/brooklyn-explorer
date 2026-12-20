@@ -119,6 +119,16 @@ const frag=common+/*glsl*/`
     base*=1.+detail*((valueNoise(along*47.)-.5)*.048+(valueNoise(along*4.)-.5)*.025);
   #endif
   vec3 c=illuminate(base,wp,n,ambient,vis);
+  #if defined(ROAD) || defined(PAINT)
+    c+=pavementLight(wp,base);
+  #elif defined(MATTE) || defined(METAL)
+    // Pick up the warm pools on stonework, seats and the lower facades.
+    // Keep low rooftops and the elevated highway out of the bright pass.
+    if(uDusk>0.&&wp.y<37.){
+     float wash=lamplight(wp,max(0.,wp.y-22.));
+     c+=wash*base*vec3(.59,.378,.178)*(.49+.51*max(0.,n.y));
+    }
+  #endif
   #ifdef MATTE
     if(albedo.r<0.)c=mix(c,vec3(1.,.792,.51)*(.94+.12*base.g),uDusk*.95);
   #endif
@@ -145,6 +155,7 @@ const frag=common+/*glsl*/`
   gl_FragColor=vec4(finish(c,wp),1.);
  }`
 export class Finishes {
+ readonly lanterns:XZ[]=[]
  sprays:T.InstancedMesh[]=[]
  updateSprays(camera:T.Vector3){
   for(const m of this.sprays){

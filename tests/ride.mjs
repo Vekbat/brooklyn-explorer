@@ -120,6 +120,11 @@ try{
  })
  await p.waitForFunction(()=>!window.bk.nav.ride,null,{timeout:3000})
  await off(false)
+ // Automatic exits must restore the reduced-motion preference. Opt back
+ // into traffic explicitly before trying to select a bus in the street.
+ assert.equal((await state()).enabled,false,'Traffic must pause again after the B52 ride')
+ await id('help');await id('traffic');await id('close')
+ assert.equal((await state()).enabled,true,'Enable visible buses for pointer boarding')
  // Return the first coach to its ordinary Hoyt dwell for a deterministic ray.
  await p.evaluate(()=>{
   const {nav,buses}=window.bk

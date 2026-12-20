@@ -36,7 +36,7 @@ const aggregate=common+/*glsl*/`
   c+=albedo*(fine-.5)*.177*(1.-fade);
   vec3 detail=texture2D(roadN,q).xyz*2.-1.;
   vec3 n=normalize(wn+vec3(detail.x,0.,detail.y)*(.52-.37*fade));
-  gl_FragColor=vec4(finish(illuminate(c,wp,n,1.,visibility(wp,wn)),wp),1.);
+  gl_FragColor=vec4(finish(illuminate(c,wp,n,1.,visibility(wp,wn))+pavementLight(wp,c),wp),1.);
  }`
 
 // Shared vertex colors for the non-repeated geometry, as in landmarks.ts.
@@ -240,7 +240,8 @@ function lamp(k:Kit,x:number,z:number){
      [.714,.107,.218],[.81,2.68,.113],[3.42,.073,.186],[3.49,.13,.238],[3.6,.11,.348]]){
   k.pole(x,y+h,z,r,d,dark,'metal','rod')
  }
- k.put('ball',x,y+3.973,z,.42,.628,.42,0xe1ddc9)
+ k.palette.lanterns.push([x,z])
+ k.put('ball',x,y+3.973,z,.42,.628,.42,0xe1ddc9,'dusk')
  k.pole(x,y+4.173,z,.438,.064,patina,'metal','rod')
  k.pole(x,y+4.227,z,.399,.165,dark,'metal','taper')
  k.pole(x,y+4.357,z,.077,.125,patina,'metal','rod')
@@ -383,7 +384,8 @@ function courtFabric(park:T.Group,height:HeightField,materials:Finishes){
     vec2 mask=(integral(wire+width*.5)-integral(wire-width*.5))/width;
     float wireAlpha=1.-(1.-mask.x)*(1.-mask.y);
     float distanceFade=1.-smoothstep(49.,114.,distance(wp,cameraPosition));
-    gl_FragColor=vec4(finish(vec3(.112,.156,.137),wp),wireAlpha*distanceFade*.92);
+    vec3 wire=vec3(.112,.156,.137)*mix(vec3(1.),vec3(.24,.29,.39),sqrt(uNight));
+    gl_FragColor=vec4(finish(wire,wp),wireAlpha*distanceFade*.92);
    }`
  })
  mat.forceSinglePass=true
@@ -412,7 +414,7 @@ function vergeMaterial(materials:Finishes){
     vec2 p=wp.xz;
     float drift=valueNoise(p*.48)*.53+valueNoise(p*1.77)*.28+valueNoise(p*8.69)*.19;
     float sand=smoothstep(.414,.696,drift);
-    vec3 thatch=texture2D(grass,p*.38).rgb*vec3(.82,.71,.53);
+    vec3 thatch=texture2D(grass,p*.38).rgb*mix(vec3(.719,.805,.53),vec3(.58,.922,.55),uSummer);
     vec3 grit=texture2D(road,p*.29).rgb*vec3(1.06,.929,.786);
     vec3 base=mix(thatch,grit,sand*.72);
     vec3 n=normalize(wn);
@@ -427,7 +429,7 @@ function vergeMaterial(materials:Finishes){
      opacity=-param.y*(1.-smoothstep(.045,.963,param.x));
     }
     opacity*=1.-smoothstep(20.,34.,distance(cameraPosition,wp));
-    gl_FragColor=vec4(finish(illuminate(base,wp,n,1.,visibility(wp,n)),wp),opacity);
+    gl_FragColor=vec4(finish(illuminate(base,wp,n,1.,visibility(wp,n))+pavementLight(wp,base),wp),opacity);
    }`
  })
  mat.forceSinglePass=true

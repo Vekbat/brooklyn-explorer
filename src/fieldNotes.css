@@ -1,0 +1,79 @@
+/* Shared by the brass marker prompt and the Discover notebook only. */
+.fn-prompt,.fn-list,.fn-story{--brass:#f2cc86}
+/* The card opens in the tap handler, before the next proximity update. */
+#hud #what:not([hidden])~.fn-prompt{display:none}
+#hud .fn-prompt{
+ position:absolute;left:50%;bottom:calc(var(--b) + 69px);transform:translateX(-50%);
+ max-width:min(342px,calc(100vw - var(--l) - var(--r)));min-height:51px;padding:7px 13px;
+ text-align:left;gap:11px;border-radius:18px;border-color:#f2cc8661;background:#162024f2
+}
+.fn-prompt>span,.fn-next>span,.fn-stop>span{min-width:0;flex:1}
+.fn-prompt :is(strong,small),.fn-next :is(strong,small),.fn-stop :is(strong,small){display:block}
+.fn-prompt small,.fn-next small,.fn-list code,.fn-story code{font:500 11px/1.35 var(--mono);color:var(--brass)}
+.fn-prompt small,.fn-next small{text-transform:uppercase;letter-spacing:.045em;font-size:10px}
+.fn-prompt strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:570;font-size:14px}
+.fn-prompt svg,.fn-stamp,.fn-next svg,.fn-list details[open] summary svg,.fn-list details summary svg:last-child{color:var(--brass)}
+.fn-prompt kbd{font:500 11px/18px var(--mono);color:#eee;border:var(--line);text-align:center;width:19px;border-radius:5px;flex:none}
+#panel[data-section=notes]{height:min(697px,calc(100dvh - var(--t) - var(--b)))}
+#panel .fn-list,#panel .fn-story{padding:4px 20px 20px;overflow-x:hidden;overflow-wrap:anywhere;scroll-padding-block:8px}
+.fn-intro,.fn-page,.fn-list summary{display:flex;gap:10px;align-items:center}
+.fn-intro h3,.fn-story h3{font-weight:610;letter-spacing:-.035em;font-size:20px;margin:0}
+.fn-intro code,.fn-list summary code{margin-left:auto;flex:none;font-size:12px}
+.fn-progress{margin-top:11px;border-radius:4px;background:#ffffff19;overflow:hidden}
+.fn-progress i{display:block;height:3px;background:var(--brass)}
+.fn-list p{font-size:13px;line-height:1.48;color:var(--soft);margin:10px 0 14px}
+.fn-list .fn-status{color:var(--brass)}
+.fn-next,.fn-stop{width:100%;min-height:53px;gap:12px;padding:9px 10px;text-align:left}
+.fn-next{background:#f4c5790e;border:1px solid #f4c57936;margin-bottom:9px;padding-inline:14px}
+.fn-next strong,.fn-stop strong{font-size:14px;line-height:1.4;font-weight:570;letter-spacing:-.012em}
+.fn-list details{border-bottom:var(--line);padding:2px 0}
+.fn-list summary{padding:0 5px;min-height:47px;cursor:pointer;list-style:none;font-size:15px;font-weight:570;
+ letter-spacing:-.015em;border-radius:9px;touch-action:manipulation}
+.fn-list summary::-webkit-details-marker{display:none}
+.fn-list summary:focus-visible{outline:2px solid var(--acid);outline-offset:1px}
+.fn-list summary>svg:first-child{transform:rotate(-90deg);color:var(--soft)}
+.fn-list details[open]>summary>svg:first-child{transform:none}
+.fn-list summary code,.fn-stop>svg,.fn-stop small{color:var(--soft)}
+.fn-stop small{font-weight:440;margin-top:2px;font-size:12px;line-height:1.4}
+.fn-stop[data-found=true]>svg:first-child{color:var(--acid)}
+#panel .fn-story{padding-inline:23px}
+.fn-back,.fn-story a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--soft);font-size:13px}
+.fn-back{margin-left:-6px;padding:0 6px}
+.fn-page{border-top:var(--line);padding-top:19px;margin:5px 0 15px}
+.fn-page code{text-transform:uppercase;letter-spacing:.05em}
+.fn-story h3{font-size:25px;line-height:1.12;letter-spacing:-.045em;outline:0;text-wrap:balance}
+.fn-story>strong{display:block;color:var(--brass);margin-top:9px;font-size:14px;font-weight:540}
+.fn-story p{line-height:1.58;color:#e1e6e8;font-size:16px;margin:15px 0 1px;user-select:text;-webkit-user-select:text}
+.fn-story a{text-decoration:underline;text-underline-offset:3px}
+.fn-story .fn-view{margin-top:17px;width:100%;min-height:46px}
+.fn-story summary{font-size:13px;line-height:44px;color:var(--soft);cursor:pointer;touch-action:manipulation}
+.fn-story summary:focus-visible{outline:2px solid var(--acid)}
+.fn-story details p{font-size:14px;margin:0;color:var(--soft)}
+@media(hover:hover){
+ .fn-list :is(summary,button):hover,.fn-back:hover{background-color:#ffffff13}
+ .fn-story a:hover{color:#fff}
+ #hud .fn-prompt:hover{background:#273537}
+}
+@media(max-width:750px) and (orientation:portrait){
+ /* Leave the joystick, movement dock and right-side map unobstructed. */
+ #hud .fn-prompt{top:calc(var(--t) + 66px);bottom:auto;left:var(--l);transform:none;
+  max-width:calc(100vw - var(--l) - var(--r) - 59px);gap:7px;padding:7px 10px;border-radius:15px}
+ #ui.routing #hud .fn-prompt{top:calc(var(--t) + 127px)}
+ #panel .fn-list,#panel .fn-story{padding-inline:16px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #hud .fn-prompt{bottom:calc(var(--b) + 59px);padding:5px 10px;min-height:45px;
+  max-width:min(330px,calc(100vw - var(--l) - var(--r) - 230px))}
+ #panel[data-section=notes]:has(.fn-story){width:min(570px,calc(100vw - var(--l) - var(--r)))}
+ #panel .fn-story{display:grid;grid-template-columns:1fr auto;align-content:start;column-gap:8px}
+ .fn-story :is(h3,strong,p,details){grid-column:1/-1}
+ .fn-back,.fn-story a{justify-self:start}
+ .fn-page{justify-self:end;padding:0;margin:0;border:none;gap:5px}
+ .fn-page .fn-stamp{width:22px}
+ .fn-page code{font-size:10px}
+ .fn-story>strong{margin-top:5px}
+ .fn-story h3{font-size:22px}
+ .fn-story p{margin:10px 0 0;line-height:1.46;font-size:15px}
+ .fn-story .fn-view{margin-top:5px;min-height:44px}
+ .fn-story a{align-self:end}
+}

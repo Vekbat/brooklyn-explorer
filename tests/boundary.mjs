@@ -31,6 +31,8 @@ try{
    check(Math.abs(n.flyFloor(p.x,p.z,p.absolute)-f-1.72)<1e-6,title+' eye height')
   }
   const fly=(x,h=212)=>({mode:'fly',x,z:0,h,yaw:90,pitch:0})
+  n.jump(fly(0,1400),'',true)
+  check(n.pos.y===500&&!n.fits(0,0,501)&&n.fits(0,0,500),'high bookmark and flight ceiling')
   n.jump(fly(1750,2),'',true)
   check(Math.abs(edge(n.pos.x,n.pos.z)-160)<.06&&n.h>=73.71,'project distant saved view')
   n.jump(fly(1250),'',true)

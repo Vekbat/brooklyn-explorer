@@ -1,3 +1,4 @@
+import {lampPools} from './lamps'
 import {bindPlaceLinks} from './placeLinks'
 import {fleetTrees,fleetSolids} from './fleet'
 import {Reflections} from './reflections'
@@ -25,6 +26,11 @@ import {sculptRoof,towerDetails} from './towerDetails'
 import {willoughby,adjustWilloughby,willoughbyBins} from './willoughby'
 import {ashland,adjustAshland,ashlandBins} from './ashland'
 import {LastLight} from './lastLight'
+import {Photography} from './photography'
+import {FieldNotes} from './fieldNotes'
+import {HistoryLayers} from './history'
+import {Neighborhoods} from './neighborhoods'
+import {Weather,type WeatherMode} from './weather'
 import {Rides} from './rides'
 import {FramePacing} from './pacing'
 import barriers from '../data/plaza-collisions.json'
@@ -34,7 +40,7 @@ import {River} from './river'
 import {Hud} from './hud'
 import {Chart,type Approach} from './chart'
 import {Architecture} from './architecture'
-import {canalBin,canalSolids,bridges,bridgeFloor,waterfrontVisitors,waterfrontTrees,adjustMarina} from './bridges'
+import {canalBin,canalSolids,bridges,BridgeMotion,bridgeFloor,waterfrontVisitors,waterfrontTrees,adjustMarina} from './bridges'
 import {landmarks,adjustLandmarks,landmarkFloor,validLandmarkTree} from './landmarks'
 import {Navigation,shot} from './navigation'
 import {Optics} from "./optics"
@@ -76,7 +82,7 @@ async function start(){
   e.preventDefault();lost=true
   failure('3D graphics paused. Reload to restore the scene.')
  })
- const light=new Lighting(),optic=new Optics(),river=new River(light.uniforms)
+ const light=new Lighting(),optic=new Optics(light.uniforms.uDusk,light.uniforms.uFog),river=new River(light.uniforms)
  renderer.info.autoReset=false
  const [height,rows,far,sectors,landMap,furnish,allTrees,atlas,coast,paths,addresses,paintable,quays]=await Promise.all([HeightField.open(),records<Block[]>('buildings'),records<Distant[]>('skyline'),fetch('/world/sectors.json').then(r=>r.json()),texture('world/land.png'),records<Record<string,Furnishing>>('street'),records<Tree[]>('trees'),records<Atlas>('atlas'),records<number[][][]>('coast'),fetch('/world/paths.json').then(r=>r.json()),records<Approach[]>('addresses'),inkBoundary(),records<QuayTiles>('quays'),light.load()])
  light.uniforms.paintable={value:paintable}
@@ -105,24 +111,33 @@ async function start(){
  adjustMarina(height)
  const land=new Land(adjustEastbank(height),bld,light.uniforms,sectors,landMap,quays)
  const street=new Streetscape(materials,streets,furnish,trees)
- const trees3d=new Canopy(light.uniforms,[...trees,...fleetTrees(),...plazaTrees,...campusTrees,...commonsTrees(),...waterfrontTrees()],height)
+ const plantings=[...trees,...fleetTrees(),...plazaTrees,...campusTrees,...commonsTrees(),...waterfrontTrees()]
+ const trees3d=new Canopy(light.uniforms,plantings,height)
  Object.values(furnish)[0].p.push(...archwayPeople(height),...commonsPeople())
- const life=new StreetLife(streets,furnish,light.uniforms,waterfrontVisitors())
- const skate=rink(materials,height)
- scene.add(skate)
- let glide:ReturnType<typeof fillRink>
- void life.load().then(()=>{glide=fillRink(skate,life)})
  light.sky(scene)
  const excluded=new Set([3000026,3396776,3397861,3396962,3000370,3430107,3000256,3338887,3059185,3059183,3388341,-3388341,3413769,3423335,3388339,...dumboBins,...ashlandBins,...willoughbyBins,...atlanticBins,...currentBins,...rooflineBins,...terminalBins,...civicBins,...fultonBins,...brownstoneBins,...commonsBins,...vinegarBins,...concordBins,...fireboatBins,juniorsBin])
  const fronts=Object.values(furnish).flatMap(t=>t.a)
  const architecture=new Architecture(materials,height,rows,fronts,excluded,atlas.zones)
+ const neighborhoods=new Neighborhoods(materials,streets,rows,fronts,excluded,furnish,atlas)
+ scene.add(neighborhoods.group)
+ const bridgeMotion=new BridgeMotion()
  const shed=temporary(materials,height)
  scene.add(station.group,eastbank(light.uniforms),vinegar(materials,height,rows),concord(materials,height,rows))
  scene.add(archway(materials,height),medical(materials,height),commons(materials,height,rows))
- scene.add(brownstones(materials,height,rows,fronts),juniors(materials,height,rows),fulton(materials,height,rows,fronts),civic(materials,height,rows),terminal(materials,height,rows),contours(materials,height),currentSites(materials,height,rows),atlantic(materials,height,rows),parkwalk(materials,height),shed,towerDetails(materials,height,rows),willoughby(materials,height,rows),ashland(materials,height,rows),dumbo(materials,height,rows),architecture.group,landmarks(materials,height,rows),bridges(materials,height))
+ scene.add(brownstones(materials,height,rows,fronts),juniors(materials,height,rows),fulton(materials,height,rows,fronts),civic(materials,height,rows),terminal(materials,height,rows),contours(materials,height),currentSites(materials,height,rows),atlantic(materials,height,rows),parkwalk(materials,height),shed,towerDetails(materials,height,rows),willoughby(materials,height,rows),ashland(materials,height,rows),dumbo(materials,height,rows),architecture.group,landmarks(materials,height,rows),bridges(materials,height,bridgeMotion))
+ light.uniforms.lampMap.value=lampPools(furnish,materials.lanterns)
+ const life=new StreetLife(streets,furnish,light.uniforms,waterfrontVisitors(),plantings,materials.lanterns)
+ const skate=rink(materials,height)
+ scene.add(skate)
+ let glide:ReturnType<typeof fillRink>
+ void life.load().then(()=>{glide=fillRink(skate,life)})
  scene.add(bld.group,land.group,land.quays,cityPoint(materials,height,rows),street.group,trees3d.group,life.group)
 
  const reflections=new Reflections(renderer,scene,light.uniforms)
+ const weather=new Weather(light,trees3d,()=>{
+  light.dirty=true;river.active=false;reflections.invalidate();timing.activeUntil=performance.now()+650
+ })
+ scene.add(weather.group)
  // Both counters only advance. Include the settled terrain even if the camera rests.
  const generation=()=>land.settledRevision+life.generation
  const reflect=()=>reflections.capture(cam.position,performance.now(),generation())
@@ -131,8 +146,8 @@ async function start(){
  traffic.camera=cam;traffic.enabled=!nav.reduced
  const buses=new Buses(materials,streets,cam)
  const ferry=new Ferry(light.uniforms)
- const rides=new Rides(nav,traffic,buses,ferry)
- scene.add(traffic.group,buses.group,ferry.group)
+ const rides=new Rides(nav,traffic,buses,ferry,light.uniforms)
+ scene.add(traffic.group,buses.group,ferry.group,rides.train.group)
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{
   nav.reduced=e.matches
   if(nav.reduced){
@@ -150,41 +165,79 @@ async function start(){
   if(!light.scrubbing||now>=nextReflection){
    river.active=false;reflections.invalidate();nextReflection=now+350
   }
- })
+ },(mode:WeatherMode)=>weather.set(mode))
  const game=hud.game=new LastLight(hud,ferry,buses)
+ const photos=hud.photos=new Photography(hud)
+ const notes=hud.notes=new FieldNotes(hud,()=>hud.show('notes'))
+ scene.add(notes.group)
+ const historyLayers=hud.historyLayers=new HistoryLayers(hud)
+ scene.add(historyLayers.group)
  function place(x:number,z:number,h:number,y:number,p:number){
   rides.clear();nav.stopTrail();nav.tween=undefined;nav.setPose(shot([x,z,h,y,p]));nav.setLabel('',x,z);nav.changed()
  }
  function resize(){
+  if(lost||hud.discover.indoors)return
   cam.aspect=innerWidth/innerHeight;nav.lens();nav.fitEntry()
   timing.resize()
  }
  resize();addEventListener('resize',resize)
  bindPlaceLinks(hud)
  const pos=cam.position
- let prev=performance.now()
- let revision=-1
+ let prev=performance.now(),raf=0,resumeAudio=false
+ let revision=-1,skyTime=19
+ // One street loop owns the outdoor camera. A room has its own renderer and
+ // frame clock. Resume from the last street pose without simulating lost time.
+ hud.discover.onChange=inside=>{
+  if(inside){
+   cancelAnimationFrame(raf)
+   resumeAudio=hud.sound.enabled
+   if(resumeAudio)void hud.toggleSound(false)
+   return
+  }
+  if(lost)return
+  if(resumeAudio)void hud.toggleSound(false)
+  resize();prev=performance.now()
+  raf=requestAnimationFrame(frame)
+ }
+ canvas.addEventListener('webglcontextlost',()=>{
+  hud.close()
+  if(hud.sound.enabled)void hud.toggleSound(false)
+ })
  function frame(now:number){
   if(lost)return
   const dt=clamp((now-prev)/1000,0,.07);prev=now
+  const arriving=!!nav.tween
   nav.step(dt)
+  // Always resolve the final street-level selection on an animated arrival,
+  // including the last few metres of a vertical descent.
+  if(arriving&&!nav.tween)life.pending=true
+  if(!nav.reduced&&!nav.paused&&!document.hidden)skyTime+=dt
+  light.uniforms.uTime.value=skyTime
   const skating=!nav.reduced&&!nav.paused&&!document.hidden&&glide?.(pos,dt)
   const hadTraffic=traffic.group.visible,hadBuses=buses.group.visible
   const moving=traffic.update(pos.x,pos.z,pos.y,nav.paused?0:dt)
   const rolling=buses.update(traffic.enabled||game.downtown,nav.paused||!traffic.enabled?0:game.downtown&&game.step===0?dt*.06:dt,rides.index,rides.rate)
   const sailing=ferry.update(cam,nav.paused||!traffic.enabled?0:game.waterfront?dt*.18:dt,traffic.enabled,nav.ride==='ferry'?rides.rate:1)
+  const walking=life.animate(dt,traffic.enabled&&!nav.paused&&!nav.reduced&&!document.hidden,cam)
+  const crossing=bridgeMotion.update(cam,dt,!nav.paused&&!nav.reduced&&!document.hidden)
+  const rail=rides.update(dt)
   rides.follow();game.update(now);hud.update(now)
-  if(!timing.begin(now,reflections.pending||land.settledRevision!==land.revision||hadBuses!==buses.group.visible||hadTraffic!==traffic.group.visible||life.pending||land.active>0||land.revision!==revision||light.dirty||!!nav.tween||nav.playing,!!hud.panel,skating||sailing||moving||rolling||river.active&&!nav.reduced)){
-   requestAnimationFrame(frame);return
+  notes.update()
+  const historyChange=historyLayers.update(now)
+  photos.update(now)
+  const snowing=weather.update(cam,dt,!nav.reduced&&!nav.paused&&!document.hidden)
+  hud.sound.update(now,hud,ferry,buses,rides.train.group.visible?rides.train.body:undefined)
+  if(!timing.begin(now,historyChange||reflections.pending||land.settledRevision!==land.revision||hadBuses!==buses.group.visible||hadTraffic!==traffic.group.visible||life.pending||land.active>0||land.revision!==revision||light.dirty||!!nav.tween||nav.playing,!!hud.panel,snowing||rail||walking||crossing||skating||sailing||moving||rolling||river.active&&!nav.reduced)){
+   raf=requestAnimationFrame(frame);return
   }
   revision=land.revision
-  light.uniforms.uTime.value=nav.reduced?19:now*.001
   land.update(pos.x,pos.z,now);bld.update(pos.x,pos.z)
   const rebuild=street.update(pos.x,pos.z,pos.y)
   const woods=trees3d.update(pos.x,pos.z,pos.y)
   const people=life.update(pos.x,pos.z,pos.y)
   const details=architecture.update(pos.x,pos.z,pos.y)
-  if(people||woods||rebuild||details)light.last.x=1e5
+  const neighborhoodChange=neighborhoods.update(pos.x,pos.z,pos.y)
+  if(people||woods||rebuild||details||neighborhoodChange)light.last.x=1e5
   materials.updateSprays(pos)
   light.uniforms.cameraAltitude.value=nav.h
   light.update(renderer,scene,cam)
@@ -192,9 +245,10 @@ async function start(){
   river.update(renderer,scene,cam,land.group,now)
   renderer.info.reset();optic.render(renderer,scene,cam,timing.scale);timing.frames++
   game.afterRender()
-  requestAnimationFrame(frame)
+  photos.afterRender()
+  raf=requestAnimationFrame(frame)
  }
- ;(window as any).bk={bridgeFloor,ferry,buses,traffic,timing,renderer,river,shed,nav,hud,chart,atlas,architecture,scene,cam,light,optic,streets,bld,land,life,street,trees3d,place,reflect,view:()=>[...pos.toArray(),nav.yaw,nav.pitch],stats:()=>[renderer.info.render,renderer.info.memory,land.loaded]}
+ ;(window as any).bk={bridgeFloor,ferry,buses,traffic,timing,renderer,river,shed,nav,hud,chart,atlas,architecture,neighborhoods,weather,scene,cam,light,optic,streets,bld,land,life,street,trees3d,place,reflect,view:()=>[...pos.toArray(),nav.yaw,nav.pitch],stats:()=>[renderer.info.render,renderer.info.memory,land.loaded]}
  status('Lighting the streets',86)
  frame(performance.now())
  if(!lost)boot.classList.add('hidden')
