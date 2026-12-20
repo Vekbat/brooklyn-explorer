@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {type Block,Streets,rad,clamp,touch} from './data'
 import type {Rides} from './rides'
-import {Coverage,flightLimit,walkMargin} from './coverage'
+import {insideYard} from './north'
+import {Coverage,flightPath,flightLimit,walkMargin} from './coverage'
 import places from '../data/places.json'
 import {ferryView} from './ferry'
 
@@ -72,7 +73,15 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
  ['Fireboat House',shot([-1010,-1348,eye,78,17]),'1 Water Street · Fulton Ferry'],
  ['Ferry gangway',shot([-1036.81,-1378.09,eye,306.4,1]),'Fulton Ferry Landing'],
  ['Manhattan Bridge path',shot([-778.34,-2081.184,eye,158,9]),'Looking toward Brooklyn'],
- ['Manhattan Bridge arch',shot([-1037.861,-2730.321,eye,158,14]),'Canal Street · Manhattan']
+ ['Manhattan Bridge arch',shot([-1037.861,-2730.321,eye,158,14]),'Canal Street · Manhattan'],
+ ['Wallabout',shot([1047,-762,eye,-50,12]),'Building 77 · Flushing Avenue'],
+ ['South Williamsburg',shot([1281,-1636,eye,-16,4]),'Kent Avenue · Division Avenue'],
+ ['Williamsburg Bridge',shot([1228,-2480,eye,240,19]),'Domino Park · East River'],
+ ['Domino Park',shot([1254.89,-2627.01,eye,116,29.5]),'Sugar Refinery · East River'],
+ ['Domino cranes',shot([1304.06,-2768.72,eye,45,20]),'Waterfront esplanade'],
+ ['Williamsburg',shot([2150.3,-2958.6,eye,-51,1]),'Bedford Avenue · North 7th Street · L'],
+ ['175 Broadway',shot([1742.5,-2094.4,eye,-12,23]),'Williamsburgh Savings Bank · Broadway'],
+ ['Marcy Avenue',shot([2090,-1939.3,eye,111,4]),'Broadway · J M Z']
 ].map(([title,point,sub])=>({
  title:title as string,sub:sub as string,
  get point(){
@@ -84,7 +93,7 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
 }))
 
 type Surface=(x:number,z:number,ref?:number)=>number|undefined
-type Tween={duration:number,elapsed:number,start:Shot,end:Shot,arch:number,done?:()=>void}
+type Tween={path:ReturnType<typeof flightPath>,duration:number,elapsed:number,start:Shot,end:Shot,arch:number,done?:()=>void}
 const angles=(yaw:number,pitch:number)=>new T.Vector3(Math.sin(yaw*rad)*Math.cos(pitch*rad),Math.sin(pitch*rad),-Math.cos(yaw*rad)*Math.cos(pitch*rad))
 export class Navigation{
  pos:T.Vector3
@@ -140,6 +149,7 @@ export class Navigation{
   return Math.max(d??-10,this.bank(x,z)??this.streets.heights.at(x,z))
  }
  validLand(x:number,z:number,ref?:number){
+  if(insideYard(x,z))return false
   if((this.deck(x,z,ref)??0)>0)return true
   return this.coverage.edge(x,z,false).d<=walkMargin&&
    (this.bank(x,z)??this.streets.heights.at(x,z))>.14
@@ -154,6 +164,7 @@ export class Navigation{
   return !this.streets.solid(x,z,y,walk?.32:.17)
  }
  nearest(x:number,z:number,limit=64,ref?:number):[number,number]|null{
+  if(insideYard(x,z))return null
   const good=(a:number,b:number)=>this.fits(a,b,this.floor(a,b,ref)+eye,true)
   if(good(x,z))return [x,z]
   for(let r=.5;r<limit;r+=.75){
@@ -220,21 +231,22 @@ export class Navigation{
   this.setLabel(name,target.x,target.z,target.widePortrait??(target.x===reset.x&&target.z===reset.z))
   this.zoom=1;this.lens()
   this.tween=undefined
-  const d=Math.hypot(this.pos.x-target.x,this.pos.z-target.z)
+  const d0=Math.hypot(this.pos.x-target.x,this.pos.z-target.z)
   // Deck-only destinations cannot be approached or left through the air.
   // Cut directly between legal poses, as for a view under a cantilever.
   const deckOnly=(v:Shot)=>v.mode==='walk'&&this.coverage.edge(v.x,v.z).d>flightLimit
   const a=this.view()
-  if(immediate||this.reduced||deckOnly(a)||deckOnly(target)||d<1&&Math.abs(this.h-target.h)<.1){this.setPose(target);done?.();this.changed();return true}
+  if(immediate||this.reduced||deckOnly(a)||deckOnly(target)||d0<1&&Math.abs(this.h-target.h)<.1){this.setPose(target);done?.();this.changed();return true}
   // Reserve vertical takeoff and approach, then fit a smooth arc over the roofs.
   // Invert the horizontal smoothstep at each ray sample to find its height.
+  const path=flightPath(this.coverage,a,target),d=path.length
   const y0=this.pos.y,y1=target.absolute!
   let arch=d<5?0:Math.min(d*.42,405)
   const count=Math.ceil(d/.87)
   const phase=(x:number)=>.18+.64*(.5-Math.sin(Math.asin(1-2*x)/3))
   for(let j=0;j<count;j++){
    const f=(j+.5)/count
-   const x=a.x+(target.x-a.x)*f,z=a.z+(target.z-a.z)*f
+   const {x,z}=path.at(f)
    const k0=phase(j/count),k1=phase((j+1)/count)
    const terrain=this.floor(x,z,Math.min(y0,y1))
    const roof=this.streets.roof(x,z,Math.min(.69,d/count*.5+.185),terrain)
@@ -254,7 +266,7 @@ export class Navigation{
   const normal=clamp(.53+Math.sqrt(d)*.029+(arch*.94+vertical)/900,.6,2.55)
   const maxRate=Math.hypot(2.25*d/.64,1.5*(Math.PI*arch+vertical))
   const duration=Math.max(normal,maxRate/4380)
-  this.tween={start:a,end:target,duration,elapsed:0,arch,done}
+  this.tween={path,start:a,end:target,duration,elapsed:0,arch,done}
   this.changed();return true
  }
  cancelTween(){
@@ -492,8 +504,8 @@ export class Navigation{
    tr.elapsed+=dt
    const t=clamp(tr.elapsed/tr.duration,0,1),k=t*t*(3-2*t)
    const move=T.MathUtils.smoothstep(k,.18,.82)
-   // A straight line between legal endpoints may cut across a concavity.
-   const {x,z}=this.coverage.limit(T.MathUtils.lerp(a.x,b.x,move),T.MathUtils.lerp(a.z,b.z,move))
+   const p=tr.path.at(move)
+   const {x,z}=this.coverage.limit(p.x,p.z)
    const height=T.MathUtils.lerp(a.absolute!,b.absolute!,k)+tr.arch*Math.sin(Math.PI*k)
    this.pos.set(x,clamp(height,this.flyFloor(x,z,height),ceiling),z)
    this.yaw=a.yaw+short(b.yaw-a.yaw)*k

@@ -1,12 +1,14 @@
-# Brooklyn Explorer · December 13, 2026
+# Brooklyn Explorer · December 20, 2026
 
 The [hosted viewer](https://brooklyn-explorer-3bhkj.vercel.app/) (or local copy at `http://127.0.0.1:4178/`) opens on Albee Square. [7 DeKalb](https://brooklyn-explorer-3bhkj.vercel.app/#7-dekalb) opens at the public Fleet Street entrance. Use the illustrated guide (separate release attachment) to choose a view by sight.
 
 ## Source build
 
+The [Wallabout to Williamsburg expansion](docs/WILLIAMSBURG.md) connects Fort Greene Park to Domino Park and the Bedford Avenue L station on foot. The source build now has 61 named stops, six reversible routes and 7.24 km² of connected coverage. The original release downloads below retain the December 13 survey.
+
 The sun menu now reaches 6:30 PM EST. Use it to turn on city sounds or change the weather. The location menu includes **Discover** for the [field notes](docs/FIELD-NOTES.md) and photo roll. Try **Manhattan Bridge path** to board the Brooklyn-bound D train.
 
-The 300 m survey surround supplies scenery. Fly has a maximum 160 m margin at the edge of the seven neighborhoods and a 500 m altitude ceiling. Flight over the East River stops before Manhattan and Governors Island. The bridge paths have separate walking limits.
+The 300 m survey surround supplies scenery. Fly has a maximum 160 m margin at the edge of the connected districts and a 500 m altitude ceiling. Flight over the East River stops before Manhattan and Governors Island. The bridge paths have separate walking limits.
 
 ## Original survey and release
 

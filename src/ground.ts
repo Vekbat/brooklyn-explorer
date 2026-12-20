@@ -5,6 +5,9 @@ import * as T from 'three'
 import {texture,touch,HeightField} from './data'
 import {Buildings} from './buildings'
 import {Uniforms,un,common} from './light'
+import survey from '../data/wburg-ground.json'
+
+const revised=new Set(survey.revised)
 
 const groundVert=/*glsl*/`
  varying vec3 wp;
@@ -200,6 +203,7 @@ const outerFrag=common+river+relief+/*glsl*/`
  uniform sampler2D land;
  void main(){
   if(max(abs(wp.x+256.),abs(wp.z+256.))<1908.) discard;
+  if(wp.x>396.&&wp.x<2676.&&wp.z> -3956.&&wp.z< -140.)discard;
   vec2 st=(wp.xz+6144.)/10240.;
   // The survey ends on land to the east and southeast. Continue that
   // plain into haze without sampling stretched border texels. Keep the
@@ -263,8 +267,10 @@ export class Land {
  constructor(public h:HeightField,public buildings:Buildings,public lights:Uniforms,sectors:number[][],land:T.Texture,private shore:QuayTiles={}){
   this.quays=quayWalls(shore,lights)
   this.far=new T.ShaderMaterial({vertexShader:groundVert,fragmentShader:groundFrag,uniforms:lights})
-  const ok=new Set(sectors.map(([i,j])=>i+'_'+j))
-  for(let i=-8;i<=6;i++)for(let j=-8;j<=6;j++){
+  const ok=new Set([...sectors,...survey.tiles].map(([i,j])=>i+'_'+j))
+  // The overlapping sheets share one mesh and one cache entry per tile.
+  for(let i=-8;i<=10;i++)for(let j=-15;j<=6;j++){
+   if((i>6||j< -8)&&(i<2||j>=0))continue
    const x=i*256,z=j*256,key=i+'_'+j,far=grid(h,x,z,32,shore[key])
    const mesh=new T.Mesh(far,this.far);mesh.name='Ground '+key;mesh.renderOrder=1
    this.group.add(mesh)
@@ -290,8 +296,9 @@ export class Land {
  async load(s:Section) {
   s.loading=true;this.active++
   const path='world/ground/'+s.key
+  const maskPath=revised.has(s.key)?'world/ground/wburg-'+s.key:path
   try{
-   const [image,mask]=await Promise.allSettled([texture(path+'.webp',false,touch?2:5),texture(path+'.png',false,touch?2:5)])
+   const [image,mask]=await Promise.allSettled([texture(path+'.webp',false,touch?2:5),texture(maskPath+'.png',false,touch?2:5)])
    if(image.status==='rejected'||mask.status==='rejected'){
     if(image.status==='fulfilled')image.value.dispose()
     if(mask.status==='fulfilled')mask.value.dispose()
@@ -319,7 +326,7 @@ export class Land {
   s.material.uniforms.photo.value.dispose();s.material.uniforms.classes.value.dispose()
   s.material.dispose();s.material=undefined;this.loaded--;this.revision++
  }
- update(x:number,z:number,now:number){
+ update(x:number,z:number,now:number,reduced=false){
   const max=touch?6:13
   const sheet=this.approach
   if(sheet&&sheet.material===this.far&&z< -1590&&x< -200&&now>this.attempt+30000){
@@ -333,7 +340,8 @@ export class Land {
   for(const s of this.sections){
    s.distance=Math.hypot(x-s.x,z-s.z)
    if(!s.material)continue
-   const seconds=(now-(s.born??=now))*.001
+   const seconds=reduced?.42:(now-(s.born??=now))*.001
+   if(reduced)s.born=now-420
    s.material.uniforms.entered.value=seconds
    if(seconds<.42)settled=false
   }

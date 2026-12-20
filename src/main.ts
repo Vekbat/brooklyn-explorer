@@ -1,3 +1,9 @@
+import {bedford,bedfordBins,adjustBedford,bedfordSolids,bedfordEntrances} from './bedford'
+import {domino,dominoBins,adjustDomino,dominoTrees,dominoSolids} from './domino'
+import {williamsburgBridge,williamsburgBridgeSolids,marcyEntrances} from './williamsburgBridge'
+import {extendCity,reserveNorth,loadNorth} from './williamsburgData'
+import {connectNorth} from './north'
+import {wallabout,wallaboutSolids} from './wallabout'
 import {lampPools} from './lamps'
 import {bindPlaceLinks} from './placeLinks'
 import {fleetTrees,fleetSolids} from './fleet'
@@ -84,13 +90,19 @@ async function start(){
  })
  const light=new Lighting(),optic=new Optics(light.uniforms.uDusk,light.uniforms.uFog),river=new River(light.uniforms)
  renderer.info.autoReset=false
- const [height,rows,far,sectors,landMap,furnish,allTrees,atlas,coast,paths,addresses,paintable,quays]=await Promise.all([HeightField.open(),records<Block[]>('buildings'),records<Distant[]>('skyline'),fetch('/world/sectors.json').then(r=>r.json()),texture('world/land.png'),records<Record<string,Furnishing>>('street'),records<Tree[]>('trees'),records<Atlas>('atlas'),records<number[][][]>('coast'),fetch('/world/paths.json').then(r=>r.json()),records<Approach[]>('addresses'),inkBoundary(),records<QuayTiles>('quays'),light.load()])
+ const [height,rows,far,sectors,landMap,furnish,allTrees,atlas,coast,paths,addresses,paintable,quays,survey]=await Promise.all([HeightField.open(),records<Block[]>('buildings'),records<Distant[]>('skyline'),fetch('/world/sectors.json').then(r=>r.json()),texture('world/land.png'),records<Record<string,Furnishing>>('street'),records<Tree[]>('trees'),records<Atlas>('atlas'),records<number[][][]>('coast'),fetch('/world/paths.json').then(r=>r.json()),records<Approach[]>('addresses'),inkBoundary(),records<QuayTiles>('quays'),loadNorth(),light.load()])
+ connectNorth(atlas)
+ await extendCity(rows,far,furnish,allTrees,atlas,addresses,survey)
+ for(const row of rows)if(row[0]===3335143&&row[9])row[8]='141 FLUSHING AVENUE'
  light.uniforms.paintable={value:paintable}
  status('Setting the skyline',55)
+ adjustDomino(rows,height)
+ adjustBedford(rows,height)
+ const customNorth=new Set([...dominoBins,...bedfordBins])
  adjustLandmarks(rows);adjustDumbo(rows);adjustAshland(rows);adjustWilloughby(rows);adjustAtlantic(rows);adjustRooflines(rows);adjustTerminal(rows);adjustCivic(rows);adjustFulton(rows);adjustBrownstones(rows);adjustCommons(rows);adjustVinegar(rows);adjustConcord(rows)
  const trees=allTrees.filter(validLandmarkTree).filter(validAtlanticTree)
  const plazaTrees:Tree[]=[[-31.9,110.7,16,0,0,5814],[-20.6,110.1,18,0,0,8693],[-4.6,111.9,21,0,0,1762]]
- const shells=rows.filter(b=>b[0]!==3413769&&b[0]!==3423335)
+ const shells=rows.filter(b=>b[0]!==3413769&&b[0]!==3423335&&b[0]!==3400004)
  const obstacles=barriers.map((r,i)=>{
   const h=height.at(r[0][0],r[0][1])
   return [-10900-i,0,h-1,h+2.14,1,0,0,r,'',1] as Block
@@ -98,28 +110,31 @@ async function start(){
  // Flight extends beyond the detailed walkable area. Give distant shells
  // in that range the same collision envelope as their visible volumes.
  const backdrop:Block[]=[]
- const distant=far.filter(b=>b[3]!==canalBin)
+ const distant=far.filter(b=>b[3]!==canalBin&&b[3]!==3400004&&!customNorth.has(b[3]))
  for(const [base,h,ring,id,style=1,ground=1] of distant){
   const x=ring[0],z=ring[1]
-  if(x< -3340||x>1960||z< -3220||z>1890)continue
+  if(x< -3340||x>2750||z< -3900||z>1890)continue
   backdrop.push([id,style,base,base+h,1,0,0,[ring],'',ground])
  }
  const materials=new Finishes(light.uniforms)
  const station=fireboat(rows,materials,height)
- const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows)],height)
- const bld=new Buildings(shells.filter(b=>!terminalCustom.has(b[0])&&!brownstoneCustom.has(b[0])&&!vinegarBins.has(b[0])&&!concordBins.has(b[0])&&!fireboatBins.has(b[0])).map(sculptRoof),distant,light.uniforms,height)
+ const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),
+  ...dominoSolids(height),...bedfordSolids(height),...williamsburgBridgeSolids(height)],height)
+ reserveNorth(streets,furnish,trees,addresses)
+ const bld=new Buildings(shells.filter(b=>!customNorth.has(b[0])&&!terminalCustom.has(b[0])&&!brownstoneCustom.has(b[0])&&!vinegarBins.has(b[0])&&!concordBins.has(b[0])&&!fireboatBins.has(b[0])).map(sculptRoof),distant,light.uniforms,height)
  adjustMarina(height)
  const land=new Land(adjustEastbank(height),bld,light.uniforms,sectors,landMap,quays)
  const street=new Streetscape(materials,streets,furnish,trees)
- const plantings=[...trees,...fleetTrees(),...plazaTrees,...campusTrees,...commonsTrees(),...waterfrontTrees()]
+ const plantings=[...trees,...fleetTrees(),...plazaTrees,...campusTrees,...commonsTrees(),...waterfrontTrees(),...dominoTrees()]
  const trees3d=new Canopy(light.uniforms,plantings,height)
  Object.values(furnish)[0].p.push(...archwayPeople(height),...commonsPeople())
  light.sky(scene)
- const excluded=new Set([3000026,3396776,3397861,3396962,3000370,3430107,3000256,3338887,3059185,3059183,3388341,-3388341,3413769,3423335,3388339,...dumboBins,...ashlandBins,...willoughbyBins,...atlanticBins,...currentBins,...rooflineBins,...terminalBins,...civicBins,...fultonBins,...brownstoneBins,...commonsBins,...vinegarBins,...concordBins,...fireboatBins,juniorsBin])
+ const excluded=new Set([3000026,3396776,3397861,3396962,3000370,3430107,3000256,3338887,3059185,3059183,3388341,-3388341,3413769,3423335,3388339,...dumboBins,...ashlandBins,...willoughbyBins,...atlanticBins,...currentBins,...rooflineBins,...terminalBins,...civicBins,...fultonBins,...brownstoneBins,...commonsBins,...vinegarBins,...concordBins,...fireboatBins,juniorsBin,3335143,3400004,...customNorth])
  const fronts=Object.values(furnish).flatMap(t=>t.a)
  const architecture=new Architecture(materials,height,rows,fronts,excluded,atlas.zones)
  const neighborhoods=new Neighborhoods(materials,streets,rows,fronts,excluded,furnish,atlas)
- scene.add(neighborhoods.group)
+ scene.add(neighborhoods.group,wallabout(materials,height,rows),williamsburgBridge(materials,height),
+  domino(materials,height,rows),bedford(materials,height,rows))
  const bridgeMotion=new BridgeMotion()
  const shed=temporary(materials,height)
  scene.add(station.group,eastbank(light.uniforms),vinegar(materials,height,rows),concord(materials,height,rows))
@@ -155,7 +170,7 @@ async function start(){
    document.querySelector('[data-action=traffic]')?.setAttribute('aria-checked','false')
   }
  })
- const chart=new Chart(nav,atlas,coast,rows,fronts,addresses,Object.values(furnish).flatMap(t=>t.s))
+ const chart=new Chart(nav,atlas,coast,rows,fronts,addresses,[...Object.values(furnish).flatMap(t=>t.s),...bedfordEntrances,...marcyEntrances])
  let nextReflection=0
  const hud=new Hud(nav,chart,paths,on=>{
   shed.visible=on;light.dirty=true;river.active=false;reflections.invalidate()
@@ -231,7 +246,7 @@ async function start(){
    raf=requestAnimationFrame(frame);return
   }
   revision=land.revision
-  land.update(pos.x,pos.z,now);bld.update(pos.x,pos.z)
+  land.update(pos.x,pos.z,now,nav.reduced);bld.update(pos.x,pos.z)
   const rebuild=street.update(pos.x,pos.z,pos.y)
   const woods=trees3d.update(pos.x,pos.z,pos.y)
   const people=life.update(pos.x,pos.z,pos.y)

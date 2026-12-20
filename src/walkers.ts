@@ -1,4 +1,4 @@
-import type {Streets} from './data'
+import {roadIndex,type Streets} from './data'
 import type {Furnishing} from './streets'
 import type {Tree} from './trees'
 import {fleetApproach} from './fleet'
@@ -83,8 +83,8 @@ export class Sidewalks{
    }
  }
  free(x:number,z:number){
-  const i=Math.floor(x)+2304,j=Math.floor(z)+2304
-  if(i<0||i>=4096||j<0||j>=4096||this.mask[i+4096*j]>61||fleetApproach(x,z))return false
+  const index=roadIndex(x,z)
+  if(index<0||this.mask[index]>61||fleetApproach(x,z))return false
   const obstacles=this.grid.get(key(x,z))
   if(obstacles)for(const a of obstacles)if((x-a.x)**2+(z-a.z)**2<a.r*a.r)return false
   return this.streets.heights.at(x,z)>.14&&!this.streets.solid(x,z,undefined,.58)

@@ -40,34 +40,53 @@ export async function texture(path:string,repeat=false,aniso=2){
  tex.needsUpdate=true
  return tex
 }
-// One channel for roadbed coverage. Keep striping inside the actual curb line.
-// Texture origin and world resolution follow scripts/ramps.py.
+// One R8 sampler for both surveys. Two pages cover Brooklyn, overlapping
+// by two metres to keep bilinear filtering continuous across z = -256.
+// The third page runs north/south to stay within 4096 px on mobile.
+const page=4096*2048
+export function roadIndex(x:number,z:number){
+ const i=Math.floor(x),j=Math.floor(z)
+ if(i>=640&&i<2688&&j>=-3968&&j< -128)return 2*page+(i-640)*4096+j+3968
+ if(i< -2304||i>=1792||j< -2303||j>=1791)return -1
+ return i+2304+(j< -256?(j+2303)*4096:page+(j+257)*4096)
+}
 export async function inkBoundary(){
- const bytes=await binary('roadmask')
- if(bytes.length!==4096*4096)throw Error('Roadbed mask dimensions changed')
- const tex=new T.DataTexture(bytes,4096,4096,T.RedFormat)
+ const [bytes,north]=await Promise.all([binary('roadmask'),binary('wburg-roadmask')])
+ if(bytes.length!==2*page||north.length!==page)throw Error('Roadbed mask dimensions changed')
+ const data=new Uint8Array(3*page)
+ data.set(bytes.subarray(4096,page+4096))
+ data.set(bytes.subarray(page-4096,2*page-4096),page)
+ data.set(north,2*page)
+ const tex=new T.DataArrayTexture(data,4096,2048,3)
+ tex.format=T.RedFormat
  tex.magFilter=tex.minFilter=T.LinearFilter
  tex.generateMipmaps=false;tex.needsUpdate=true
  return tex
 }
+function metres(a:Int16Array,stride:number,u:number,v:number){
+ const i=Math.min(u|0,stride-2),j=Math.min(v|0,a.length/stride-2),f=u-i,g=v-j,n=i+j*stride
+ return ((a[n]*(1-f)+a[n+1]*f)*(1-g)+(a[n+stride]*(1-f)+a[n+stride+1]*f)*g)*.02
+}
 export class HeightField {
- constructor(public data:Int16Array,public islands:Relief[]=[]){ }
+ constructor(public data:Int16Array,public islands:Relief[]=[],public north?:Int16Array){ }
  static async open(){
-  const [bytes,islands,approach]=await Promise.all([binary('terrain'),records<Relief[]>('islands'),records<Relief>('approach')])
+  const [bytes,islands,approach,north]=await Promise.all([binary('terrain'),records<Relief[]>('islands'),
+   records<Relief>('approach'),binary('wburg-terrain')])
   islands.push(approach)
-  if(bytes.byteLength!==2049*2049*2)throw Error('Terrain size mismatch')
-  return new HeightField(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),islands)
+  if(bytes.byteLength!==2049*2049*2||north.byteLength!==1153*1921*2)throw Error('Terrain size mismatch')
+  return new HeightField(new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2),islands,
+   new Int16Array(north.buffer,north.byteOffset,north.byteLength/2))
  }
  at(x:number,z:number){
+  if(this.north&&x>=384&&x<=2688&&z>=-3968&&z<=-128)
+   return metres(this.north,1153,(x-384)*.5,(z+3968)*.5)
   if(x< -2304||z< -2176)for(const [ox,oz,s,w,d,p] of this.islands){
    const u=(x-ox)/s,v=(z-oz)/s
    if(u<0||v<0||u>=w-1||v>=d-1)continue
    const i=u|0,j=v|0,n=j*w+i,f=u-i,g=v-j
    return Math.max(-1.6,((p[n]*(1-f)+p[n+1]*f)*(1-g)+(p[n+w]*(1-f)+p[n+w+1]*f)*g)*.05)
   }
-  const a=this.data,u=clamp(x*.5+1152,0,2047.99999),v=clamp(z*.5+1152,0,2047.99999)
-  const i=u|0,j=v|0, f=u-i,g=v-j, n=i+j*2049
-  return ((a[n]*(1-f)+a[n+1]*f)*(1-g)+(a[n+2049]*(1-f)+a[n+2050]*f)*g)*.02
+  return metres(this.data,2049,clamp(x*.5+1152,0,2047.99999),clamp(z*.5+1152,0,2047.99999))
  }
 }
 export function winding(r:number[],x:number,z:number){

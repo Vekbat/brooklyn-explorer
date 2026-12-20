@@ -19,7 +19,7 @@ try{
   n.notice=msg=>console.log(msg)
   for(let index=0;index<paths.length;index++){
    for(const rev of [false,true]){
-    const walking=index<3
+    const walking=index!==3
     n.route('trace',walking?'walk':'fly',paths[index],rev,true)
     const count=Math.ceil(n.trail.length/(walking?.20:.52))
     const step=n.trail.length/count
@@ -79,11 +79,11 @@ try{
  for(const u of trace.poses)if(u.d>.2||u.inside||u.stats.wall)console.log('destination',u.name,u.stats.xyz,'snap',u.d,'clipping',u.inside,u.first?.xyz)
  for(const u of trace.walkout)console.log('walk',u.pass[0].xyz,'to',u.pass.at(-1).xyz,[...new Set(u.pass.map(v=>v.district))])
  console.log('addresses',trace.addressCount)
- assert.equal(trace.sections.length,8)
+ assert.equal(trace.sections.length,12)
  for(const s of trace.sections){
   assert.equal(s.failures.length+s.bad.length+s.clipped,0,JSON.stringify(s))
   assert.ok(s.mind>1.68)
-  assert.ok(s.meters>[880,1500,1250,3200][s.index])
+  assert.ok(s.meters>[880,1500,1250,3200,5000,4400][s.index])
  }
  for(const v of trace.poses)assert.ok(!v.stats.wall&&!v.inside&&v.d<1,JSON.stringify(v))
  assert.ok(trace.walkout.some(w=>w.pass[0].district==='Downtown Brooklyn'&&w.pass.at(-1).district==='Fort Greene'&&w.pass.at(-1).xyz[0]-w.pass[0].xyz[0]>300))

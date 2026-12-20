@@ -15,7 +15,7 @@ try{
   const checks=[]
   function check(value,reason){if(!value)throw Error(reason);checks.push(reason)}
   const field=light.uniforms.coreDist.value.image
-  check(field.width===512&&field.height===512&&field.data.length===512*512,'single-channel field')
+  check(field.width===624&&field.height===576&&field.data.length===624*576,'single-channel field')
   check(n.coverage.inside(-31,130)&&!n.coverage.inside(1160,0),'exact core')
   check(n.validLand(1160,0)&&!n.validLand(1180,0)&&!n.validLand(1320,0),'street-width margin')
   for(const x of [1160,1180,1240,1280,1300]){
@@ -156,14 +156,15 @@ try{
   }
   return {streets:streets.size,stations:stations.size,lines:lines.size,addresses:addresses.length,landings:count,addressResults:count-first}
  },exhaustive)
- assert.equal(results.inventory.streets,176)
- assert.equal(results.inventory.stations,10)
- assert.equal(results.inventory.lines,13)
- assert.equal(results.inventory.addresses,exhaustive?12382:539)
+ console.log('inventory',results.inventory)
+ assert.equal(results.inventory.streets,236)
+ assert.equal(results.inventory.stations,12)
+ assert.equal(results.inventory.lines,17)
+ assert.equal(results.inventory.addresses,exhaustive?15187:661)
  // Numeric train-line queries also match house numbers. Count only the
  // address-query phase here, then verify the combined inventory separately.
- assert.equal(results.inventory.addressResults,exhaustive?8540:354)
- assert.equal(results.inventory.landings,exhaustive?8890:704)
+ assert.equal(results.inventory.addressResults,exhaustive?11393:491)
+ assert.equal(results.inventory.landings,exhaustive?11814:912)
  for(const outside of ['68 Clinton Avenue','556 Baltic Street']){
   await q.fill(outside)
   assert.equal(await p.locator('#results .place').count(),0)
@@ -181,7 +182,8 @@ try{
   const {chart}=window.bk,ctx=document.getElementById('bigMap').getContext('2d')
   ctx.save();ctx.resetTransform()
   const test=ctx.isPointInPath(chart.border,-31,130,'evenodd')&&!ctx.isPointInPath(chart.veil,-31,130,'evenodd')&&
-   ctx.isPointInPath(chart.veil,1320,0,'evenodd')&&chart.districts.size===7
+   ctx.isPointInPath(chart.veil,1320,0,'evenodd')&&chart.districts.size===10&&
+   ctx.isPointInPath(chart.border,2135,-2973,'evenodd')&&!ctx.isPointInPath(chart.veil,1033,-761,'evenodd')
   ctx.restore();return test
  }))
  await id('close')

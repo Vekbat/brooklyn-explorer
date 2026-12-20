@@ -83,14 +83,22 @@ const frag=common+/*glsl*/`
  uniform vec3 probeCenter;
  uniform float reflectOn;
  #ifdef PAINT
- uniform sampler2D paintable;
+ uniform sampler2DArray paintable;
+ // Same page selection and two-row overlap as roadIndex in data.ts.
+ vec3 paintUV(vec2 p){
+  vec3 uv;
+  if(p.x>=640.&&p.x<2688.&&p.y>=-3968.&&p.y< -128.)uv=vec3(p.y+3968.,p.x-640.,2.);
+  else if(p.y< -256.)uv=vec3(p.x+2304.,p.y+2303.,0.);
+  else uv=vec3(p.x+2304.,p.y+257.,1.);
+  return uv/vec3(4096.,2048.,1.);
+ }
  #endif
  #ifdef LETTER
  uniform sampler2D lettering;
  #endif
  void main(){
   #ifdef PAINT
-   if(texture2D(paintable,(wp.xz+2304.)/4096.).r<.548)discard;
+   if(texture(paintable,paintUV(wp.xz)).r<.548)discard;
   #endif
   vec3 n=normalize(wn);
   vec3 eye=normalize(cameraPosition-wp);

@@ -2,6 +2,10 @@
 
 Run the [test matrix](../tests/release.mjs) against the built copy using the [reproduction steps](BUILD.md). The project keeps test scripts, inputs and a few [sample views](../README.md) in Git. Browser runs recreate screenshots and logs under `evidence/`. The district notes describe earlier survey comparisons and name captures from those local runs.
 
+## Williamsburg extension
+
+The [December 20 checks](WILLIAMSBURG.md) cover the expanded 7.236 km² world, new terrain, stations, six reversible routes and 61 named stops. The following notes record the earlier releases and their original test inventories.
+
 ## Test environments
 
 Chrome and touch-enabled Playwright WebKit run on a Mac. WebKit emulates phone layouts and gestures using the Mac GPU. Physical iPhone frame rate, memory pressure, battery use and startup over cellular have not been measured. Previous simulator observations do not establish mobile Safari performance on hardware.

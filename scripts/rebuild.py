@@ -12,6 +12,7 @@ steps={
  'ground':['terrain dem','canal','quays','terrain pilot','terrain full','terrain outer','shore'],
  'model':['city','backdrop','rooflines','shadowcity'],
  'street':['street','ramps','routes','streetsurface','addresses','traffic','parkwalk','civic','fulton --write --verify','brownstones --write','buses','commons --write','vinegar --write','ferry --write','lowrise --write'],
+ 'williamsburg':['wburg_survey','wburg_city_sources','wburg_terrain','wburg_ground','wburg_city','williamsburg','wburg_ground_check'],
  'materials':['materials','sky','assets','node scripts/models.mjs'],
  'mobile':['node scripts/mobile.mjs'],
  'validate':['eastbank --check','grade_check','manifest','node tests/geometry.mjs']

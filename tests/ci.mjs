@@ -52,7 +52,18 @@ for(const engine of targets)for(const phone of [false,true]){
    assert(await p.evaluate(()=>window.bk.chart.mapCam.scale)>scale)
    await activate('#panel [data-action=close]')
    await p.locator('#panel').waitFor({state:'hidden'})
-   console.log('PASS',width,height,place,'search and map zoom')
+   await activate('.location[data-action=places]')
+   await p.locator('#query').fill('Williamsburg')
+   const first=p.locator('#results .place').first()
+   assert.equal(await first.getAttribute('aria-label'),'Williamsburg')
+   await activate('#results .place:first-of-type[aria-label="Williamsburg"]')
+   await p.waitForFunction(()=>window.bk.nav.label==='Williamsburg'&&!window.bk.nav.tween)
+   assert(await p.evaluate(()=>{
+    const {nav:n,hud,chart}=window.bk,{x,y,z}=n.pos
+    return n.mode==='walk'&&n.fits(x,z,y,true)&&chart.district(x,z)==='Williamsburg'&&
+      !n.validLand(1281,-769)&&hud.paths.length===6
+   }))
+   console.log('PASS',width,height,place,'search, map zoom and Williamsburg arrival')
   }
   await p.waitForFunction(()=>!window.bk.land.active&&!window.bk.life.pending)
   console.log('Ground texture units',JSON.stringify(await groundBudget(p)))

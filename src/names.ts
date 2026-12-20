@@ -23,6 +23,16 @@ const names:Record<number,string>={
 
 export function identify(b:Block,x:number,z:number,y:number){
  const [id,style]=b
+ if(id===3335143)return ['Building 77','141 Flushing Avenue']
+ if(id===3335796)return ['Domino Sugar Refinery','Domino Park']
+ if(id===3426897)return ['Domino Square','Kent Avenue']
+ if(id===3424711)return ['325 Kent Avenue','Williamsburg']
+ if(id===3063558||id<=-72900&&id>-73000)return ['Williamsburgh Savings Bank · Broadway','175 Broadway']
+ if(id<=-72800&&id>-72900)return ['Bedford Av Station','North 7th Street · L']
+ if(id<=-42000&&id>-44000)return x>2010?['Marcy Av Station','Broadway · J M Z']:['Williamsburg Bridge','East River']
+ if(id<=-76000&&id>-76400)return ['Brooklyn Navy Yard','Perimeter fence']
+ if(id<=-76400&&id>-77000)return ['Brooklyn–Queens Expressway','Wallabout']
+ if(id<=-294000&&id>-295000)return ['Domino Park','East River']
  // Non-building IDs refer to the detailed collision solids at these sites.
  if(id<=-18000&&id>=-18002)return ['Junior’s','Flatbush & DeKalb']
  if(id<=-24500&&id>-24600)return b[3]>30?['Brooklyn Bridge','Brooklyn tower']:['Roebling Rink','Brooklyn Bridge Park']

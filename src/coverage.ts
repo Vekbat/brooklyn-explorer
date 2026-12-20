@@ -63,3 +63,68 @@ export class Coverage{
   return {x:p.x+(x-p.x)*f,z:p.z+(z-p.z)*f}
  }
 }
+
+// A flight between two valid positions can cross the Navy Yard. Projecting
+// each frame separately changes banks abruptly at the middle of the Yard.
+// Use public street bends to find a continuous route before measuring roofs.
+type Position={x:number,z:number}
+const bends=[
+ [-920,-1130],[-220,-690],[660,-505],[1035,-739],[1455,-720],[1690,-797],
+ [1710,-1025],[1360,-1470],[1240,-1810],[1570,-2060],[1550,-2480],[1810,-2700]
+].map(([x,z])=>({x,z}))
+const lengthXZ=(a:Position,b:Position)=>Math.hypot(b.x-a.x,b.z-a.z)
+const mix=(a:Position,b:Position,f:number)=>({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f})
+export function flightPath(coverage:Coverage,a:Position,b:Position){
+ const north=(p:Position)=>p.x>620&&p.z< -420
+ const direct={length:lengthXZ(a,b),at:(f:number)=>mix(a,b,f)}
+ if(!north(a)&&!north(b))return direct
+ function visible(u:Position,v:Position){
+  // Leave a half-sample of headroom at bends. The final clamp still handles
+  // bookmarks exactly on the outer flight limit.
+  const n=Math.ceil(lengthXZ(u,v)/24)
+  for(let i=1;i<n;i++){
+   const p=mix(u,v,i/n)
+   if(coverage.edge(p.x,p.z).d>flightLimit-12)return false
+  }
+  return true
+ }
+ if(visible(a,b))return direct
+ // Prefer a single bend where possible. Consecutive points on the spine
+ // connect in both directions, including flights inside the north district.
+ const entry=bends.map(v=>visible(a,v)?lengthXZ(a,v):Infinity)
+ const exit=bends.map(v=>visible(b,v)?lengthXZ(b,v):Infinity)
+ let best=Infinity,way:Position[]=[]
+ for(let i=0;i<bends.length;i++)for(const sign of [-1,1]){
+  let d=entry[i]
+  for(let j=i;j>=0&&j<bends.length&&d<best;j+=sign){
+   if(j!==i)d+=lengthXZ(bends[j-sign],bends[j])
+   if(d+exit[j]>=best)continue
+   best=d+exit[j]
+   way=bends.slice(Math.min(i,j),Math.max(i,j)+1)
+   if(sign<0)way.reverse()
+  }
+ }
+ if(!way.length)return direct
+ // Round each turn inside the known clear area and parameterize by metres.
+ // Both the roof sweep and the animation must sample exactly the same track.
+ const corners=[a,...way,b],path=[a],offset=[0]
+ for(let i=1;i<corners.length-1;i++){
+  const u=corners[i-1],v=corners[i],w=corners[i+1]
+  const before=lengthXZ(u,v),after=lengthXZ(v,w),radius=Math.min(before*.35,after*.35,95)
+  if(radius<.01)continue
+  const left=mix(v,u,radius/before),right=mix(v,w,radius/after)
+  for(let j=0;j<=10;j++){
+   const t=j/10
+   path.push(mix(mix(left,v,t),mix(v,right,t),t))
+  }
+ }
+ path.push(b)
+ for(let i=1;i<path.length;i++)offset.push(offset[i-1]+lengthXZ(path[i-1],path[i]))
+ const length=offset[offset.length-1]
+ return {length,at(f:number){
+  let i=1
+  const d=length*f
+  while(i<path.length-1&&offset[i]<d)i++
+  return mix(path[i-1],path[i],(d-offset[i-1])/(offset[i]-offset[i-1]||1))
+ }}
+}

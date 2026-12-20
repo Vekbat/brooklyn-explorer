@@ -1,12 +1,12 @@
-# 53 ways into Brooklyn
+# 61 ways into Brooklyn
 
 [Start a local copy](../README.md) or open the [hosted demo](https://brooklyn-explorer-3bhkj.vercel.app/), then choose a place below. Each link opens a preset in the same 3D world. Take over with the movement controls at any time.
 
-The illustrated guide (`Brooklyn-guide.pdf`, a separate release download) has the same 53 places grouped into nine outings. Click a scene on pages 2 through 10 to open it.
+The illustrated guide (`Brooklyn-guide.pdf`, a separate release download) has the original 53 places grouped into nine outings. Click a scene on pages 2 through 10 to open it.
 
 These links open the [hosted demo](https://brooklyn-explorer-3bhkj.vercel.app/). For a local copy (`http://127.0.0.1:4178/`) or another port, append the part starting with `#` to the viewer address you opened. The link always points to its starting view. To keep a new camera angle and time of day, use **Save this view** in the viewer.
 
-Search **Places** by street, named footpath, address, station or train line. Try **Schermerhorn**, **Court Street**, **Montague**, **MetroTech Walk**, **Jay St-MetroTech** or **A train**. Results lead to walkable spots in the seven outlined neighborhoods. Named views also cover the river and both bridge crossings. The map lightly shades neighborhoods you have visited in this browser.
+Search **Places** by street, named footpath, address, station or train line. Try **Schermerhorn**, **Court Street**, **Montague**, **MetroTech Walk**, **Jay St-MetroTech** or **A train**. Results lead to walkable spots in the ten outlined districts. Named views also cover the river and both bridge crossings. The map lightly shades neighborhoods you have visited in this browser.
 
 Under **Routes**, choose a guided walk or flight. Drag or use the arrow keys to keep looking to one side. Choose **Face path** to look ahead or **Rejoin** to return after a detour. For a 90-second photo outing, open **Last Light**, choose Waterfront Sunset or Downtown Sunrise and tap the direction marker to find a scene. **Save to Views** keeps the camera angles, zoom levels and daylight settings on this device. The contact sheet images disappear when you leave it.
 
@@ -51,3 +51,9 @@ Start on [Brooklyn Bridge](https://brooklyn-explorer-3bhkj.vercel.app/#brooklyn-
 ## Vinegar Hill and the Manhattan Bridge
 
 Look along Hudson Avenue in [Vinegar Hill](https://brooklyn-explorer-3bhkj.vercel.app/#vinegar-hill) and Concord Street in [Bridge Plaza](https://brooklyn-explorer-3bhkj.vercel.app/#bridge-plaza). See [Manhattan Bridge](https://brooklyn-explorer-3bhkj.vercel.app/#manhattan-bridge) from above the water. Both [Manhattan Bridge path](https://brooklyn-explorer-3bhkj.vercel.app/#manhattan-bridge-path) and [Manhattan Bridge arch](https://brooklyn-explorer-3bhkj.vercel.app/#manhattan-bridge-arch) open in Walk mode. You can follow the deck through the arch. Switching to Fly or Orbit there returns you to the river. Finish above the [East River](https://brooklyn-explorer-3bhkj.vercel.app/#east-river) with both spans in view.
+
+## Wallabout to Williamsburg
+
+Choose **Routes → To Williamsburg** to walk from the Prison Ship Martyrs’ Monument through [Wallabout](https://brooklyn-explorer-3bhkj.vercel.app/#wallabout) and [South Williamsburg](https://brooklyn-explorer-3bhkj.vercel.app/#south-williamsburg). Look up at the [Williamsburg Bridge](https://brooklyn-explorer-3bhkj.vercel.app/#williamsburg-bridge) from the water’s edge. Continue past the refinery at [Domino Park](https://brooklyn-explorer-3bhkj.vercel.app/#domino-park) to the [Domino cranes](https://brooklyn-explorer-3bhkj.vercel.app/#domino-cranes). Head along Grand Street and up Bedford Avenue to the L station in [Williamsburg](https://brooklyn-explorer-3bhkj.vercel.app/#williamsburg).
+
+**Back to Fort Greene** follows a different street on the way south, turning onto Clymer Street to rejoin Kent Avenue. For a side trip along Broadway, try the bank at [175 Broadway](https://brooklyn-explorer-3bhkj.vercel.app/#175-broadway) and the elevated station at [Marcy Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#marcy-avenue). The Navy Yard is enclosed. You can walk under the Williamsburg Bridge and see its span from the park. The two walkable bridge crossings remain the Brooklyn and Manhattan bridges.
