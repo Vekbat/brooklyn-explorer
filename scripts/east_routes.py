@@ -12,8 +12,10 @@ def layer(name):
 def main():
     walks,roads,blocks=map(layer,['walks','roads','buildings'])
     access=load(data/'yardAccess.json')
-    obstacles=[Polygon(np.asarray(r[0]).reshape(-1,2),[np.asarray(h).reshape(-1,2) for h in r[1:]]) for r in access['restricted']]
-    obstacles.append(Polygon(load(data/'kentLot.json')))
+    # Keep the guided walks on the street side of the fences. Players can
+    # leave them freely at any of the gates.
+    fence=Polygon(np.asarray(load(data/'yardFence.json')).reshape(-1,2))
+    obstacles=[Polygon(load(data/'kentLot.json')),fence]
     obstacles.extend(LineString([a,b]).buffer(.6) for a,b in [
         ((1952.72,-1353.81),(1924.42,-1387.45)),((1943.29,-1330.81),(1914.17,-1364.95))])
     def trace(anchors):

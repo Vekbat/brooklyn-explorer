@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {yardCargo} from './yardAccess'
 import {Kit,type Finishes,type XZ,type V} from './kit'
 import type {StreetLife} from './life'
 import {type HeightField,touch} from './data'
@@ -111,7 +112,7 @@ function liftTruck(palette:Finishes,h:HeightField){
 function freight(group:T.Group,palette:Finishes,h:HeightField){
  const freight=new Kit(palette,h)
  const boxes=[0x9d5044,0x396774,0xb59a73,0x8a8b7b,0x375469,0x857559]
- for(const [i,[x,z]] of [[1010,-971],[1025,-979],[1087,-994],[1100,-994],[1100,-990.7],[1074,-994],[1044,-978],[1116,-990]].entries()){
+ for(const [i,[x,z]] of yardCargo.entries()){
   const base=h.at(x,z)
   for(let j=0;j<1+(i%3);j++){
    const y=base+1.28+2.59*j,color=boxes[(i+j*3)%boxes.length]
@@ -127,11 +128,16 @@ function freight(group:T.Group,palette:Finishes,h:HeightField){
  group.add(freight.flush('Yard · freight apron'))
  const trucks=[liftTruck(palette,h),liftTruck(palette,h)]
  group.add(...trucks)
- return (time:number)=>{
+ return (time:number,pos:T.Vector3)=>{
   for(const [i,tr] of trucks.entries()){
    const a=.173*time+i*Math.PI,x=1086+21*Math.cos(a),z=-971+7.4*Math.sin(a)
    tr.position.set(x,h.at(x,z),z)
    tr.rotation.y=Math.atan2(-7.4*Math.cos(a),-21*Math.sin(a))
+   // As with passing traffic, keep the camera out of the opaque body.
+   // Recheck even with the clock frozen for reduced motion.
+   const c=Math.cos(tr.rotation.y),s=Math.sin(tr.rotation.y),dx=pos.x-x,dz=pos.z-z
+   const along=dx*c-dz*s,across=dx*s+dz*c
+   tr.visible=pos.y-tr.position.y>2.9||Math.abs(across)>.92||along< -1.6||along>2.5
   }
  }
 }
@@ -200,7 +206,7 @@ export function yardActivity(group:T.Group,palette:Finishes,h:HeightField){
    cargo.visible=ambient<(touch?280:420)
    if(enabled)seconds+=Math.min(.08,Math.max(0,dt))
    if(rail.visible)hoist(seconds)
-   if(cargo.visible)truck(seconds)
+   if(cargo.visible)truck(seconds,pos)
    const walkers=commute?.(pos,seconds,minute)
    return enabled&&(d<410||ambient<180||!!walkers)
   }

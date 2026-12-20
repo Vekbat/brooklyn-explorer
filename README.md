@@ -4,7 +4,7 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 
 **[Explore Brooklyn Live →](https://brooklyn-explorer-3bhkj.vercel.app/)**
 
-[Wallabout to Williamsburg](docs/WILLIAMSBURG.md) · [Navy Yard and Clinton Hill](docs/EAST.md) · [70 Starting Views](docs/PLACES.md) · [Sources & Credits](docs/SOURCES.md) · [Releases](https://github.com/Vekbat/brooklyn-explorer/releases) · [Licenses](#licenses)
+[Wallabout to Williamsburg](docs/WILLIAMSBURG.md) · [Navy Yard and Clinton Hill](docs/EAST.md) · [72 Starting Views](docs/PLACES.md) · [Sources & Credits](docs/SOURCES.md) · [Releases](https://github.com/Vekbat/brooklyn-explorer/releases) · [Licenses](#licenses)
 
 ![City Point and the clock above Dime Savings Bank, seen from Albee Square](evidence/final-00-CityPoint.jpg)
 
@@ -14,7 +14,7 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 
 ## Highlights
 
-- **Explore a 9.53 km² map.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walk Clinton Hill’s mansion row, ride the Yard shuttle or cross from Vinegar Hill to Kent Gate on the marked visitor path. Amber work zones are visible from the air. Follow Flushing Avenue through Wallabout and Kent Avenue into South Williamsburg and Williamsburg. Walk the streets and bridge paths, or fly up to 160 m beyond the neighborhoods. Over the East River, Fly and Orbit stop short of Manhattan and Governors Island.
+- **Explore a 9.53 km² map.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walk Clinton Hill’s mansion row, ride the Yard shuttle or cross from Vinegar Hill to Kent Gate on the marked visitor path. Leave the painted path to explore the piers, container stacks and Kent freight lot. Follow Flushing Avenue through Wallabout and Kent Avenue into South Williamsburg and Williamsburg. Walk the streets and bridge paths, or fly up to 160 m beyond the neighborhoods. Over the East River, Fly and Orbit stop short of Manhattan and Governors Island.
 - **Move the winter sun as you walk.** Open the sun menu and slide from 7:30 AM to 6:30 PM EST. Watch the clocks at Dime Savings Bank, DUMBO’s Clocktower and One Hanson Place follow the time. Try blue hour over the East River, then switch on city sounds for bells, traffic and the ferry horn.
 - **Take the D train over the Manhattan Bridge.** Choose Manhattan Bridge path in Places, board the Brooklyn-bound train and look out over the East River. Disembark on the walkway. Flying stays within the same boundary.
 - **Ride the river or Fulton Mall.** Board the looping [LUNCH BOX ferry](https://brooklyn-explorer-3bhkj.vercel.app/#nyc-ferry) and head to the upper deck, or catch a [B25 or B52 bus](https://brooklyn-explorer-3bhkj.vercel.app/#fulton-mall-buses) at Hoyt Street.

@@ -147,6 +147,9 @@ try{
   for(const [q,title] of [...streets,...stations]){
    if(!find(q).some(r=>r.title===title))throw Error('Missing exact result for '+title)
   }
+  for(const name of ['Little Street','First Avenue','Kay Ave']){
+   if(![...streets.values()].includes(name))throw Error('Missing Yard approach '+name)
+  }
   for(const q of lines){
    if(!find(q).some(r=>r.sub.startsWith('Subway')&&r.sub.split(' · ')[1].toLowerCase().split(' ').includes(q)))throw Error('Missing train '+q)
   }
@@ -161,14 +164,14 @@ try{
  console.log('inventory',results.inventory)
  // Exclude the Yard's South Street. Directional aliases now share a
  // single index entry, e.g. 94 North 1 Street and 94 N 1 St.
- assert.equal(results.inventory.streets,252)
+ assert.equal(results.inventory.streets,253)
  assert.equal(results.inventory.stations,14)
  assert.equal(results.inventory.lines,17)
  assert.equal(results.inventory.addresses,exhaustive?16429:715)
  // Numeric train-line queries also match house numbers. Count only the
  // address-query phase here, then verify the combined inventory separately.
- assert.equal(results.inventory.addressResults,exhaustive?13737:598)
- assert.equal(results.inventory.landings,exhaustive?14180:1041)
+ assert.equal(results.inventory.addressResults,exhaustive?13741:598)
+ assert.equal(results.inventory.landings,exhaustive?14185:1042)
  for(const outside of ['1140 Bedford Avenue','556 Baltic Street']){
   await q.fill(outside)
   assert.equal(await p.locator('#results .place').count(),0)

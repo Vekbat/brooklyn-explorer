@@ -6,6 +6,7 @@ import {connectNorth} from './north'
 import {clintonFacades,clintonSolids} from './clintonFacades'
 import {gardenSolids,pratt} from './pratt'
 import {yard} from './yard'
+import {cargoSolids} from './yardAccess'
 import {wallabout,wallaboutSolids} from './wallabout'
 import {lampPools} from './lamps'
 import {bindPlaceLinks} from './placeLinks'
@@ -121,7 +122,7 @@ async function start(){
  }
  const materials=new Finishes(light.uniforms)
  const station=fireboat(rows,materials,height)
- const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),...gardenSolids(height),...clintonSolids(),
+ const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),...cargoSolids(height),...gardenSolids(height),...clintonSolids(),
   ...dominoSolids(height),...bedfordSolids(height),...williamsburgBridgeSolids(height)],height)
  reserveNorth(streets,furnish,trees,addresses)
  const bld=new Buildings(shells.filter(b=>!customNorth.has(b[0])&&!terminalCustom.has(b[0])&&!brownstoneCustom.has(b[0])&&!vinegarBins.has(b[0])&&!concordBins.has(b[0])&&!fireboatBins.has(b[0])).map(sculptRoof),distant,light.uniforms,height)

@@ -7,32 +7,38 @@ import {type Block,type HeightField,touch} from './data'
 import {type Finishes,Kit,type Front,type XZ} from './kit'
 import {common} from './light'
 import {bqe,bqeSolids} from './wallaboutBqe'
-import {front77,industry,kentTrailers,freightLot} from './wallaboutFront'
+import {front77,industry,clymerBays,kentTrailers,freightLot} from './wallaboutFront'
 import {path} from './wallaboutGreenway'
 
 const fence:XZ[]=[]
 for(let i=0;i<line.length;i+=2)fence.push([line[i],line[i+1]])
-// The first six edges face Kent and the two ends of the lot. The
-// remaining edges follow the water and close the landing exclusion.
-const kentFence:XZ[]=lotLine.slice(0,7).map(([x,z])=>[x,z])
-// The visitor circuit only opens these two portals on the original fence.
-const visitorGates=new Set([5,28])
+// Cut two driveways along the Kent frontage, beyond both ends of the
+// parked trailers. The same chain drives the visible fence and hit test.
+const kentFence:XZ[]=[],freightGates=new Map<number,string>()
+for(const [i,[x,z]] of lotLine.slice(0,7).entries()){
+ kentFence.push([x,z])
+ if(i!==2&&i!==4)continue
+ const [u,v]=lotLine[i+1],mid=i===2?-1495:-1724
+ freightGates.set(kentFence.length,i===2?'FREIGHT SOUTH':'FREIGHT NORTH')
+ for(const end of [mid+5,mid-5])kentFence.push([x+(end-z)*(u-x)/(v-z),end])
+}
 const west=access.west as XZ[]
 const westGates=new Map([[8,'SANDS GATE'],[12,'CUMBERLAND GATE']])
 const gates=new Map([
  [5,'CLINTON GATE'],[7,'STEINER STUDIOS'],[13,'NAVAL CEMETERY LANDSCAPE'],
  [21,'STEINER STUDIOS'],[28,'KENT GATE']
 ])
+const portals=new Map([[fence,gates],[west,westGates],[kentFence,freightGates]])
 const iron=0x323838,stone=0xb3a797,chrome=0x939b99,navy=0x243746
 const length=(a:XZ,b:XZ)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 export function wallaboutSolids(height:HeightField):Block[]{
  const out:Block[]=[]
  let panel=0
- for(const line of [fence,kentFence,west])for(let i=0;i+1<line.length;i++){
-  const open=line===fence&&visitorGates.has(i)||line===west&&westGates.has(i)
+ for(const [line,labels] of portals)for(let i=0;i+1<line.length;i++){
+  const open=labels.has(i)
   const a=line[i],b=line[i+1],l=length(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l
-  // Short overlapping panels follow the grade, including both gate leaves.
+  // Short overlapping panels follow the grade, up to the gate posts.
   // Segment 2 is the backstop at Building 77's glazed entrance.
   const point=(u:number,d:number):XZ=>[a[0]+u*dx-d*dz,a[1]+u*dz+d*dx]
   const n=open?1:Math.ceil(l/(line===west?15:7))
@@ -60,6 +66,15 @@ export function wallaboutSolids(height:HeightField):Block[]{
   const y=height.at((a[0]+b[0])/2,(a[1]+b[1])/2)
   out.push([-77000-i,14,y-.6,y+3.87,1,0,0,[ring],'',1])
  }
+ // The Clymer loading area can now be approached from behind the fence.
+ const start=fence[23],end=fence[24],distance=length(start,end)
+ const tx=(end[0]-start[0])/distance,tz=(end[1]-start[1])/distance
+ const point=(u:number,d:number):XZ=>[start[0]+tx*u-tz*d,start[1]+tz*u+tx*d]
+ for(const [i,u] of clymerBays.entries()){
+  const y=height.at(...point(u,-1.6))
+  const ring=[...point(u-6.09,-1.12),...point(u+6.09,-1.12),...point(u+6.09,-3.86),...point(u-6.09,-3.86)]
+  out.push([-79000-i,14,y-.6,y+2.64,1,0,0,[ring],'',1])
+ }
  // Bridge IDs are local to the viaduct. Do not shift their range into
  // the Kent trailer IDs when the campus perimeter gains more panels.
  const viaduct:Block[]=[]
@@ -78,7 +93,7 @@ function near(parent:T.Group,obj:T.Object3D,at:XZ,h:HeightField,radius:number,re
  parent.add(lod)
 }
 
-function gate(f:Front,label:string,open=false){
+function gate(f:Front,label:string){
  const k=f.kit,m=f.l/2,base=f.h(m),garden=label.startsWith('NAVAL')
  const top=Math.max(f.h(0),f.h(f.l),base)+3.3
  for(const u of [0,f.l]){
@@ -88,32 +103,9 @@ function gate(f:Front,label:string,open=false){
   f.box(u,top-.17,.25,.28,.23,.19,0xffedbf,'dusk')
   k.palette.lanterns.push(f.xz(u,1.4))
  }
- if(!open)for(const side of [-1,1]){
-  const u=m+side*m*.5
-  f.box(u,base+.74,.1,m-.12,.32,.09,garden?0xa27145:navy)
-  f.box(m+side*.088,base+1.35,.09,.15,2.58,.15,iron)
-  k.beam(f.at(u-side*m*.47,base+.24,.038),f.at(u+side*m*.47,base+2.55,.038),.083,chrome,'matte','box')
-  if(!garden)for(let j=0;j<Math.floor(m/1.1);j++){
-   f.box(u-m*.5+.48+1.1*j,base+.75,.156,.49,.09,.026,0xdabb5c)
-  }
- }
  f.trim(top-.29,0,.83,.43,garden?0x674630:navy)
  f.trim(top+.19,0,.13,.53,chrome)
  k.text(f,m,top-.29,.236,Math.min(f.l-.9,label.length*.43),.67,label,'#faefce',null,'bold 113px Arial',5)
- if(open)return
- if(garden){
-  for(let i=0;i<17;i++)f.box((i+.5)*f.l/17,base+1.37,.05,.18,2.6,.08,i%2?0x8a6844:0x9e7651)
-  return
- }
- // Glazed guard booth sits behind the closed line.
- const u=f.l*.23
- f.box(u,base+1.28,-4.45,2.55,2.98,3.3,0x60675f)
- f.box(u,base+1.88,-4.45,2.63,1.15,3.38,0x33464d,'glass')
- f.box(u,base+2.87,-4.45,3.43,.34,4.13,navy)
- for(const s of [-1,1]){
-  f.box(u+s*1.16,base+1.91,-2.7,.096,1.16,.14,chrome)
-  f.box(u+s*1.83,base+.61,-2.27,.19,1.24,.19,0xdba232)
- }
 }
 
 const wireVertex=/* glsl */`
@@ -143,13 +135,12 @@ const wireFragment=common+/* glsl */`
   gl_FragColor=vec4(finish(c,wp),alpha);
  }`
 
-function edge(k:Kit,first:number,end:number,line=fence,entrances?:Map<number,string>){
+function edge(k:Kit,first:number,end:number,line=fence){
  const p:number[]=[],uv:number[]=[],ix:number[]=[]
  for(let i=first;i<end;i++){
   if(line===fence&&i===2)continue
-  const f=k.face(line[i],line[i+1]),label=line===fence?gates.get(i):undefined
-  const portal=entrances?.get(i)??(line===fence&&visitorGates.has(i)?label:undefined)
-  if(portal){gate(f,portal,true);continue}
+  const f=k.face(line[i],line[i+1]),label=portals.get(line)?.get(i)
+  if(label){gate(f,label);continue}
   const hospital=line===fence&&(i===10||i===11),brick=line===fence&&i===12,board=line===fence&&i>=18&&i<=20
   const spacing=hospital||brick?4.15:3.23
   const n=Math.ceil(f.l/spacing),w=f.l/n
@@ -161,10 +152,8 @@ function edge(k:Kit,first:number,end:number,line=fence,entrances?:Map<number,str
     uv.push(u,0,+hospital,u,hospital?1.74:2.56,+hospital)
     if(j<n)ix.push(b,b+1,b+2,b+2,b+1,b+3)
    }
-   if(!label||j===0||j===n){
-    f.box(u,y+1.23,0,hospital||brick?.32:.095,2.95,hospital||brick?.41:.105,brick?0x764b39:iron)
-    if(hospital||brick)f.box(u,y+2.78,0,.4,.17,.48,stone)
-   }
+   f.box(u,y+1.23,0,hospital||brick?.32:.095,2.95,hospital||brick?.41:.105,brick?0x764b39:iron)
+   if(hospital||brick)f.box(u,y+2.78,0,.4,.17,.48,stone)
    if(j===n)continue
    const y2=f.h(u+w),mid=(y+y2)/2
    const rail=(dy:number,width:number,color:number)=>{
@@ -180,7 +169,6 @@ function edge(k:Kit,first:number,end:number,line=fence,entrances?:Map<number,str
    rail(2.58,.079,iron)
    rail(hospital?1.03:.23,.056,iron)
   }
-  if(label)gate(f,label)
  }
  if(p.length){
   const g=new T.BufferGeometry()
@@ -197,7 +185,7 @@ function edge(k:Kit,first:number,end:number,line=fence,entrances?:Map<number,str
 }
 
 export function yardWest(k:Kit){
- edge(k,0,west.length-1,west,westGates)
+ edge(k,0,west.length-1,west)
 }
 
 export function wallabout(materials:Finishes,height:HeightField,rows:Block[]):T.Group{

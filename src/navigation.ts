@@ -90,7 +90,9 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
  ['Bedford crossing',shot([1920,-1374,eye,140,1]),'South Williamsburg · Over the BQE'],
  ['Clinton Hill',shot([1240,7,eye,94,13]),'Clinton Avenue · Mansion row'],
  ['Pratt campus',shot([1551,9,eye,113,4]),'Sculpture garden · Clinton Hill'],
- ['Myrtle Avenue',shot([1478.54,-287.96,eye,-98,3]),'Clinton Hill · Myrtle Plaza']
+ ['Myrtle Avenue',shot([1478.54,-287.96,eye,-98,3]),'Clinton Hill · Myrtle Plaza'],
+ ['Container yard',shot([1065,-959,eye,38,3]),'Brooklyn Navy Yard · Forklifts and cargo'],
+ ['Kent freight lot',shot([1250,-1540,eye,8,3]),'South Williamsburg · Trailer rows']
 ].map(([title,point,sub])=>({
  title:title as string,sub:sub as string,
  get point(){
@@ -422,7 +424,7 @@ export class Navigation{
   const dir=this.ray(px,py),p=this.cast(dir,3300,true)
   if(!this.photoMode&&!identifyOnly&&this.rides?.pick(dir,p?.d??3300))return
   if(!this.photoMode&&this.inspect(p?.block,p?.a??0,p?.b??0,p?.h??0)||identifyOnly||this.mode==='walk')return
-  if(!p||!p.ground||!this.validLand(p.a,p.b,this.pos.y)){this.notice('Tap an open street, plaza or path to land');return}
+  if(!p||!p.ground||!this.validLand(p.a,p.b,this.pos.y)){this.notice('Tap open ground to land');return}
   this.pauseForDetour()
   this.jump({x:p.a,z:p.b,h:eye,mode:'walk',yaw:this.yaw,pitch:clamp(this.pitch,-6,12),absolute:this.floor(p.a,p.b,this.pos.y)+eye},'',false,undefined,true)
  }

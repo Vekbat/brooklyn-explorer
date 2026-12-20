@@ -52,9 +52,9 @@ try{
    for(let k=0;k<m;k++){
     const x=a+dx*(k+.5)/m,z=b+dz*(k+.5)/m
     const u=x+dz/l,v=z-dx/l
-    if(j===6||j===29){
+    if([6,8,14,22,29].includes(j)){
      if(!n.fits(x,z,n.floor(x,z)+1.72,true)||!n.validLand(u,v))fail('closed visitor portal',j,x,z)
-    }else if(!n.streets.solid(x,z,n.floor(x,z)+1.72,.32)||n.validLand(u,v)||n.nearest(u,v))fail('gate',j,x,z)
+    }else if(!n.streets.solid(x,z,n.floor(x,z)+1.72,.32))fail('gate',j,x,z)
     probes++
    }
   }
@@ -69,9 +69,9 @@ try{
   }
   if(chart.district(1085,-1966)!=='South Williamsburg')fail('Schaefer Landing pier')
   if(chart.street(1327,-1450)==='Washington Ave')fail('internal gate road')
-  if(n.validLand(1290,-1454)||n.nearest(1290,-1454))fail('Kent gate return')
+  if(n.validLand(1290,-1454))fail('Kent gate return')
   for(const [x,z] of [[1250,-1540],[1210,-1620],[1190,-1720]]){
-   if(n.validLand(x,z)||n.nearest(x,z))fail('freight lot open',x,z)
+   if(!n.fits(x,z,n.floor(x,z)+1.72,true))fail('freight lot blocked',x,z)
   }
   for(const [x,z] of [[1292,-1550],[1259.5,-1650],[1230,-1740]]){
    if(!n.fits(x,z,n.floor(x,z)+1.72,true))fail('Kent sidewalk closed',x,z)
@@ -84,9 +84,10 @@ try{
   }
   n.jump({mode:'fly',x:1281,z:-769,h:42,yaw:0,pitch:-88},'',true)
   n.land(innerWidth/2,innerHeight/2)
-  if(n.mode!=='fly'||n.tween)fail('landing')
+  if(n.mode!=='walk'||Math.hypot(n.pos.x-1281,n.pos.z+769)>2)fail('Yard landing')
+  n.jump({mode:'fly',x:1210,z:-1620,h:42,yaw:0,pitch:-88},'',true)
   n.switch('walk')
-  if(n.mode!=='fly')fail('mode switch into yard')
+  if(n.mode!=='walk'||Math.hypot(n.pos.x-1210,n.pos.z+1620)>.01)fail('walk inside Kent lot')
   n.home()
   return {checks,probes,stations,invalid}
  },{plan:read('williamsburg'),fence:read('yardFence')})

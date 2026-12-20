@@ -1,10 +1,10 @@
 """Authored visitor circuits in local metres. These are game routes only.
 
 Anchors follow the NYC street centrelines (inkn-q76z) on the campus and
-the gaps in the perimeter survey. Keep the industrial side of the line
-out of the map's walk and landing search even within the coast margin.
+the gaps in the perimeter survey. The paths guide walking and shuttle
+travel without limiting free movement.
 """
-from geo import data, load, write, np, Polygon, LineString, shapely, polygons
+from geo import data, write, np, LineString
 
 # Gate to gate via Sands, 3rd, Morris, Paulding, Assembly and Washington.
 sands=[[200,-967.8],[225,-967],[246,-967],[313,-968],[357,-960],[372,-960],
@@ -30,49 +30,15 @@ def smooth(points):
     return np.round([*path,path[0]],2).tolist()
 
 def main():
-    fence=np.array(load(data/'yardFence.json')).reshape(-1,2)
     # Navy St and Flushing Avenue returns stay behind both public sidewalks.
     west=[[315,-1645],[276,-1465],[236,-1356],[258,-1235],[242,-1182],[204,-1153],
           [232,-1089],[228,-1029],[223.15,-973.77],[222.52,-960.37],[216,-820],[223,-817],
           [689.62,-791.97],[700.42,-791.48],[934,-778.9]]
-    campus=Polygon([*west[:-1],*fence,[1130,-1560],[1120,-2025],[765,-2045],[538,-1680],[319,-1680]])
     route=sands[:-1]+paulding[::-1]+kent[1:]
     lines=[sands,market,paulding,kent,clinton,cumberland,dock,dry]
     shuttle=smooth(market[:-1]+paulding[:-1])
-    # The shuttle uses rounded corners rather than cutting across the curbs.
-    walk=shapely.union_all([LineString(path).buffer(r,quad_segs=4,join_style='mitre',
-                            mitre_limit=1.2) for path,r in zip(lines,[6.7,8,7,5.8,6,5.4,3,4.7])])
-    walk=walk.union(LineString(shuttle).buffer(3,quad_segs=4)).simplify(.08)
-    # Stop short of the approach to the bulkhead. Retain the complete gate
-    # return, including the narrow strip between the two halves at Kent.
-    walk=walk.difference(Polygon([[1170,-1460],[1314,-1458],[1314,-1400],[1160,-1410]]))
-    shore=Polygon(np.array(load(data/'eastWalks.json')['zones']['Brooklyn Navy Yard'][0][0]).reshape(-1,2))
-    walk=walk.difference(Polygon([[760,-1200],[848,-1026],[906,-1020],[868,-1200]]).difference(shore.buffer(-1.1)))
-    assert campus.is_valid and walk.is_valid
-    assert walk.covers(LineString(route)) and walk.covers(LineString(shuttle))
-    # Only barrier edges separating working and open sides are drawn. The
-    # old east fence and the ship berths have their own waterfront geometry.
-    rails=walk.boundary.intersection(campus)
-    barriers=[np.round(g.coords,2).tolist() for g in shapely.get_parts(rails) if g.length>1]
-    # Fill the shoulders between old gate posts and the narrower Kent lane.
-    for end in fence[28:30]:
-        ties=[p for rail in barriers for p in (rail[0],rail[-1])]
-        closest=min(ties,key=lambda p:np.linalg.norm(np.asarray(p)-end))
-        assert np.linalg.norm(np.asarray(closest)-end)<4
-        barriers.append([closest,end.tolist()])
-    restricted=campus.difference(walk)
-    assert not restricted.intersects(LineString(route))
-    # The map shows land only. The stricter landing mask spans the slips
-    # to prevent water taps snapping to inaccessible industrial piers.
-    def rings(shape):
-        return [[np.round(r.coords,2).flatten().tolist() for r in (p.exterior,*p.interiors)]
-                for p in polygons(shape) if p.area>1]
-    mapped=restricted.intersection(shore).difference(Polygon(load(data/'kentLot.json')))
-    assert not mapped.intersects(LineString(shuttle))
-    print('Restricted areas',len(rings(restricted)),'visitor route',round(LineString(route).length),
-          'm; shuttle',round(LineString(shuttle).length),'m; barriers',round(rails.length),'m')
-    write(data/'yardAccess.json',dict(route=route,shuttle=shuttle,lines=lines,rails=barriers,
-          west=west,restricted=rings(restricted),mapped=rings(mapped)))
+    print('Yard route',round(LineString(route).length),'m, shuttle',round(LineString(shuttle).length),'m')
+    write(data/'yardAccess.json',dict(route=route,shuttle=shuttle,lines=lines,west=west))
 
 if __name__=='__main__':
     main()

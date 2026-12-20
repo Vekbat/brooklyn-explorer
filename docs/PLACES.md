@@ -1,4 +1,4 @@
-# 70 ways into Brooklyn
+# 72 ways into Brooklyn
 
 [Start a local copy](../README.md) or open the [hosted demo](https://brooklyn-explorer-3bhkj.vercel.app/), then choose a place below. Each link opens a preset in the same 3D world. Take over with the movement controls at any time.
 
@@ -56,10 +56,12 @@ Look along Hudson Avenue in [Vinegar Hill](https://brooklyn-explorer-3bhkj.verce
 
 Choose **Routes → To Williamsburg** to walk from the Prison Ship Martyrs’ Monument through [Wallabout](https://brooklyn-explorer-3bhkj.vercel.app/#wallabout) and [South Williamsburg](https://brooklyn-explorer-3bhkj.vercel.app/#south-williamsburg). Look up at the [Williamsburg Bridge](https://brooklyn-explorer-3bhkj.vercel.app/#williamsburg-bridge) from the water’s edge. Continue past the refinery at [Domino Park](https://brooklyn-explorer-3bhkj.vercel.app/#domino-park) to the [Domino cranes](https://brooklyn-explorer-3bhkj.vercel.app/#domino-cranes). Head along Grand Street and up Bedford Avenue to the L station in [Williamsburg](https://brooklyn-explorer-3bhkj.vercel.app/#williamsburg).
 
-**Back to Fort Greene** follows a different street on the way south, turning onto Clymer Street to rejoin Kent Avenue. For a side trip along Broadway, try the bank at [175 Broadway](https://brooklyn-explorer-3bhkj.vercel.app/#175-broadway) and the elevated station at [Marcy Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#marcy-avenue). Four gates connect to a marked visitor route through the Navy Yard. You can walk under the Williamsburg Bridge and see its span from the park. The two walkable bridge crossings remain the Brooklyn and Manhattan bridges.
+**Back to Fort Greene** follows a different street on the way south, turning onto Clymer Street to rejoin Kent Avenue. For a side trip along Broadway, try the bank at [175 Broadway](https://brooklyn-explorer-3bhkj.vercel.app/#175-broadway) and the elevated station at [Marcy Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#marcy-avenue). Seven gates lead into the Navy Yard. You can walk under the Williamsburg Bridge and see its span from the park. The two walkable bridge crossings remain the Brooklyn and Manhattan bridges.
 
 ## Through the Yard and Clinton Hill
 
-Start on [Navy Street](https://brooklyn-explorer-3bhkj.vercel.app/#navy-street) and follow the route into the [Brooklyn Navy Yard](https://brooklyn-explorer-3bhkj.vercel.app/#brooklyn-navy-yard). Watch the crane at the [Dry Dock](https://brooklyn-explorer-3bhkj.vercel.app/#dry-dock), board the [Yard shuttle](https://brooklyn-explorer-3bhkj.vercel.app/#yard-shuttle) or leave by [Kent Gate](https://brooklyn-explorer-3bhkj.vercel.app/#kent-gate) for the [Bedford crossing](https://brooklyn-explorer-3bhkj.vercel.app/#bedford-crossing). The marked paths and shuttle are game routes. Amber on the map marks restricted ground.
+Start on [Navy Street](https://brooklyn-explorer-3bhkj.vercel.app/#navy-street) and follow the route into the [Brooklyn Navy Yard](https://brooklyn-explorer-3bhkj.vercel.app/#brooklyn-navy-yard). Watch the crane at the [Dry Dock](https://brooklyn-explorer-3bhkj.vercel.app/#dry-dock), board the [Yard shuttle](https://brooklyn-explorer-3bhkj.vercel.app/#yard-shuttle) or leave by [Kent Gate](https://brooklyn-explorer-3bhkj.vercel.app/#kent-gate) for the [Bedford crossing](https://brooklyn-explorer-3bhkj.vercel.app/#bedford-crossing). The marked paths and shuttle are game routes. You can leave the route at any point.
+
+Visit the [Container yard](https://brooklyn-explorer-3bhkj.vercel.app/#container-yard) to watch forklifts move between the stacks. Walk through the [Kent freight lot](https://brooklyn-explorer-3bhkj.vercel.app/#kent-freight-lot) between the two signed driveways on Kent Avenue.
 
 Walk along mansion row in [Clinton Hill](https://brooklyn-explorer-3bhkj.vercel.app/#clinton-hill), explore the sculpture garden at [Pratt campus](https://brooklyn-explorer-3bhkj.vercel.app/#pratt-campus) and visit the shops along [Myrtle Avenue](https://brooklyn-explorer-3bhkj.vercel.app/#myrtle-avenue).

@@ -47,9 +47,6 @@ try{
    meshes++
    triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.count??1)
   })
-  for(const [x,z] of [[1105,-781],[1290,-771],[1704,-875],[1622,-1120],[1311,-1438]]){
-   if(nav.validLand(x,z)||nav.nearest(x,z))throw Error('Private side accessible '+[x,z])
-  }
   nav.clear()
   place(route[0],route[1],1.72,90,0)
   let moved=0
@@ -67,10 +64,27 @@ try{
   }
   const points=route.flatMap((x,i)=>i%2?[]:[[x,route[i+1]]])
   walk(points);walk(points.reverse())
-  return {meshes,triangles,moved}
+  const outside=moved
+  // Walk into the campus from both Steiner streets and the hospital
+  // grounds. Both ends of the trailer lot must reach Kent Avenue.
+  for(const approach of [
+   [[1291,-753],[1292,-773]],
+   [[1717,-863],[1698,-863]],
+   [[1439,-1342],[1429,-1327]],
+   [[1314,-1495],[1282,-1495],[1206,-1724],[1238,-1724]]
+  ]){
+   for(const [x,z] of approach){
+    const landing=nav.nearest(x,z)
+    if(!landing||landing[0]!==x||landing[1]!==z)throw Error('Landing shifted '+[x,z])
+   }
+   place(...approach[0],1.72,90,0)
+   walk(approach)
+   walk(approach.reverse())
+  }
+  return {meshes,triangles,moved:outside,access:moved-outside}
  },segment)
  console.log(checked)
- assert(checked.moved>2890&&checked.meshes>18&&checked.triangles>10000)
+ assert(checked.moved>2890&&checked.access>700&&checked.meshes>18&&checked.triangles>10000)
  for(const [width,height] of (wk?[[390,844],[844,390]]:[[1360,840]])){
   await p.setViewportSize({width,height})
   for(const [name,x,z,yaw,pitch,minute,mode] of [
@@ -79,7 +93,9 @@ try{
    ['Hospital',1532,-753,78,1,790,'winter'],
    ['Flushing',1704,-783,78,6,790,'winter'],
    ['Kent',1730.78,-1022,324,2,795,'snow'],
-   ['Clymer',1387,-1404.1,306,2,1075,'winter']
+   ['Clymer',1387,-1404.1,306,2,1075,'winter'],
+   ['Freight',1319,-1495,270,6,840,'winter'],
+   ['Trailers',1253,-1580,34,0,840,'winter']
   ]){
    await p.evaluate(([x,z,yaw,pitch,minute,mode])=>{
     window.bk.light.setMinute(minute)

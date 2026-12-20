@@ -10,14 +10,32 @@ try{
   const {nav:n,hud,chart,land}=window.bk
   const tiles=new Set(land.sections.map(s=>s.key))
   const ctx=document.createElement('canvas').getContext('2d')
-  const inWork=(x,z)=>ctx.isPointInPath(chart.work,x,z,'evenodd')
-  if(!inWork(1210,-1620)||n.validLand(1210,-1620)||n.nearest(1210,-1620))throw Error('Freight lot access')
-  if(!inWork(1281,-769)||n.validLand(1281,-769))throw Error('Work zone access')
+  for(const [x,z] of [[1210,-1620],[1281,-769],[1065,-959]]){
+   if(!n.fits(x,z,n.floor(x,z)+1.72,true)||!ctx.isPointInPath(chart.border,x,z,'evenodd'))
+    throw Error('Outdoor access '+[x,z])
+  }
   // Cross from the last Yard waypoint to the existing Kent Avenue walk.
   for(let i=0;i<=80;i++){
    const x=1335+i*.1,z=-1473
-   if(inWork(x,z)||!n.validLand(x,z)||!n.fits(x,z,n.streets.heights.at(x,z)+1.65,true))
+   if(!n.validLand(x,z)||!n.fits(x,z,n.streets.heights.at(x,z)+1.65,true))
     throw Error('Kent Gate sidewalk interrupted '+x)
+  }
+  // Exercise manual movement without route following or nearest-point snaps.
+  // Leave the painted circuit for the apron, then cross the entire freight lot.
+  for(const path of [[[1065,-943],[1065,-959],[1084,-959]],
+                     [[1314,-1495],[1282,-1495],[1206,-1724],[1238,-1724]]]){
+   for(const points of [path,[...path].reverse()]){
+    const [x,z]=points[0]
+    n.jump({mode:'walk',x,z,h:1.72,yaw:0,pitch:0},'',true)
+    n.keys.add('KeyW')
+    for(const [a,b] of points.slice(1)){
+     const dx=a-n.pos.x,dz=b-n.pos.z,d=Math.hypot(dx,dz),steps=Math.ceil(d/.16)
+     n.yaw=Math.atan2(dx,-dz)*180/Math.PI
+     for(let i=0;i<steps;i++)n.movement(d/(steps*3.33*n.speed))
+     if(Math.hypot(n.pos.x-a,n.pos.z-b)>.01)throw Error('Free walk stopped '+[n.pos.x,n.pos.z,a,b])
+    }
+    n.keys.delete('KeyW')
+   }
   }
   let navy=0,count=0
   for(const [k,path] of hud.paths.entries()){
@@ -31,7 +49,7 @@ try{
      n.follow(d,.05)
      const key=Math.floor((x+128)/256)+'_'+Math.floor((z+128)/256)
      if(!n.playing||!n.fits(x,z,n.pos.y,true)||Math.hypot(n.pos.x-x,n.pos.z-z)>.001||
-        !tiles.has(key)||Math.abs(n.pos.y-prev)>.16||inWork(x,z))throw Error('Walk interrupted '+[k,d,x,z,key])
+        !tiles.has(key)||Math.abs(n.pos.y-prev)>.16)throw Error('Walk interrupted '+[k,d,x,z,key])
      if(k===8&&x>155&&x<202&&z> -1280&&z< -1150&&chart.district(x,z)==='Vinegar Hill'){
       if(!ctx.isPointInPath(chart.border,x,z,'evenodd'))throw Error('Open seam at Navy Street')
       navy++
@@ -49,6 +67,16 @@ try{
  console.log('Route samples',sample)
  for(const [w,h] of wk?[[380,580],[580,380]]:[[1360,840]]){
   await p.setViewportSize({width:w,height:h})
+  for(const title of ['Container yard','Kent freight lot']){
+   await id('places','.location')
+   await p.locator('#query').fill(title)
+   await id('place-0','#results ')
+   await p.waitForFunction(title=>window.bk.nav.label===title&&!window.bk.nav.tween,title)
+   assert(await p.evaluate(()=>{
+    const n=window.bk.nav,{x,y,z}=n.pos
+    return n.mode==='walk'&&n.fits(x,z,y,true)
+   }))
+  }
   await id('places','.location')
   await p.locator('#query').fill('Yard shuttle')
   await id('place-0','#results ')

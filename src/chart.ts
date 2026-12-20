@@ -1,5 +1,4 @@
 import access from '../data/yardAccess.json'
-import freight from '../data/kentLot.json'
 import {insideYard,restrictedGround,schaeferPier} from './north'
 import {type Atlas,type Block,clamp,contains,rad,extents} from './data'
 import {destinations,eye,Navigation,shot,type Shot} from './navigation'
@@ -84,7 +83,6 @@ export class Chart{
  veil:Path2D
  districts=new Map<string,Path2D>()
  visited=new Set<string>()
- private work=polygonSet([...access.mapped,[freight.flat()]])
  private visitor=new Path2D()
  private candidates:Candidate[]=[]
  zones:{name:string,rings:number[][],limits:ReturnType<typeof extents>}[]
@@ -136,8 +134,8 @@ export class Chart{
    const cell=bucket(x,z)
    path(cell.roads[width>=54?2:width>=34?1:0],r,false)
    if(!text||r.length<4||type!=='1'&&type!=='6')continue
-   // Keep service roads visible as context without directing players into
-   // the Yard. South Street also crosses the recessed public forecourt.
+   // Exclude internal delivery road aliases that collide with public names.
+   // South Street also crosses the recessed public forecourt.
    // First Avenue has an accessible end on Navy Street.
    if((insideYard(x,z)&&text!=='1 AVE')||text==='SOUTH ST'&&x>930&&x<1050&&z< -770||
       text==='WASHINGTON AVE'&&x>1300&&x<1340&&z< -1400&&z> -1480)continue
@@ -290,8 +288,6 @@ export class Chart{
    ctx.fillStyle='rgba(5,12,20,.47)';ctx.fill(this.veil,'evenodd')
    ctx.lineWidth=1.5/k;ctx.strokeStyle='#ccedbbd9';ctx.stroke(this.border)
   }
-  ctx.fillStyle='rgba(231,155,64,.32)';ctx.fill(this.work,'evenodd')
-  ctx.lineWidth=Math.max(.85/k,1.3);ctx.strokeStyle='#efb46b';ctx.stroke(this.work)
   ctx.strokeStyle='#f2efcf';ctx.lineWidth=Math.max(1.4/k,3);ctx.stroke(this.visitor)
   if(this.nav.trail){
    const p=new Path2D()
@@ -443,7 +439,7 @@ export class Chart{
    if(spot){select(spot.to);return}
    const v=c.x+(x-b.width/2)/c.scale,u=c.z+(y-b.height/2)/c.scale
    const p=this.nav.nearest(v,u,65)
-   if(!p){this.nav.notice('Choose a street or path inside the map');return}
+   if(!p){this.nav.notice('Choose open ground inside the map');return}
    select({title:'',sub:'',point:shot([p[0],p[1],eye,this.nav.yaw,6])})
   }
   canvas.onwheel=e=>{e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0022),canvas,e.offsetX,e.offsetY)}

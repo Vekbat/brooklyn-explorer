@@ -4,6 +4,7 @@ import {Kit,type XZ,type Finishes} from './kit'
 import type {HeightField} from './data'
 import {touch} from './data'
 import {yardWest} from './wallabout'
+import {loadingFace} from './yardAccess'
 import {yardActivity} from './yardLife'
 import access from '../data/yardAccess.json'
 
@@ -19,27 +20,13 @@ function local(group:T.Group,part:T.Group,[x,z]:XZ,reach:number){
  group.add(lod)
 }
 
-// One survey generates both sides of the visitor rail and the collision mask.
-// Low guardrails leave the working campus readable at eye height.
+// Paint the route on the paving so players can leave it at any point.
 function lanes(group:T.Group,materials:Finishes,height:HeightField){
  const cells=new Map<number,{k:Kit,center:XZ}>()
  function cell(x:number,z:number){
   const a=Math.floor(x/220),b=Math.floor(z/220),id=a*64+b
   if(!cells.has(id))cells.set(id,{k:new Kit(materials,height),center:[a*220+110,b*220+110]})
   return cells.get(id)!.k
- }
- for(const rail of access.rails as XZ[][]){
-  for(let i=1;i<rail.length;i++){
-   const [x,z]=rail[i-1],[u,v]=rail[i],dx=u-x,dz=v-z
-   const n=Math.ceil(Math.hypot(dx,dz)/7.4)
-   for(let j=0;j<n;j++){
-    const a=x+dx*j/n,b=z+dz*j/n,c=x+dx*(j+1)/n,d=z+dz*(j+1)/n
-    const k=cell(a,b),y=height.at(a,b),h=height.at(c,d)
-    k.box(a,y+.46,b,.117,1.29,.117,navy)
-    for(const dh of [.47,1.06])k.beam([a,y+dh,b],[c,h+dh,d],.089,dh===.47?steel:amber,'matte','box')
-    if(j===n-1&&i===rail.length-1)k.box(c,h+.46,d,.117,1.29,.117,navy)
-   }
-  }
  }
  // Reflective teal and ivory pavement ticks trace the continuous route.
  for(const path of access.lines as XZ[][])for(let i=1;i<path.length;i++){
@@ -60,10 +47,10 @@ function lanes(group:T.Group,materials:Finishes,height:HeightField){
    }
   }
  }
- for(const {k,center} of cells.values())local(group,k.flush('Yard · safety rails',false),center,touch?280:390)
+ for(const {k,center} of cells.values())local(group,k.flush('Yard · route markings',false),center,touch?280:390)
 }
 
-// Short route signs on the work-zone side of each fork.
+// Short route signs beside each fork.
 function sign(k:Kit,a:XZ,b:XZ,top:string,lower:string){
  const f=k.face(a,b),y=f.h(f.l/2)
  for(const u of [.17,f.l-.17])f.box(u,y+1.43,0,.095,3.12,.11,steel)
@@ -104,7 +91,7 @@ function gatehouses(k:Kit){
 }
 
 function loadingCourt(k:Kit){
- const f=k.face([1031.76,-891.69],[976.7,-894.79])
+ const f=k.face(...loadingFace)
  f.box(f.l/2,6,.25,f.l,7.4,.62,0xb8b7ac)
  f.box(f.l/2,9.71,.84,f.l+1,.35,2.61,steel)
  for(let i=0;i<7;i++){

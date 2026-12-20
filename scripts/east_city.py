@@ -149,7 +149,7 @@ def main():
     public = shapely.union_all(list(zones.values()))
     context = public.union(yard).buffer(300)
     # The Yard gets custom circulation. Keep generic sidewalks, trees,
-    # addresses and street furniture off the restricted industrial aprons.
+    # addresses and street furniture off the industrial aprons.
     existing = extent.union(north_context).union(yard)
     for region in (public, yard, context, existing):
         shapely.prepare(region)

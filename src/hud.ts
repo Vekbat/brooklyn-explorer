@@ -773,7 +773,7 @@ export class Hud{
    '<p class="fine">Use the slider to skip ahead. Look around freely. Step away and use Rejoin to return. These paths are for the virtual model.</p></div>'
   }else if(kind==='map'){
    area.innerHTML='<div class="sheet"><canvas id="bigMap" aria-label="Street map"></canvas><div class="mapZoom pane">'+button('nextZoom','Zoom in',Plus)+button('prevZoom','Zoom out',Minus)+button('fitMap','Fit map',Maximize2,'','',18)+'</div></div>'+
-    '<div class="mapFoot"><span>'+glyph(MapPin,15)+'Amber · Work zones</span><button data-action="credits">© City of New York</button></div>'
+    '<div class="mapFoot"><span>'+glyph(MapPin,15)+(touch?'Tap':'Click')+' to explore</span><button data-action="credits">© City of New York</button></div>'
    this.chart.attach($<HTMLCanvasElement>('bigMap'),place=>this.select(place))
   }else if(kind==='bookmark'){
    area.innerHTML='<form id="saveForm"><label for="viewName">View name</label><input type="text" maxlength="54" id="viewName" autocomplete="off" spellcheck="false" required><p>Views stay in this browser. Open Saved in the places menu to return to them.</p><div><button class="secondary" type="button" data-action="saved">Saved views</button><button type="submit" class="accent">'+glyph(Bookmark,17)+'Save view</button></div></form>'
@@ -814,7 +814,7 @@ export class Hud{
   }else if(kind==='credits'){
    const link=(href:string,text:string)=>'<a href="'+href+'" rel="noopener noreferrer" target="_blank">'+text+glyph(ArrowUpRight,13)+'</a>'
    area.innerHTML='<div class="list guide sources"><p class="time">'+glyph(Sun,19)+'Dec 13, 2026 · '+clockTime(this.light.minute)+' EST</p>'+
-    '<p>Simulated winter light over twelve connected districts from Downtown Brooklyn to Clinton Hill and Williamsburg. The Yard visitor paths and shuttle are fictional. Amber areas on the map are closed to walking and landing. You can walk, fly and orbit through one continuous local model.</p>'+
+    '<p>Simulated winter light over twelve connected districts from Downtown Brooklyn to Clinton Hill and Williamsburg. Explore the Navy Yard and Kent freight lot on foot. The marked routes, gates and shuttle are fictional. You can walk, fly and orbit through one continuous local model.</p>'+
     '<h3>What’s measured</h3><p>'+link('https://data.cityofnewyork.us/d/5zhs-2jue','NYC building footprints')+' and city records available in December 2026 locate buildings and streets. '+link('https://www.fisheries.noaa.gov/inport/item/64728','2017 LiDAR')+' informs heights and setbacks. Some buildings have newer records.</p>'+
     '<h3>What’s estimated</h3><p>Façades, storefronts, roof details, trees, paths, vehicles and people include artistic reconstruction. Street traffic and the looping ferry passage are simulated. Use Help to pause them. Distant Jersey City uses 2014 LiDAR with selected updates. A 2026 public plaza video and permit records suggest a sidewalk shed at the Dime Savings Bank. Its size and duration are uncertain. Use Help to hide it.</p>'+
     '<h3>Imagery and maps</h3><p>© City of New York. '+link('https://finder.nyc.gov/nyc-lib/tiles/index.html','NYC OTI aerial imagery')+', March 14–24, 2024, reprojected and color adjusted under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. NYC Open Data, MapPLUTO and MTA entrances.</p>'+
