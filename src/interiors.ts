@@ -165,6 +165,9 @@ export function openInterior(id:InteriorId,onExit:()=>void):()=>void{
   stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(pad===e.pointerId)resetPad()}
   document.body.append(dialog)
   dialog.showModal()
+  const observer=new ResizeObserver(resize)
+  observer.observe(canvas)
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
   resize()
   return close
  }catch(error){

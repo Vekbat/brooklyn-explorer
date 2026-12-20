@@ -541,3 +541,36 @@ input::placeholder{color:#a3afb4}
  #panel[data-section=contact] h2{font-size:17px}
  .journeys .lastLight button{font-size:12px}
 }
+
+/* Safari on the Duo cover screen. The world extends under browser chrome.
+   A modal dialog lives in the top layer, outside the HUD's containing block. */
+:root[data-duo] :is(#world,#boot,#ui){
+ position:absolute;inset:0 auto auto 0;width:var(--world-w);height:var(--world-h)
+}
+:root[data-duo] #ui{left:var(--play-x);width:var(--play-w);height:var(--play-h)}
+:root[data-duo] #panel{
+ inset:var(--t) calc(100% - var(--play-w) - var(--play-x) + var(--r))
+       calc(100% - var(--play-h) + var(--b)) calc(var(--play-x) + var(--l));
+ margin:auto;max-width:calc(var(--play-w) - var(--l) - var(--r));max-height:calc(var(--play-h) - var(--t) - var(--b))
+}
+
+/* The layout square cannot trigger the landscape media query. */
+:root[data-duo=tall] .location{max-width:calc(var(--play-w) - var(--l) - var(--r) - 146px)}
+:root[data-duo=wide]{
+ --p:10px;
+ & .location{max-width:calc(var(--play-w) - var(--l) - var(--r) - 264px)}
+ & .north{top:var(--t);right:calc(var(--r) + 150px)}
+ & #ui.touch .corner{top:var(--t);right:calc(var(--r) + 205px)}
+ & #ui.touch .right{bottom:var(--b)}
+ & #ui.touch #stick{--size:92px;bottom:var(--b)}
+ & #ui.routing #trail{max-width:calc(var(--play-w) - 2 * var(--p))}
+ & #ui.touch.passive :is(#stick,.dock,.right){opacity:0;visibility:hidden;pointer-events:none}
+}
+:root[data-duo] .cameraFrame{
+ position:absolute;left:calc(0px - var(--play-x));top:0;width:var(--world-w);height:var(--world-h)
+}
+:root[data-duo] #ticks{left:calc(var(--world-w) / 2 - var(--play-x));top:calc(var(--world-h) / 2)}
+/* A painted fixed backdrop makes Safari clip the scene at the toolbars.
+   Keep native modal hit testing and draw the dim layer with the panel. */
+:root[data-duo] dialog::backdrop{position:absolute;inset:0;background:transparent}
+:root[data-duo] #panel{box-shadow:0 12px 80px #0005,0 0 0 100vmax rgba(7,12,17,.25)}

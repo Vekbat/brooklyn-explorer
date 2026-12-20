@@ -418,7 +418,8 @@ export class Navigation{
  }
  ray(px:number,py:number){
   this.camera.updateMatrixWorld()
-  return new T.Vector3(px/innerWidth*2-1,1-py/innerHeight*2,.65).unproject(this.camera).sub(this.pos).normalize()
+  const rect=this.canvas.getBoundingClientRect()
+  return new T.Vector3((px-rect.left)/rect.width*2-1,1-(py-rect.top)/rect.height*2,.65).unproject(this.camera).sub(this.pos).normalize()
  }
  land(px:number,py:number,identifyOnly=false){
   if(this.paused||this.tween||this.ride)return

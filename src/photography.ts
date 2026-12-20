@@ -139,8 +139,10 @@ export class Photography{
   this.subject=subject
   if(subject)n.jump(subject.station.point,subject.station.title,true)
   root.innerHTML=`
-   <div class="frameGrid" aria-hidden="true"></div>
-   <div class="focusTarget" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+   <div class="cameraFrame" aria-hidden="true">
+    <div class="frameGrid"></div>
+    <div class="focusTarget"><i></i><i></i><i></i><i></i></div>
+   </div>
    <div class="cameraTitle pane">
     ${control('album','Photo roll',ChevronLeft)}
     <div><strong></strong><small></small></div>
