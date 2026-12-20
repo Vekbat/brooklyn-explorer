@@ -49,6 +49,14 @@ const roof=(x,z)=>streets.roof(x,z,.16,ground.at(x,z))
 assert(roof(1740.5,-2136.7)>63,'lantern top')
 assert(roof(1723.3,-2145)>39&&roof(1723.3,-2145)<42,'annex dome')
 assert(roof(1716.7,-2141)<38,'roof beside annex')
+// Keep extra clearance at the narrow passage between the stair railing
+// and 183 Bedford, where a normal camera has a 32 cm collision radius.
+const guided=JSON.parse(fs.readFileSync('data/northWalks.json')).routes[0]
+const [a,b]=guided.slice(-3,-1)
+for(let j=0;j<=170;j++){
+ const x=a[0]+(b[0]-a[0])*j/170,z=a[1]+(b[1]-a[1])*j/170
+ assert(!streets.solid(x,z,ground.at(x,z)+1.72,.5),'Bedford passage too tight at '+[x,z])
+}
 const obstacles=new Streets(extra,ground)
 let samples=0
 for(const path of [route.outward,route.returning]){

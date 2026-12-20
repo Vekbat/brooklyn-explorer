@@ -6,12 +6,12 @@ From **Places → Routes**, start **To Williamsburg** by the Prison Ship Martyrs
 
 | Walk | Length | Detailed ground tiles | Largest change over a 20 cm step |
 | --- | ---: | ---: | ---: |
-| To Williamsburg | 5.44 km | 23 | 9.9 cm |
-| Back to Fort Greene | 4.77 km | 22 | 9.9 cm |
+| To Williamsburg | 5.40 km | 23 | 9.9 cm |
+| Back to Fort Greene | 4.73 km | 22 | 9.9 cm |
 
 ## One connected area
 
-The [walking boundary](../data/northWalks.json) combines the original 5.627 km² core and 1.609 km² of new land into a single 7.236 km² polygon. Wallabout, South Williamsburg and Williamsburg are descriptive labels for the parts of the districts included here. The [survey](wburg-survey.md) counts the surrounding 300 m scenery separately from the walking area.
+The [walking boundary](../data/northWalks.json) combines the original 5.627 km² core and 1.611 km² of new land into a single 7.238 km² polygon. Wallabout, South Williamsburg and Williamsburg are descriptive labels for the parts of the districts included here. The [survey](wburg-survey.md) counts the surrounding 300 m scenery separately from the walking area.
 
 The Yard fence is a hard limit even inside the usual 28 m allowance for border streets. The viewer rejects attempts to land behind it. [Building 77](https://www.brooklynnavyyard.org/marketat77/) has a public frontage. Access to the rest of the real site varies. The viewer models the [perimeter](WALLABOUT.md) and nearby industrial buildings. The raised Williamsburg Bridge and the elevated tracks at Marcy Avenue are scenery. The two original bridge walks, the East River flight area and the 500 m altitude cap are unchanged. Flights can extend 160 m from the larger core. Camera trips between distant destinations follow bends around the Yard.
 

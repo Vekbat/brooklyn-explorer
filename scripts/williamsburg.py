@@ -4,7 +4,7 @@ from affine import Affine
 from rasterio.features import rasterize
 from scipy.ndimage import distance_transform_edt
 from skimage.graph import route_through_array
-from geo import data, out, load, write, np, shapely, Polygon, Point, LineString, features, STRtree
+from geo import data, out, load, write, np, shapely, Polygon, Point, LineString, features, STRtree, polygons
 
 def pairs(flat):
     return np.asarray(flat).reshape(-1,2).tolist()
@@ -18,8 +18,13 @@ def rings(poly):
 
 plan = load(data/'williamsburg.json')
 legacy = json.loads(zlib.decompress((out/'atlas.bin').read_bytes()))
-yard = Polygon([*pairs(load(data/'yardFence.json')),(1150,-1490),(800,-1460),(800,-790)])
-addition = polygon(plan['core']).difference(yard)
+fence = pairs(load(data/'yardFence.json'))
+yard = Polygon([*fence,(1150,-1490),(800,-1460),(800,-790)])
+# The surveyed block boundary cuts through the public plaza at Building 77.
+# Extend only the walking and map rings to the actual returns on both sides.
+forecourt = Polygon([*fence[:5],(1034,-756),(934,-761)])
+wallabout = polygon(plan['zones']['Wallabout']).union(forecourt).difference(yard)
+addition = polygon(plan['core']).union(forecourt).difference(yard)
 old = shapely.union_all([polygon(p) for p in legacy['core']])
 joined = old.union(addition)
 assert joined.geom_type=='Polygon' and joined.is_valid
@@ -73,7 +78,7 @@ def main():
             trace.extend(pts[:-1])
         return trace+[anchors[-1]]
     park=section([[646,-94],[729,-239],[777,-247],[1105,-231],[1060,-538],[1033.17,-760.87]])
-    shared=section([outward[0],[1456,-729],[1712,-776],[1752,-960],[1738,-1056],[1522,-1256],[1343,-1469]])
+    shared=section([outward[0],[1456,-729],[1712,-776],[1752,-960],[1721,-1047.5],[1522,-1256],[1343,-1469]])
     south=section([shared[-1],[1281,-1636],[1242,-1760],[1233,-2042],[1232,-2200],[1289.43,-2400.15]])
     waterfront=[[1264.58,-2410.89],[1241.09,-2456.09],[1200.85,-2470.05],[1254.89,-2627.01],
                 [1310.66,-2790.78],[1351.28,-2776.68],[1382.75,-2815.51]]
@@ -97,7 +102,12 @@ def main():
     # only those exact placements, leaving the rest of the street intact.
     both=shapely.union_all([LineString(north),LineString(back)])
     reserve=sorted(objects.query(both,predicate='dwithin',distance=.5))
-    write(data/'northWalks.json',dict(boundary=rings(joined),routes=[north,back],park=park,
+    # Use the same pier as the terrain. Label the deck without extending
+    # the walking limit across the surrounding water.
+    pier, = [part for g,p in features('wburg/pier') if p['source_id']=='19280000172.0'
+             for part in polygons(g)]
+    write(data/'northWalks.json',dict(boundary=rings(joined),wallabout=rings(wallabout),pier=rings(pier),
+                                     routes=[north,back],park=park,
                                      reserved=[scenery[i] for i in reserve]))
     print(round(joined.area/1e6,3),'km²')
 

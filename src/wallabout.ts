@@ -5,7 +5,7 @@ import {type Block,type HeightField,touch} from './data'
 import {type Finishes,Kit,type Front,type XZ} from './kit'
 import {common} from './light'
 import {bqe,bqeSolids} from './wallaboutBqe'
-import {front77,industry} from './wallaboutFront'
+import {front77,industry,kentTrailers,freightLot} from './wallaboutFront'
 import {path} from './wallaboutGreenway'
 
 const fence:XZ[]=[]
@@ -40,6 +40,12 @@ export function wallaboutSolids(height:HeightField):Block[]{
    [a[0]+dx*(u+mid)-dz*(9+v),a[1]+dz*(u+mid)+dx*(9+v)])
   const y=height.at(r[0],r[1])
   out.push([-76000-out.length,14,y-.24,y+1.75,1,0,0,[r],'',1])
+ }
+ for(const [i,{a,b}] of kentTrailers.entries()){
+  const l=length(a,b),u=1.28*(a[1]-b[1])/l,v=1.28*(b[0]-a[0])/l
+  const ring=[a[0]+u,a[1]+v,b[0]+u,b[1]+v,b[0]-u,b[1]-v,a[0]-u,a[1]-v]
+  const y=height.at((a[0]+b[0])/2,(a[1]+b[1])/2)
+  out.push([-77000-i,14,y-.6,y+3.87,1,0,0,[ring],'',1])
  }
  bqeSolids(height,out)
  return out
@@ -181,7 +187,10 @@ export function wallabout(materials:Finishes,height:HeightField,rows:Block[]):T.
  near(group,front.flush("Building 77 · Flushing Avenue"),[1000,-833],height,69,420)
  industry(freight,freight.face(fence[23],fence[24]))
  near(group,freight.flush("Kent · container lot"),[1380,-1393],height,67,215)
- for(const [start,end] of [[0,6],[6,9],[9,12],[12,16],[16,19],[19,22],[22,29]]){
+ const lot=new Kit(materials,height)
+ freightLot(lot)
+ near(group,lot.flush('Kent Avenue · parked trailers'),[1257,-1617],height,126,295)
+ for(const [start,end] of [[0,6],[6,9],[9,12],[12,16],[16,19],[19,22],[22,fence.length-1]]){
   const k=new Kit(materials,height),a=fence[start],b=fence[end]
   edge(k,start,end)
   near(group,k.flush('Navy Yard · perimeter '+start),[(a[0]+b[0])/2,(a[1]+b[1])/2],height,length(a,b)/2,285)

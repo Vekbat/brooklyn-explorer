@@ -168,8 +168,7 @@ function tenement(f:Front,b:Block,site:Site,bedford:boolean){
   }
  }
  if(bedford){
-  const sign=site.address===183?'Deli & Grill':String(site.address)
-  k.text(f,f.l/2,base-.63,.418,site.address===183?4.819:1.109,.746,sign,'#f4eee1',null,site.address===183?'italic bold 136px Georgia':'bold 123px Georgia')
+  k.text(f,f.l/2,base-.63,.418,1.109,.746,String(site.address),'#f4eee1',null,'bold 123px Georgia')
  }else{
   for(let j=0;j<2;j++){
    // Break the canopy before the transit globes on North 7th Street.

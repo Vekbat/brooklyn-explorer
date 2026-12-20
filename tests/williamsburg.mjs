@@ -61,6 +61,13 @@ try{
    const {x,z}=place.point
    if(!n.coverage.inside(x,z)||!n.fits(x,z,n.floor(x,z)+1.72,true))fail('viewpoint',place.title,x,z)
   }
+  for(const [x,z] of [[998,-786],[996.56,-772.11],[1047,-762]]){
+   if(!n.coverage.inside(x,z)||chart.district(x,z)!=='Wallabout'||chart.street(x,z)!=='Flushing Ave')
+    fail('forecourt',x,z,chart.district(x,z),chart.street(x,z))
+  }
+  if(chart.district(1085,-1966)!=='South Williamsburg')fail('Schaefer Landing pier')
+  if(chart.street(1327,-1450)==='Washington Ave')fail('internal gate road')
+  if(n.validLand(1290,-1454)||n.nearest(1290,-1454))fail('Kent gate return')
   const stations=['bedfordav','marcyav'].map(q=>chart.addressMatches(q).filter(p=>p.sub.startsWith('Subway')).map(p=>p.title))
   if(stations.some(s=>!s.length)||chart.addressMatches('brooklynnavyyard').length)fail('stations or Yard',stations)
   for(const q of ['kentave','bedfordave','183bedfordave']){

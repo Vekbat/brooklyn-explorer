@@ -4,7 +4,7 @@ Run the [test matrix](../tests/release.mjs) against the built copy using the [re
 
 ## Williamsburg extension
 
-The [December 20 checks](WILLIAMSBURG.md) cover the expanded 7.236 km² world, new terrain, stations, six reversible routes and 61 named stops. The following notes record the earlier releases and their original test inventories.
+The [December 20 checks](WILLIAMSBURG.md) cover the expanded 7.238 km² world, new terrain, stations, six reversible routes and 61 named stops. The following notes record the earlier releases and their original test inventories.
 
 ## Test environments
 

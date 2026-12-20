@@ -102,3 +102,37 @@ export function industry(k:Kit,f:Front){
   }
  }
 }
+
+// Rows of parked trailers on the March 2024 orthophoto west of Kent.
+// Share the exact oriented footprints between the rendering and collisions.
+export const kentTrailers=(()=>{
+ const rand=random(492),rows:{a:XZ,b:XZ,tint:number}[]=[]
+ const paint=[0xd2d1c5,0xcacbc8,0xb9bcb6,0xe1dcd3,0xb6b9b8,0xa35b3b,0x849096]
+ for(let i=0;i<53;i++){
+  const z=-1517-i*3.9
+  if(i===6||i===33||i===34||rand()<.12)continue
+  const x=1257+(z+1637)*.328-rand()*2.1
+  const angle=.31+(rand()-.5)*.13,l=12.6+rand()*2.8
+  rows.push({a:[x,z],b:[x-l*Math.cos(angle),z+l*Math.sin(angle)],tint:paint[Math.floor(rand()*paint.length)]})
+ }
+ return rows
+})()
+
+export function freightLot(k:Kit){
+ for(const {a,b,tint} of kentTrailers){
+  const f=k.face(a,b),y=f.h(f.l/2)
+  f.box(f.l/2,y+2.46,0,f.l,2.73,2.53,tint)
+  f.box(f.l/2,y+1,0,f.l,.24,2.55,seal)
+  for(const h of [1.15,3.81])f.box(f.l/2,y+h,0,f.l+.05,.1,2.59,aluminum)
+  // Paired rear axles, landing gear, door hardware and reflectors.
+  for(const u of [1.12,2.27]){
+   k.beam(f.at(u,y+.47,-1.24),f.at(u,y+.47,1.24),.96,0x282828,'matte')
+  }
+  for(const s of [-1,1]){
+   f.box(f.l-2,y+.43,s*.84,.2,1.27,.22,seal)
+   f.box(-.038,y+2.49,s*.58,.086,2.51,.055,aluminum)
+   f.box(-.046,y+1.03,s*.92,.075,.123,.44,0xb33420)
+  }
+  f.box(-.03,y+2.49,0,.077,2.58,.037,seal)
+ }
+}

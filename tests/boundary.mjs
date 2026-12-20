@@ -101,6 +101,8 @@ try{
  await id('places','.location')
  const q=p.locator('#query')
  for(const [value,title,kind] of [
+  ['South 5th','S 5 Street','Street'],['North 7th Street','N 7 Street','Street'],
+  ['141 Flushing','141 Flushing Ave','Wallabout'],
   ['Schermerhorn','Schermerhorn Street','Street'],['Court Street','Court Street','Street'],
   ['Montague','Montague Street','Street'],['MetroTech Roadway','MetroTech Roadway','Street'],
   ['MetroTech Walk','MetroTech Walk','Street'],['First Avenue','First Avenue','Street'],
@@ -157,14 +159,16 @@ try{
   return {streets:streets.size,stations:stations.size,lines:lines.size,addresses:addresses.length,landings:count,addressResults:count-first}
  },exhaustive)
  console.log('inventory',results.inventory)
- assert.equal(results.inventory.streets,236)
+ // Exclude the Yard's South Street. Directional aliases now share a
+ // single index entry, e.g. 94 North 1 Street and 94 N 1 St.
+ assert.equal(results.inventory.streets,235)
  assert.equal(results.inventory.stations,12)
  assert.equal(results.inventory.lines,17)
- assert.equal(results.inventory.addresses,exhaustive?15187:661)
+ assert.equal(results.inventory.addresses,exhaustive?14652:638)
  // Numeric train-line queries also match house numbers. Count only the
  // address-query phase here, then verify the combined inventory separately.
- assert.equal(results.inventory.addressResults,exhaustive?11393:491)
- assert.equal(results.inventory.landings,exhaustive?11814:912)
+ assert.equal(results.inventory.addressResults,exhaustive?10863:471)
+ assert.equal(results.inventory.landings,exhaustive?11283:891)
  for(const outside of ['68 Clinton Avenue','556 Baltic Street']){
   await q.fill(outside)
   assert.equal(await p.locator('#results .place').count(),0)

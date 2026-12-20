@@ -37,13 +37,16 @@ def check():
     print(f'77 · city roof height {recorded:.2f} m, model apex {top:.2f}, return {peak:.2f} m NAVD88')
 
     fence = LineString(np.array(load(data/'yardFence.json')).reshape(-1, 2))
-    assert fence.is_simple and 1627 < fence.length < 1628
+    assert fence.is_simple and 1685 < fence.length < 1686
     assert LineString(fence.coords[2:4]).hausdorff_distance(
         LineString([(970.86, -791.05), (1025.92, -787.95)])) < .01
     assert geom.boundary.distance(Point(fence.coords[2])) < .01
     # Include the entrance gates, forecourt and returns to the waterfront.
     walks = shapely.union_all([g for g, _ in features('wburg/walks') if g.distance(fence) < 10])
-    offsets = [fence.interpolate(i).distance(walks) for i in range(int(fence.length))]
+    # The final waterfront return runs to the bulkhead, away from the sidewalk.
+    frontage = LineString(fence.coords[:-1])
+    assert 1627 < frontage.length < 1628
+    offsets = [frontage.interpolate(i).distance(walks) for i in range(int(frontage.length))]
     print(f'Fence {fence.length:.2f} m, center to mapped sidewalk median {np.median(offsets):.2f} m, '
           f'90th percentile {np.percentile(offsets,90):.2f} m')
     assert np.percentile(offsets, 90) < 2.5

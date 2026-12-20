@@ -1,3 +1,4 @@
+import {insideYard,schaeferPier} from './north'
 import {type Atlas,type Block,clamp,contains,rad,extents} from './data'
 import {destinations,eye,Navigation,shot,type Shot} from './navigation'
 
@@ -32,6 +33,7 @@ export function titleCase(raw:string){
 export function normalize(s:string){
  const avenues:Record<string,string>={first:'1',second:'2',third:'3',fourth:'4',fifth:'5'}
  return s.toLowerCase()
+ .replace(/\b(north|south|n|s)\s*(\d+)(?:st|nd|rd|th)?\b/g,(_,d,n)=>d[0]+n)
  .replace(/\broadway\b/g,'rdwy').replace(/\bplaza\b/g,'plz').replace(/\blane\b/g,'ln')
  .replace(/\b(first|second|third|fourth|fifth)(?=\s+ave)/g,v=>avenues[v])
  .replace(/\b(\d+)(st|nd|rd|th)(?=\s+(?:ave|st))/g,'$1')
@@ -129,6 +131,10 @@ export class Chart{
    const cell=bucket(x,z)
    path(cell.roads[width>=54?2:width>=34?1:0],r,false)
    if(!text||r.length<4||type!=='1'&&type!=='6')continue
+   // Keep service roads visible as context without directing players into
+   // the Yard. South Street also crosses the recessed public forecourt.
+   if(insideYard(x,z)||text==='SOUTH ST'&&x>930&&x<1050&&z< -770||
+      text==='WASHINGTON AVE'&&x>1300&&x<1340&&z< -1400&&z> -1480)continue
    const u=r[r.length-2]-r[0],v=r[r.length-1]-r[1],length=Math.hypot(u,v)
    const name=titleCase(text).replace(/ Street$/,' St').replace(/ Avenue$/,' Ave')
    const angle=Math.atan2(v,u)
@@ -164,6 +170,7 @@ export class Chart{
    const l=v.limits
    if(x>=l.l&&x<=l.a&&z>=l.t&&z<=l.b&&contains(v.rings,x,z))return v.name
   }
+  if(x>1067&&x<1110&&z> -1984&&z< -1948&&contains(schaeferPier,x,z))return 'South Williamsburg'
   if(x< -2350&&z> -310&&this.onLand.isPointInPath(this.governors,x,z,'evenodd'))return 'Governors Island'
   if(z< -960&&this.onLand.isPointInPath(this.manhattan,x,z,'evenodd'))return 'Lower Manhattan'
   if(x< -1000||z< -1100){

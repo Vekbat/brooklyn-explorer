@@ -15,7 +15,8 @@ export function connectNorth(atlas:Atlas){
  // A single dissolved ring avoids both a map seam and an even-odd hole where
  // the two surveys overlap at the public forecourt on Flushing Avenue.
  atlas.core=[walks.boundary]
- for(const [name,rings] of Object.entries(district.zones))atlas.zones[name]=[rings]
+ for(const [name,rings] of Object.entries(district.zones))atlas.zones[name]=[name==='Wallabout'?walks.wallabout:rings]
 }
 export const northWalks=walks.routes
 export const reservedProps=new Set(walks.reserved.map(([x,z])=>x+','+z))
+export const schaeferPier=walks.pier
