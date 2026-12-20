@@ -93,7 +93,7 @@ function near(parent:T.Group,obj:T.Object3D,at:XZ,h:HeightField,radius:number,re
  parent.add(lod)
 }
 
-function gate(f:Front,label:string){
+function gate(f:Front,label:string,street:string){
  const k=f.kit,m=f.l/2,base=f.h(m),garden=label.startsWith('NAVAL')
  const top=Math.max(f.h(0),f.h(f.l),base)+3.3
  for(const u of [0,f.l]){
@@ -105,7 +105,9 @@ function gate(f:Front,label:string){
  }
  f.trim(top-.29,0,.83,.43,garden?0x674630:navy)
  f.trim(top+.19,0,.13,.53,chrome)
- k.text(f,m,top-.29,.236,Math.min(f.l-.9,label.length*.43),.67,label,'#faefce',null,'bold 113px Arial',5)
+ k.text(f,m,top-.29,.236,Math.min(f.l-.9,label.length*.43),.67,label,'#faefce',null,'bold 113px Arial',5,96)
+ const exit='EXIT   ·   '+street
+ k.text(k.face(f.b,f.a),m,top-.29,.236,Math.min(f.l-.9,exit.length*.41),.67,exit,'#ffdf91',null,'bold 113px Arial',4,96)
 }
 
 const wireVertex=/* glsl */`
@@ -140,7 +142,12 @@ function edge(k:Kit,first:number,end:number,line=fence){
  for(let i=first;i<end;i++){
   if(line===fence&&i===2)continue
   const f=k.face(line[i],line[i+1]),label=portals.get(line)?.get(i)
-  if(label){gate(f,label);continue}
+  if(label){
+   const street=line===kentFence||line===fence&&i>=21?'KENT AVENUE':
+    line===west&&i===8?'NAVY STREET':line===fence&&i===13?'WILLIAMSBURG ST W':'FLUSHING AVENUE'
+   gate(f,label,street)
+   continue
+  }
   const hospital=line===fence&&(i===10||i===11),brick=line===fence&&i===12,board=line===fence&&i>=18&&i<=20
   const spacing=hospital||brick?4.15:3.23
   const n=Math.ceil(f.l/spacing),w=f.l/n

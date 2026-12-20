@@ -43,23 +43,33 @@ export async function texture(path:string,repeat=false,aniso=2){
 // One R8 sampler for all surveys. Two pages cover Brooklyn, overlapping
 // by two metres to keep bilinear filtering continuous across z = -256.
 // The third page runs north/south to stay within 4096 px on mobile.
-const page=4096*2048
+// The north survey supersedes the right edge of page 0 and uses only
+// 3840 columns of page 2. Split the 1280 m east survey between those two
+// free strips. Each includes its neighbour's texel for linear filtering.
+const page=4096*2048,eastSplit=1056
 export function roadIndex(x:number,z:number){
  const i=Math.floor(x),j=Math.floor(z)
  if(i>=640&&i<2688&&j>=-3968&&j< -128)return 2*page+(i-640)*4096+j+3968
- if(i>=1408&&i<2688&&j>=-128&&j<1664)return 3*page+(j+128)*4096+i-1408
+ if(i>=1408&&i<2688&&j>=-128&&j<1664){
+  const u=i-1408
+  return (j+128)*4096+(u<eastSplit?3000+u:2*page+3841+u-eastSplit)
+ }
  if(i< -2304||i>=1792||j< -2303||j>=1791)return -1
  return i+2304+(j< -256?(j+2303)*4096:page+(j+257)*4096)
 }
 export async function inkBoundary(){
  const [bytes,north,east]=await Promise.all([binary('roadmask'),binary('wburg-roadmask'),binary('east-roadmask')])
  if(bytes.length!==2*page||north.length!==page||east.length!==1280*1792)throw Error('Roadbed mask dimensions changed')
- const data=new Uint8Array(4*page)
+ const data=new Uint8Array(3*page)
  data.set(bytes.subarray(4096,page+4096))
  data.set(bytes.subarray(page-4096,2*page-4096),page)
  data.set(north,2*page)
- for(let j=0;j<1792;j++)data.set(east.subarray(j*1280,j*1280+1280),3*page+j*4096)
- const tex=new T.DataArrayTexture(data,4096,2048,4)
+ for(let j=0;j<1792;j++){
+  const start=j*1280
+  data.set(east.subarray(start,start+eastSplit+1),j*4096+3000)
+  data.set(east.subarray(start+eastSplit-1,start+1280),2*page+j*4096+3840)
+ }
+ const tex=new T.DataArrayTexture(data,4096,2048,3)
  tex.format=T.RedFormat
  tex.magFilter=tex.minFilter=T.LinearFilter
  tex.generateMipmaps=false;tex.needsUpdate=true

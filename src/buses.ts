@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Finishes,V} from './kit'
+import type {Finishes,V,XZ} from './kit'
 import {common,un} from './light'
 import {clamp,touch,type Streets} from './data'
 import {passengerPose} from './rides'
@@ -90,6 +90,21 @@ const frag=common+/*glsl*/`
  varying float coat;
  vec3 paint(vec3 p){
   float x=p.x,y=p.y;
+  if(west>1.5){
+   // Yard fleet: deep marine hull, ivory upper body, brass waterline
+   // and a pair of forward-raked recognition stripes over the rear axle.
+   float aa=max(.004,fwidth(y));
+   vec3 gold=vec3(1.,.69,.22),teal=vec3(.035,.46,.44);
+   vec3 c=mix(vec3(.066,.176,.224),teal,smoothstep(.45-aa,.45+aa,y));
+   c=mix(c,vec3(.96,.93,.84),smoothstep(1.08-aa,1.08+aa,y));
+   c=mix(c,gold,1.-smoothstep(.044-aa,.044+aa,abs(y-1.01)));
+   if(abs(p.z)>1.2){
+    float rake=abs(x+4.69-.68*y);
+    float w=max(.01,fwidth(rake));
+    c=mix(c,gold,1.-smoothstep(.125-w,.125+w,abs(rake-.26)));
+   }
+   return c;
+  }
   if(west<.5){
    float edge=max(.004,fwidth(y));
    float band=1.-smoothstep(.134-edge,.134+edge,abs(y-.975));
@@ -610,7 +625,7 @@ class Coach {
  protected build(shuttle=false){
   const {i,materials}=this
   const shell=new Shell(i===1)
-  const uniforms={...materials.lights,...this.uniforms,west:un(i),board:un(sign(i===1,shuttle))}
+  const uniforms={...materials.lights,...this.uniforms,west:un(shuttle?2:i),board:un(sign(i===1,shuttle))}
   for(const layer of [shell.solid,shell.glass]){
    const glass=layer===shell.glass
    const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,
@@ -703,48 +718,136 @@ class Coach {
  }
 }
 
-// A closed, metre-parameterized course with rounded corners. Reuse the
-// coach lighting and running gear at a shorter wheelbase for tight turns.
+// The static cascades update only on camera/light changes. Project the coach
+// onto a small terrain patch instead, so it cannot leave cached shadows behind.
+function shuttleShadow(materials:Finishes,fade:T.IUniform){
+ const g=new T.PlaneGeometry(1,1,18,10)
+ const material=new T.ShaderMaterial({
+  uniforms:{...materials.lights,fade,projectionOffset:un(new T.Vector2())},
+  transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  vertexShader:`
+   varying vec2 uvGround;varying vec3 wp;
+   void main(){uvGround=uv;wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+  fragmentShader:common+`
+   varying vec2 uvGround;varying vec3 wp;
+   uniform vec2 projectionOffset;uniform float fade;
+   void main(){
+    if(probe>.5)discard;
+    // A rectangle swept along the projected roof vector forms a hexagon.
+    vec2 p=(uvGround-.5)*(vec2(9.,3.)+abs(projectionOffset));
+    vec2 d=abs(p)-vec2(4.03,1.09)-abs(projectionOffset)*.5;
+    vec2 n=normalize(vec2(-projectionOffset.y,projectionOffset.x));
+    float side=abs(dot(n,p))-dot(abs(n),vec2(4.03,1.09));
+    float mask=1.-smoothstep(-.08,.28,max(max(d.x,d.y),side));
+    if(mask<=0.)discard;
+    float light=visibility(wp,vec3(0.,1.,0.))*daylight*smoothstep(.02,.18,sun.y);
+    gl_FragColor=vec4(.053,.075,.107,.44*light*mask*fade);
+   }`
+ })
+ const mesh=new T.Mesh(g,material)
+ mesh.frustumCulled=false;mesh.renderOrder=1
+ return mesh
+}
+
+// Right-hand lane corrections (east, south in metres) at the ends of each
+// straight in the surveyed course. The road painter uses asymmetric curbs,
+// e.g. Market St's centre stripe is 3.26 m to the right of its reference line.
+// Translate each entire rounded turn by the intersection of the two lane
+// offsets, retaining its radius and tangents. Ease minor shifts at side streets.
+const laneOffsets:V[]=[
+ [0,1.24,.35],[9,-4.14,3.49],[18,-7.22,-.39],[27,.01,-.19],
+ [36,-.04,1.14],[45,-1.28,2.52],[54,-1.45,-.86],[63,.05,-1.17],
+ [72,.05,-1.34],[81,.09,-2.28],[90,0,-1.91],[99,-.16,-.83],[108,1.24,.35]
+]
+const course=shuttleLoop.map<XZ>(([x,z],i)=>{
+ const j=Math.floor(i/9),[a,u,v]=laneOffsets[j]
+ if(j===3||j===4||j===7||j===8||j===9){
+  const [b,r,s]=laneOffsets[j+1],t=smooth(i,a,b-1)
+  return [x+u+(r-u)*t,z+v+(s-v)*t]
+ }
+ return [x+u,z+v]
+})
+const cruise=6.4,ramp=3.2,layover=9
 export class YardShuttle extends Coach {
  private offsets=[0]
  readonly length:number
- distance=0
+ readonly cycleDuration:number
  private stop=0
+ private clock=0
+ private shadow:ReturnType<typeof shuttleShadow>
+ distance=0
  constructor(materials:Finishes,private streets:Streets){
   super(0,materials)
   this.group.name='Navy Yard · visitor shuttle'
   this.group.visible=false
   this.body.scale.set(.67,.95,.87)
-  for(let i=1;i<shuttleLoop.length;i++){
-   const [x,z]=shuttleLoop[i],a=shuttleLoop[i-1]
-   this.offsets.push(this.offsets[i-1]+Math.hypot(x-a[0],z-a[1]))
-   if(Math.hypot(x-828,z+917)<Math.hypot(shuttleLoop[this.stop][0]-828,shuttleLoop[this.stop][1]+917))this.stop=i
+  this.shadow=shuttleShadow(materials,this.uniforms.fade)
+  this.group.add(this.shadow)
+  for(let i=1;i<course.length;i++){
+   const [x,z]=course[i],a=course[i-1],length=Math.hypot(x-a[0],z-a[1])
+   if(a[0]>871&&x<=871&&z> -920)this.stop=this.offsets[i-1]+length*(a[0]-871)/(a[0]-x)
+   this.offsets.push(this.offsets[i-1]+length)
   }
   this.length=this.offsets.at(-1)!
-  this.distance=this.offsets[this.stop]
+  this.cycleDuration=this.length/cruise+ramp+layover
+  this.park()
  }
  private sample(d:number){
   d=T.MathUtils.euclideanModulo(d,this.length)
   let i=1
   while(this.offsets[i]<d)i++
-  const [x,z]=shuttleLoop[i-1],[a,b]=shuttleLoop[i],u=(d-this.offsets[i-1])/(this.offsets[i]-this.offsets[i-1])
+  const [x,z]=course[i-1],[a,b]=course[i],u=(d-this.offsets[i-1])/(this.offsets[i]-this.offsets[i-1])
   return [x+(a-x)*u,z+(b-z)*u]
  }
- depart(){this.distance=this.offsets[this.stop]}
+ park(){this.clock=.55;this.distance=this.stop}
+ depart(){
+  // Leave the actual coach where it is when boarding an in-progress loop.
+  if(this.clock<layover)this.clock=Math.max(this.clock,layover-.18)
+ }
+ private projectShadow(dx:number,dz:number){
+  const mesh=this.shadow,{sun,projectionOffset}=mesh.material.uniforms
+  mesh.visible=sun.value.y>.02
+  if(!mesh.visible)return
+  const {x,y,z}=this.group.position,s=-2.82/Math.max(.16,sun.value.y)
+  const u=s*(sun.value.x*dx+sun.value.z*dz),v=s*(sun.value.z*dx-sun.value.x*dz)
+  projectionOffset.value.set(u,v)
+  const g=mesh.geometry,a=g.getAttribute('position'),uv=g.getAttribute('uv')
+  for(let i=0;i<a.count;i++){
+   const r=(uv.getX(i)-.5)*(9+Math.abs(u))+u*.5,t=(uv.getY(i)-.5)*(3+Math.abs(v))+v*.5
+   const px=r*dx-t*dz,pz=r*dz+t*dx
+   a.setXYZ(i,px,this.streets.heights.at(x+px,z+pz)-y+.049,pz)
+  }
+  a.needsUpdate=true
+ }
  update(cam:T.Vector3,dt:number,riding:boolean){
-  const [px,pz]=this.sample(this.distance)
-  const close=Math.hypot(px-cam.x,pz-cam.z)
-  this.group.visible=riding||close<185&&close>4.9
-  if(!riding&&(cam.x<380||cam.x>1460||cam.z< -1320||cam.z> -560))return false
-  this.distance=(this.distance+dt*6.4)%this.length
+  if(!riding&&(cam.x<380||cam.x>1460||cam.z< -1320||cam.z> -560)){
+   this.group.visible=false;return false
+  }
+  this.clock=(this.clock+dt)%this.cycleDuration
+  const t=this.clock-layover,remaining=this.cycleDuration-this.clock
+  const travel=t<0?0:t<ramp?cruise*t*t/(2*ramp):
+   remaining<ramp?this.length-cruise*remaining*remaining/(2*ramp):cruise*(t-ramp*.5)
+  this.distance=(this.stop+travel)%this.length
+  const [x,z]=this.sample(this.distance)
+  const close=Math.hypot(x-cam.x,z-cam.z)
+  this.group.visible=riding||close<185
   if(!this.group.visible)return false
   if(!this.body.children.length)this.build(true)
-  const [x,z]=this.sample(this.distance),[a,b]=this.sample(this.distance-2),[c,d]=this.sample(this.distance+2)
-  const span=Math.hypot(c-a,d-b)
-  this.pose(this.streets,x,z,(c-a)/span,(d-b)/span)
+  const [a,b]=this.sample(this.distance-2),[c,d]=this.sample(this.distance+2)
+  const span=Math.hypot(c-a,d-b),dx=(c-a)/span,dz=(d-b)/span
+  this.pose(this.streets,x,z,dx,dz)
+  this.projectShadow(dx,dz)
   this.uniforms.riding.value=riding?1:0
-  this.uniforms.spin.value=(this.distance/hub)%(Math.PI*2)
-  this.uniforms.fade.value=this.shade.material.uniforms.fade.value=riding?1:smooth(close,4.9,8)*(1-smooth(close,155,185))
+  this.uniforms.opening.value=smooth(this.clock,0,.5)*smooth(-t,0,.5)
+  this.uniforms.braking.value=t<=0||remaining<=ramp?1:0
+  this.uniforms.spin.value=(travel/hub)%(Math.PI*2)
+  // Fade only inside the coach envelope. A passenger stepping onto the
+  // curb or a walker beside the doors should still see the whole vehicle.
+  const u=cam.x-x,v=cam.z-z
+  const clearance=Math.max(Math.abs(u*dx+v*dz)-4.13,Math.abs(v*dx-u*dz)-1.14,cam.y-this.group.position.y-3.1)
+  const fade=riding?1:smooth(clearance,0,.49)*(1-smooth(close,155,185))
+  this.uniforms.fade.value=this.shade.material.uniforms.fade.value=fade
+  this.group.visible=fade>0
   return dt>0
  }
  view(){return passengerPose(this.body,5.66,2.06,.56)}

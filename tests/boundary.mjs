@@ -153,6 +153,10 @@ try{
   for(const q of lines){
    if(!find(q).some(r=>r.sub.startsWith('Subway')&&r.sub.split(' · ')[1].toLowerCase().split(' ').includes(q)))throw Error('Missing train '+q)
   }
+  // The Pratt sculpture belongs on the lawn, clear of this entrance.
+  const restored=c.addressMatches(c.addresses.find(a=>a.name==='207 Ryerson Street')?.simple).find(row=>row.title==='207 Ryerson Street')
+  if(!restored||!n.fits(restored.point.x,restored.point.z,n.floor(restored.point.x,restored.point.z)+1.72,true))
+   throw Error('207 Ryerson Street must be accessible')
   const addresses=exhaustive?c.addresses:c.addresses.filter((_,i)=>i%23===0)
   const first=count
   for(const [i,a] of addresses.entries()){
@@ -167,11 +171,11 @@ try{
  assert.equal(results.inventory.streets,253)
  assert.equal(results.inventory.stations,14)
  assert.equal(results.inventory.lines,17)
- assert.equal(results.inventory.addresses,exhaustive?16429:715)
+ assert.equal(results.inventory.addresses,exhaustive?16430:715)
  // Numeric train-line queries also match house numbers. Count only the
  // address-query phase here, then verify the combined inventory separately.
- assert.equal(results.inventory.addressResults,exhaustive?13741:598)
- assert.equal(results.inventory.landings,exhaustive?14185:1042)
+ assert.equal(results.inventory.addressResults,exhaustive?13742:589)
+ assert.equal(results.inventory.landings,exhaustive?14186:1033)
  for(const outside of ['1140 Bedford Avenue','556 Baltic Street']){
   await q.fill(outside)
   assert.equal(await p.locator('#results .place').count(),0)

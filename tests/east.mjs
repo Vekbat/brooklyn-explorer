@@ -80,6 +80,30 @@ try{
   await id('places','.location')
   await p.locator('#query').fill('Yard shuttle')
   await id('place-0','#results ')
+  await p.waitForFunction(()=>window.bk.nav.label==='Yard shuttle'&&!window.bk.nav.tween&&window.bk.nav.rides.shuttle.group.visible)
+  await p.evaluate(()=>{
+   const {nav:n,cam,scene,traffic}=window.bk,s=n.rides.shuttle
+   if(!n.reduced||!s.group.visible||s.uniforms.fade.value!==1||!scene.getObjectByName('Navy Yard · shuttle shelter'))
+    throw Error('Missing reduced-motion shuttle or stop '+[n.reduced,s.group.visible,s.uniforms.fade.value,!!scene.getObjectByName('Navy Yard · shuttle shelter')])
+   const front=s.body.localToWorld(n.pos.clone().set(6,1.3,0)).project(cam)
+   if(Math.abs(front.x)>.88||Math.abs(front.y)>.7||Math.abs(front.z)>1)throw Error('Bus outside arrival view')
+   const parked=s.group.position.clone(),enabled=traffic.enabled
+   traffic.enabled=false
+   n.rides.update(12)
+   traffic.enabled=enabled
+   if(!s.group.visible||s.group.position.distanceTo(parked)>.001)throw Error('Reduced motion must retain the parked bus')
+   // Run a normal-motion stop without waiting in real time.
+   s.update(n.pos,8,false)
+   if(!s.group.visible||s.group.position.distanceTo(parked)>.001||s.uniforms.opening.value<.95)throw Error('Skipped dwell')
+   s.update(n.pos,2,false)
+   if(s.group.position.distanceTo(parked)<1||s.uniforms.opening.value!==0)throw Error('No departure')
+   const departing=s.group.position.clone()
+   s.depart();s.update(n.pos,0,true)
+   if(s.group.position.distanceTo(departing)>.001)throw Error('Boarding teleported the shuttle')
+   s.park();s.update(n.pos,0,false)
+   if(!s.shadow.visible||s.shadow.material.uniforms.projectionOffset.value.length()<1)throw Error('No solar projection')
+  })
+  await t.shot('east-shuttle-'+w)
   await id('board-shuttle','#boarding ')
   await p.waitForFunction(()=>window.bk.nav.ride==='shuttle')
   const start=await t.view()
@@ -90,7 +114,7 @@ try{
   if(w>=h){
    await p.evaluate(()=>{
     const {nav:n}=window.bk,r=n.rides,s=r.shuttle
-    const start=n.pos.clone(),t=s.length/6.4,steps=Math.ceil(t/.066)
+    const start=n.pos.clone(),t=s.cycleDuration,steps=Math.ceil(t/.066)
     // A sloped test surface exposes both the axle samples and shadow extents.
     const contacts=[]
     s.pose({heights:{at:(x,z)=>{contacts.push([x,z]);return .06*x+.03*z}}},0,0,1,0)
@@ -102,13 +126,47 @@ try{
     const a=s.shade.geometry.getAttribute('position')
     if(Math.abs(Math.abs(a.getX(0))-7.3*sx)>.001||Math.abs(Math.abs(a.getZ(0))-2.35*sz)>.001||
        Math.abs(a.getY(0)-.06*a.getX(0)-.03*a.getZ(0)-.053)>.001)throw Error('Shuttle shadow on grade')
+    if(Math.abs(t-(s.length/6.4+3.2+9))>.001)throw Error('Missing layover or acceleration')
+    // Cross the marked straights on the right. Same asymmetric curb
+    // offsets used by roadway() to place the double yellow stripe.
+    const lanes=[
+     [629.41,-912.53,794.68,-1048.31,-1.55],
+     [794.68,-1048.31,874.28,-955.56,3.26],
+     [874.28,-955.56,968.78,-952.08,-2.03],
+     [1124.74,-945.49,1208.48,-941.39,1.21],
+     [1208.48,-941.39,1206.94,-899.07,-.355],
+     [1206.94,-899.07,1123.41,-902.54,-1.15],
+     [1123.41,-902.54,1055.68,-905.22,-.795],
+     [1055.68,-905.22,963.68,-908.81,.345],
+     [828.16,-917.54,776.75,-876.18,-.645],
+     [776.75,-876.18,708.7,-820.81,-1.07],
+     [708.7,-820.81,629.41,-912.53,-1.04]
+    ]
+    const sampled=new Set()
     r.rate=1
     for(let i=0;i<steps;i++){
      const prev=n.pos.clone()
      r.update(t/steps);r.follow()
      const {x,y,z}=n.pos
+     const coach=s.group.position
+     for(const line of lanes){
+      const [x0,z0,x1,z1,mid]=line
+      if(Math.hypot(coach.x-(x0+x1)/2,coach.z-(z0+z1)/2)>7)continue
+      const dx=x1-x0,dz=z1-z0
+      const offset=((coach.z-z0)*dx-(coach.x-x0)*dz)/Math.hypot(dx,dz)-mid
+      if(offset<1.36||offset>2.6)throw Error('Shuttle outside lane '+[x0,z0,offset])
+      sampled.add(line)
+     }
+     // Check both sides including bumper swing, plus every possible drop-off.
+     for(const u of [-6,0,6])for(const v of [-1.3,1.3]){
+      const q=s.body.localToWorld(n.pos.clone().set(u,1.72,v))
+      if(n.streets.blockAt(q.x,q.z,q.y,.26))throw Error('Shuttle body collision '+q.toArray())
+     }
+     const curb=s.exit()
+     if(!n.fits(curb.x,curb.z,curb.y+1.72,true))throw Error('Blocked shuttle exit '+curb.toArray())
      if(n.pos.distanceTo(prev)>2||!n.fits(x,z,y,true))throw Error('Shuttle obstruction '+[x,y,z])
     }
+    if(sampled.size!==lanes.length)throw Error('Shuttle missed a marked street')
     if(start.distanceTo(n.pos)>.001)throw Error('Open shuttle loop')
    })
   }

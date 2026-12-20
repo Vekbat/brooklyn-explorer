@@ -7,13 +7,16 @@ const bundle=await rolldown({input:'yard-check',plugins:[{
  name:'yard-check',resolveId(id){if(id==='yard-check')return id},
  load(id){if(id==='yard-check')return `
    export * from './src/yardAccess.ts'
+   export {harborSolids} from './src/yardHarbor.ts'
+   export {yardServiceSolids,serviceWalks} from './src/yardService.ts'
+   export {shuttleStopSolids} from './src/shuttleStop.ts'
    export {wallaboutSolids} from './src/wallabout.ts'
    export {Streets,HeightField,contains} from './src/data.ts'`}
 }]})
 const {output}=await bundle.generate({format:'es'})
 await bundle.close()
 globalThis.matchMedia=()=>({matches:false})
-const {cargoSolids,yardCargo,yardLines,yardRoute,shuttleLoop,wallaboutSolids,Streets,HeightField,contains}=
+const {serviceWalks,yardSigns,craneSite,harborSolids,yardServiceSolids,shuttleStopSolids,cargoSolids,yardCargo,yardLines,yardRoute,shuttleLoop,wallaboutSolids,Streets,HeightField,contains}=
  await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
 const world=name=>inflateSync(fs.readFileSync('public/world/'+name+'.bin'))
 const pack=name=>JSON.parse(world(name))
@@ -22,9 +25,29 @@ const data=name=>JSON.parse(fs.readFileSync('data/'+name+'.json'))
 const height=new HeightField(heights('terrain'),[],heights('wburg-terrain'))
 const east=pack('east').buildings
 const buildings=[...pack('buildings'),...pack('williamsburg').buildings,...east]
-const streets=new Streets([...buildings,...wallaboutSolids(height),...cargoSolids(height)],height)
+const streets=new Streets([...buildings,...wallaboutSolids(height),...cargoSolids(height),...harborSolids(),...yardServiceSolids(height),...shuttleStopSolids(height)],height)
 const {boundary}=data('eastWalks')
 const {west}=data('yardAccess')
+for(const [[x,z],[a,b]] of serviceWalks){
+ const steps=Math.ceil(Math.hypot(x-a,z-b)/.16)
+ for(let j=0;j<=steps;j++){
+  const u=x+(a-x)*j/steps,v=z+(b-z)*j/steps
+  const hit=streets.blockAt(u,v,height.at(u,v)+1.72,.33)
+  assert(!hit,'Worker walks through '+hit?.[0]+' at '+[u,v])
+ }
+}
+for(const [a,b] of yardSigns){
+ for(const t of [.05,.5,.95]){
+  const x=a[0]+t*(b[0]-a[0]),z=a[1]+t*(b[1]-a[1])
+  assert(streets.solid(x,z,height.at(x,z)+1.72,.12),'Walk through wayfinding board '+[x,z,height.at(x,z)])
+ }
+}
+const {x,z,travel,angle}=craneSite
+for(const u of [-3.2,0,3.2])for(const t of [-travel,0,travel])for(const v of [-4,0,4]){
+ const a=x+Math.cos(angle)*u+Math.sin(angle)*(v+t),b=z-Math.sin(angle)*u+Math.cos(angle)*(v+t)
+ assert(streets.solid(a,b,height.at(a,b)+1.72),'Walk through crane at '+[a,b])
+}
+for(let i=0;i<=25;i++)assert(height.at(1439-i*.83,-1343+i*.56)<3.65,'Steiner driveway mound')
 let steps=0,minHeight=Infinity,maxStep=0
 for(const path of [...yardLines,yardRoute,shuttleLoop]){
  let prev

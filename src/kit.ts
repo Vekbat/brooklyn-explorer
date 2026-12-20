@@ -36,6 +36,15 @@ const shape=(type:string)=>{
  if(!instances[type]){
   let g:T.BufferGeometry
   if(type==='box')g=new T.BoxGeometry()
+  else if(type==='prow'){
+   g=new T.BoxGeometry()
+   const p=g.getAttribute('position')
+   for(let i=0;i<p.count;i++)if(p.getX(i)>0){
+    p.setZ(i,p.getZ(i)*.09)
+    if(p.getY(i)<0)p.setX(i,.24)
+   }
+   g.computeVertexNormals()
+  }
   else if(type==='rod')g=new T.CylinderGeometry(.5,.5,1,7)
   else if(type==='tube')g=new T.CylinderGeometry(.5,.5,1,24)
   else if(type==='disc')g=new T.CylinderGeometry(.5,.5,1,40)
@@ -87,8 +96,11 @@ const frag=common+/*glsl*/`
  // Same page selection and two-row overlap as roadIndex in data.ts.
  vec3 paintUV(vec2 p){
   vec3 uv;
-  if(p.x>=640.&&p.x<2688.&&p.y>=-3968.&&p.y< -128.)uv=vec3(p.y+3968.,p.x-640.,2.);
-  else if(p.x>=1408.&&p.x<2688.&&p.y>=-128.&&p.y<1664.)uv=vec3(p.x-1408.,p.y+128.,3.);
+  if(p.x>=640.&&p.x<2688.&&p.y>=-3968.&&p.y< -128.)uv=vec3(min(p.y+3968.,3839.5),p.x-640.,2.);
+  else if(p.x>=1408.&&p.x<2688.&&p.y>=-128.&&p.y<1664.){
+   vec2 e=clamp(p-vec2(1408.,-128.),vec2(.5),vec2(1279.5,1791.5));
+   uv=e.x<1056.?vec3(3000.+e.x,e.y,0.):vec3(3841.+e.x-1056.,e.y,2.);
+  }
   else if(p.y< -256.)uv=vec3(p.x+2304.,p.y+2303.,0.);
   else uv=vec3(p.x+2304.,p.y+257.,1.);
   return uv/vec3(4096.,2048.,1.);
@@ -220,13 +232,15 @@ export class Kit {
   this.put(form,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,wide,len,d,c,m,q0.setFromUnitVectors(up,axis.normalize()))
  }
  face(a:XZ,b:XZ){return new Front(this,a,b)}
- text(f:Front,x:number,y:number,d:number,w:number,h:number,label:string,color:string,bg:string|null=null,font='600 120px Arial',tracking=0){
-  const c=document.createElement('canvas');c.height=160;c.width=Math.min(2048,Math.max(128,Math.round(160*w/h)))
+ text(f:Front,x:number,y:number,d:number,w:number,h:number,label:string,color:string,bg:string|null=null,font='600 120px Arial',tracking=0,resolution=160){
+  const c=document.createElement('canvas');c.height=resolution;c.width=Math.min(2048,Math.max(128,Math.round(resolution*w/h)))
   const ctx=c.getContext('2d')!
   if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height)}
   ctx.fillStyle=color;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle'
+  const scale=resolution/160
+  ctx.scale(scale,scale)
   ctx.letterSpacing=tracking+'px'
-  ctx.fillText(label,c.width*.5,87,c.width*.95)
+  ctx.fillText(label,c.width*.5/scale,87,c.width*.95/scale)
   const texture=new T.CanvasTexture(c)
   texture.anisotropy=8
   const mat=new T.ShaderMaterial({uniforms:{...this.palette.lights,lettering:un(texture)},defines:{LETTER:1},vertexShader:vert,fragmentShader:frag})

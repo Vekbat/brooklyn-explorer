@@ -1,7 +1,20 @@
 import access from '../data/yardAccess.json'
+import eastRoutes from '../data/eastRoutes.json'
 import {insideYard,restrictedGround,schaeferPier} from './north'
 import {type Atlas,type Block,clamp,contains,rad,extents} from './data'
 import {destinations,eye,Navigation,shot,type Shot} from './navigation'
+
+// Two neighborhood outlines cut repeatedly across the same Navy Street
+// sidewalk. Give the approach a single district transition at the bend,
+// without moving the survey polygons or changing playable land.
+function navyApproach(x:number,z:number){
+ if(x<141||x>218||z< -1265||z> -1100)return
+ for(let i=1;i<eastRoutes.navy.length;i++){
+  const [a,b]=eastRoutes.navy[i-1],dx=eastRoutes.navy[i][0]-a,dz=eastRoutes.navy[i][1]-b
+  const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
+  if((x-a-t*dx)**2+(z-b-t*dz)**2<49)return z< -1134?'Vinegar Hill':'Fort Greene'
+ }
+}
 
 export type Approach=[string,number,number,number,number,number?]
 type Place={title:string,point:Shot,sub:string}
@@ -170,6 +183,8 @@ export class Chart{
   try{localStorage.setItem(visitsKey,JSON.stringify([...this.visited]))}catch{}
  }
  district(x:number,z:number){
+  const approach=navyApproach(x,z)
+  if(approach)return approach
   for(const v of this.zones){
    const l=v.limits
    if(x>=l.l&&x<=l.a&&z>=l.t&&z<=l.b&&contains(v.rings,x,z))return v.name

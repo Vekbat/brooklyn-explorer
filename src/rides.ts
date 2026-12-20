@@ -52,7 +52,7 @@ export class Rides{
   this.traffic.enabled=true
   if(kind==='train')this.train.board(picked)
   if(kind==='shuttle'){
-   if(!picked)this.shuttle.depart()
+   this.shuttle.depart()
    this.shuttle.update(n.pos,0,true)
   }
   if(this.index>=0)this.buses.board(this.index)
@@ -65,8 +65,7 @@ export class Rides{
   const n=this.nav,aboard=this.kind==='train'
   const moving=!n.paused&&this.traffic.enabled&&!document.hidden
   const shuttle=this.kind==='shuttle'
-  const movingBus=this.shuttle.update(n.pos,moving&&(shuttle||!n.reduced)?dt*(shuttle?this.rate:1):0,shuttle)
-  if(!this.traffic.enabled)this.shuttle.group.visible=false
+  const movingBus=this.shuttle.update(n.pos,moving&&(shuttle||!n.reduced&&!n.tween)?dt*(shuttle?this.rate:1):0,shuttle)
   const rolling=this.train.update(n.camera,moving?dt*(aboard?this.rate:1):0,aboard)
   if(!this.kind){
    this.pitch=0;this.roll=0
