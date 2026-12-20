@@ -1,3 +1,4 @@
+import {northWalks} from './north'
 import {CitySound} from './sound'
 import {Discover} from './discover'
 import type {FieldNotes} from './fieldNotes'
@@ -42,7 +43,9 @@ const labels=[
  ['DeKalb Avenue','City Point to Fort Greene Park'],
  ['Fulton Mall & Borough Hall','City Point to the Promenade'],
  ['Brownstone streets','Downtown through Boerum Hill to Cobble Hill'],
- ['East River flight','Fulton Ferry, DUMBO, Vinegar Hill & Bridge Plaza']
+ ['East River flight','Fulton Ferry, DUMBO, Vinegar Hill & Bridge Plaza'],
+ ['To Williamsburg','Fort Greene Park to Bedford Avenue via Domino Park'],
+ ['Back to Fort Greene','Bedford Avenue to the monument via Clymer Street']
 ]
 const pretty=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:0})
 const steps=(n:number)=>(n/1000).toFixed(1)+' km'
@@ -81,7 +84,7 @@ export class Hud{
  activity=''
  showWorks=true
  constructor(public nav:Navigation,public chart:Chart,public paths:number[][][],public works:(v:boolean)=>void,public traffic:{enabled:boolean},public light:Lighting,public setTime:(minute:number,align?:boolean)=>void,private setWeather:(mode:WeatherMode)=>void){
-  this.paths=[...paths,flight]
+  this.paths=[...paths,flight,...northWalks]
   this.readSaved()
   window.addEventListener('storage',e=>{
    if((e.key===key||e.key===null)&&this.persistent&&this.panel==='saved'){
@@ -733,7 +736,10 @@ export class Hud{
     const q=normalize(input.value)
     const places=this.places.filter(s=>normalize(s.title+' '+s.sub).includes(q)&&(!/^\d/.test(q)||normalize(s.title).startsWith(q)))
     const matches=this.chart.addressMatches(q)
+    // Exact neighborhoods outrank similarly named landmarks, e.g. Williamsburg
+    // versus Williamsburgh Savings Bank in Fort Greene.
     const leading=places.filter(p=>normalize(p.title).startsWith(q))
+      .sort((a,b)=>Number(normalize(b.title)===q)-Number(normalize(a.title)===q))
     const rest=places.filter(p=>!leading.includes(p))
     this.page=!q?this.places:q.length===1?[...matches,...places]:[...leading,...matches,...rest]
     this.renderPlaces(false);$('results').scrollTop=0
@@ -804,7 +810,7 @@ export class Hud{
   }else if(kind==='credits'){
    const link=(href:string,text:string)=>'<a href="'+href+'" rel="noopener noreferrer" target="_blank">'+text+glyph(ArrowUpRight,13)+'</a>'
    area.innerHTML='<div class="list guide sources"><p class="time">'+glyph(Sun,19)+'Dec 13, 2026 · '+clockTime(this.light.minute)+' EST</p>'+
-    '<p>Simulated winter light over Downtown Brooklyn and six neighboring districts. You can walk, fly and orbit through one continuous local model.</p>'+
+    '<p>Simulated winter light over ten connected districts from Downtown Brooklyn to Williamsburg. You can walk, fly and orbit through one continuous local model.</p>'+
     '<h3>What’s measured</h3><p>'+link('https://data.cityofnewyork.us/d/5zhs-2jue','NYC building footprints')+' and city records available in December 2026 locate buildings and streets. '+link('https://www.fisheries.noaa.gov/inport/item/64728','2017 LiDAR')+' informs heights and setbacks. Some buildings have newer records.</p>'+
     '<h3>What’s estimated</h3><p>Façades, storefronts, roof details, trees, paths, vehicles and people include artistic reconstruction. Street traffic and the looping ferry passage are simulated. Use Help to pause them. Distant Jersey City uses 2014 LiDAR with selected updates. A 2026 public plaza video and permit records suggest a sidewalk shed at the Dime Savings Bank. Its size and duration are uncertain. Use Help to hide it.</p>'+
     '<h3>Imagery and maps</h3><p>© City of New York. '+link('https://finder.nyc.gov/nyc-lib/tiles/index.html','NYC OTI aerial imagery')+', March 14–24, 2024, reprojected and color adjusted under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. NYC Open Data, MapPLUTO and MTA entrances.</p>'+

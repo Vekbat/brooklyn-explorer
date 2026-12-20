@@ -39,7 +39,7 @@ try{
  report('flyovers'+(t.wk?'-wk':'')+(t.phone?'-phone':''),result)
  console.log(result.total,result.frames,'bad',result.bad.length,'blocked',result.blocked.length,'hop',result.hop.length,'maxY',result.maxRaise,'largest',result.largest)
  console.log(result.bad.slice(0,5))
- assert.equal(result.total,53*52)
+ assert.equal(result.total,61*60)
  assert.deepEqual(t.errors,[])
  assert.equal(result.blocked.length+result.bad.length+result.hop.length,0,'Glitch in destination flight')
 }finally{await t.end()}

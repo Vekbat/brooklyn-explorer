@@ -26,6 +26,7 @@ The build type-checks the project, validates the binary sources, emits the app, 
 | --- | --- |
 | Scene assembly, shared materials, grading and GPU pacing | [main.ts](../src/main.ts), [kit.ts](../src/kit.ts), [facade.ts](../src/facade.ts), [light.ts](../src/light.ts), [optics.ts](../src/optics.ts), [pacing.ts](../src/pacing.ts) |
 | City Point towers, plaza, 7 DeKalb and surrounding storefronts | [citypoint.ts](../src/citypoint.ts), [fleet.ts](../src/fleet.ts), [albee.ts](../src/albee.ts), [towerDetails.ts](../src/towerDetails.ts), [retail.ts](../src/retail.ts) |
+| Wallabout to Williamsburg | [Survey](../scripts/wburg_survey.py), [terrain](WILLIAMSBURG-GROUND.md), [buildings](../scripts/wburg_city.py), [walks](../scripts/williamsburg.py), [navigation](../src/north.ts), [Navy Yard](../src/wallabout.ts), [Domino](../src/domino.ts), [bridge](../src/williamsburgBridge.ts), [Bedford](../src/bedford.ts) |
 | Ordinary streets | [architecture.ts](../src/architecture.ts), [lowrise.ts](../src/lowrise.ts), [trees.ts](../src/trees.ts), [streets.ts](../src/streets.ts), [ground.ts](../src/ground.ts) |
 | Destinations, routes, input, map and saved views | [navigation.ts](../src/navigation.ts), [routes.py](../scripts/routes.py), [hud.ts](../src/hud.ts), [chart.ts](../src/chart.ts), [style.css](../src/style.css) |
 | Neighborhood envelope and skyline | [coverage.ts](../src/coverage.ts), [street.py](../scripts/street.py), [backdrop.py](../scripts/backdrop.py), [buildings.ts](../src/buildings.ts) |
@@ -49,7 +50,7 @@ python3.10 -m venv .venv
 npm run build
 ```
 
-The [orchestrator](../scripts/rebuild.py) orders acquisition, ground, model, street, materials, mobile assets and validation. Completed inputs stay in `cache/`. Resume with `--start` and the failed stage name, such as `--start ground`. Use `--through model` to stop after creating the base volumes. Keep the pinned neighborhood files, manual controls and `public/mark.svg` in place. Some separately curated district surveys have their own update commands in the linked notes. Review [construction overrides](../scripts/changes.py) before replacing old GIS records or adding new estimates. Keep the acquisition and observation dates in [the manifest](manifest.json) accurate when refreshing.
+The [orchestrator](../scripts/rebuild.py) orders acquisition, ground, model, street, Williamsburg, materials, mobile assets and validation. Completed inputs stay in `cache/`. Resume with `--start` and the failed stage name, such as `--start ground`. Use `--through model` to stop after creating the base volumes. Keep the pinned neighborhood files, manual controls and `public/mark.svg` in place. Some separately curated district surveys have their own update commands in the linked notes. Review [construction overrides](../scripts/changes.py) before replacing old GIS records or adding new estimates. Keep the acquisition and observation dates in [the manifest](manifest.json) accurate when refreshing.
 
 Verify that a copy still has the reference assets with
 

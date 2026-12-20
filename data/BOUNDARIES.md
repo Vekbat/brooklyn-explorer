@@ -9,3 +9,7 @@ I selected nine features from dist/nyc-neighborhood-boundaries.geojson, reduced 
 Cobble Hill and Vinegar Hill are additional coverage to accommodate differing maps, bringing the union to about 5.62 km². Bridge Plaza and Fulton Ferry are overlapping sub-neighborhoods for navigation. Avoid double-counting buildings. The context polygon is the union of the seven main areas buffered by 300 m in EPSG:32618 and transformed back to WGS84. It includes the main areas. Subtract their union to isolate the outer strip.
 
 Use the neighborhood polygons for coverage and navigation. Use independent street, shoreline, parcel and building datasets for physical geometry.
+
+## Wallabout to Williamsburg
+
+The boundaries in [williamsburg.json](williamsburg.json) and [northWalks.json](northWalks.json) and the additional distance field in `public/world/wburg-coredist.bin` adapt the same pinned neighborhood data under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). © NYC Neighborhood Boundaries contributors, derived from Zillow. The three new district labels describe partial areas. The edited envelope follows Flushing Avenue, the Navy Yard fence, the BQE, Kent and Bedford avenues, Broadway and Driggs Avenue as far as North 7th Street, including the Marcy station approach. The [route compiler](../scripts/williamsburg.py) subtracts the Yard and dissolves the shared edge with Fort Greene. Its output is in metres east and south of the project origin. The original neighborhood and context GeoJSON remain unchanged.

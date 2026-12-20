@@ -31,7 +31,7 @@ export const common=/*glsl*/`
  uniform float cameraAltitude;
  float distFromCore(vec2 xz){
   // R8 stores 2 metres per code, saturated past 510 metres.
-  vec2 st=(xz+3328.)/5120.;
+  vec2 st=(xz+vec2(3328.,3968.))/vec2(6240.,5760.);
   if(any(greaterThan(abs(st-.5),vec2(.5))))return 510.;
   return texture2D(coreDist,st).r*510.;
  }
@@ -134,7 +134,7 @@ export const common=/*glsl*/`
  // One texel covers two metres. The ground glow decays above the
  // fixtures rather than projecting stretched columns up the skyscrapers.
  float lamplight(vec3 p, float height){
-   vec2 uv=(p.xz+2304.)/4096.;
+   vec2 uv=(p.xz+vec2(2304.,3968.))/vec2(4992.,5760.);
    if(uDusk<=0.||height>17.||any(greaterThan(abs(uv-.5),vec2(.5))))return 0.;
    return texture2D(lampMap,uv).r*uDusk*(1.-smoothstep(6.,17.,height));
  }
@@ -265,9 +265,17 @@ export class Lighting {
  }
  async load(){
   const u=this.uniforms
-  const core=binary('coredist').then(pixels=>{
-   if(pixels.length!==512*512)throw Error('Unexpected boundary distance dimensions')
-   const tex=new T.DataTexture(pixels,512,512,T.RedFormat)
+  const core=Promise.all([binary('coredist'),binary('wburg-coredist')]).then(([base,north])=>{
+   if(base.length!==512*512||north.length!==256*416)throw Error('Unexpected boundary distance dimensions')
+   // Distance to a union is the nearer of the two distances. The rasters
+   // share 10 m pixel centres and 2 m codes so this needs no resampling.
+   const pixels=new Uint8Array(624*576).fill(255)
+   for(let j=0;j<512;j++)pixels.set(base.subarray(j*512,(j+1)*512),(j+64)*624)
+   for(let j=0;j<416;j++)for(let i=0;i<256;i++){
+    const k=368+i+624*j
+    pixels[k]=Math.min(pixels[k],north[i+j*256])
+   }
+   const tex=new T.DataTexture(pixels,624,576,T.RedFormat)
    tex.magFilter=tex.minFilter=T.LinearFilter
    tex.generateMipmaps=false;tex.needsUpdate=true
    u.coreDist.value=tex

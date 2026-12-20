@@ -1,5 +1,7 @@
 # Sources, coverage and uncertainty
 
+The [Wallabout to Williamsburg survey](WILLIAMSBURG.md) adds a separate December 20 source register, terrain data, walking boundary and landmark notes. The original survey below retains its original counts and acquisition dates.
+
 The reference date is **December 13, 2026** in New York. The original survey used sources checked or acquired on that date unless specified in a linked note. The field notes, interiors and historical overlays were added later. A map update, a permit and a photograph tell us different things. In particular, few surfaces were observed on the reference date. The street model reconstructs building exteriors. Five interiors are separate, walkable interpretations. Do not use it to determine access, property lines, current works, transit service, safety or accessibility.
 
 The [machine-readable manifest](manifest.json) includes agency URLs, geographic filters, record counts, acquisition dates, portal data updates, units, confidence and checksums for the local extracts. “Unknown” means no reliable capture date for an individual feature. NYC agency tables are from [NYC Open Data](https://www.nyc.gov/opendata/get-started/FAQs) under [the City's terms](https://www.nyc.gov/main/terms-of-use). Most portal entries do not specify a separate license. See the linked providers for their terms and disclaimers. No agency or business endorses this reconstruction.

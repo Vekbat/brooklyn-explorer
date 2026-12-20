@@ -129,8 +129,16 @@ try{
   const {life,light,streets,scene,street,traffic}=window.bk
   const data=light.uniforms.lampMap.value.image,road=light.uniforms.paintable.value.image.data
   const lanterns=street.palette.lanterns
-  if(data.width!==2048||data.height!==2048||data.data.byteLength!==2048**2)throw Error('Expected one 2048 square R8 map')
-  const intensity=(x,z)=>data.data[Math.floor((z+2304)/2)*2048+Math.floor((x+2304)/2)]
+  if(data.width!==2496||data.height!==2880||data.data.byteLength!==2496*2880)throw Error('Expected one 2496 × 2880 R8 map')
+  const intensity=(x,z)=>data.data[Math.floor((z+3968)/2)*data.width+Math.floor((x+2304)/2)]
+  if(road.byteLength!==4096*2048*3)throw Error('Expected three R8 road pages')
+  const roadAt=(x,z)=>{
+   const east=x>=640&&x<2688&&z>=-3968&&z< -128
+   const layer=east?2:z< -256?0:1
+   const u=Math.floor(east?z+3968:x+2304),v=Math.floor(east?x-640:z+(layer?257:2303))
+   if(u<0||u>=4096||v<0||v>=2048)throw Error('Outside street data at '+x+','+z)
+   return road[(layer*2048+v)*4096+u]
+  }
   const areas=[[-14,106,40],[-1192,-774,100],[631,-88,36],[-617,-222,32],[-621,-772,192]]
   const pools=areas.map(([x,z,r])=>lanterns.filter(([a,b])=>Math.hypot(a-x,b-z)<r&&intensity(a,b)>162).length)
   const necklace=['Manhattan','Brooklyn'].map(bridge=>scene.getObjectByName(bridge+' Bridge · necklace').geometry.attributes.position.count)
@@ -146,7 +154,7 @@ try{
    walks++
    for(let s=-w.reach;s<=w.reach;s+=.5){
     const x=a.x+s*Math.sin(w.angle),z=a.z+s*Math.cos(w.angle)
-    if(road[Math.floor(z+2304)*4096+Math.floor(x+2304)]>61||streets.solid(x,z,undefined,.58)||streets.heights.at(x,z)<=.14)
+    if(roadAt(x,z)>61||streets.solid(x,z,undefined,.58)||streets.heights.at(x,z)<=.14)
      throw Error('Blocked path '+x+','+z)
     samples++
    }
@@ -161,7 +169,7 @@ try{
     const yaw=Math.atan2(b.x-a.x,b.z-a.z)
     for(const d of [-1.02,1.02]){
      const x=pt.x+d*Math.cos(yaw),z=pt.z-d*Math.sin(yaw)
-     if(road[Math.floor(z+2304)*4096+Math.floor(x+2304)]<140||streets.solid(x,z,streets.heights.at(x,z)+1,0))
+     if(roadAt(x,z)<140||streets.solid(x,z,streets.heights.at(x,z)+1,0))
       throw Error('Off road on '+lane.data.name+' at '+x+','+z)
      roadSamples++
     }

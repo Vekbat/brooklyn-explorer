@@ -1,0 +1,101 @@
+// Offline runtime regression. Use real packed data and mesh construction.
+// ImageBitmap and TextureLoader are stand-ins. Shader compilation needs a browser.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {inflateSync} from 'node:zlib'
+import {createServer} from 'vite'
+import * as T from 'three'
+
+const read=name=>JSON.parse(readFileSync(name))
+const walks=read('data/northWalks.json').routes
+const city=read('data/williamsburg.json')
+const phone=process.argv.includes('phone')
+globalThis.matchMedia=()=>({matches:phone})
+const server=await createServer({appType:'custom',configFile:false,cacheDir:'cache/wburg-test-vite',
+ server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true,include:[]}})
+const load=path=>server.ssrLoadModule('/src/'+path+'.ts')
+const originalFetch=globalThis.fetch,originalImage=T.TextureLoader.prototype.loadAsync
+const originalBitmap=globalThis.createImageBitmap
+try{
+ let decoded=0,disposed=0
+ globalThis.fetch=async url=>new Response(readFileSync('public'+url))
+ T.TextureLoader.prototype.loadAsync=async()=>new T.Texture()
+ globalThis.createImageBitmap=async blob=>{
+  assert(blob.size>0)
+  decoded++
+  return {width:1024,height:1024,close(){disposed++}}
+ }
+ const {HeightField,inkBoundary,roadIndex,tileKey}=await load('data')
+ const {Lighting}=await load('light')
+ const {lampPools}=await load('lamps')
+ const {Land}=await load('ground')
+ const {adjustEastbank}=await load('eastbank')
+ const {Sidewalks}=await load('walkers')
+ const light=new Lighting()
+ const [height,road]=await Promise.all([HeightField.open(),inkBoundary(),light.load()])
+ const {width,height:depth,depth:layers,data}=road.image
+ assert.deepEqual([width,depth,layers,data.length],[4096,2048,3,4096*2048*3])
+ assert.equal(road.format,T.RedFormat)
+ const old=inflateSync(readFileSync('public/world/roadmask.bin'))
+ for(const x of [-1700,-500,0,400,630])for(const z of [-1352,-258,-257,-256,-255,570]){
+  assert.equal(data[roadIndex(x,z)],old[x+2304+(z+2304)*4096])
+ }
+ const oldHeight=new HeightField(height.data,height.islands)
+ for(let z=-2176;z<=-128;z+=2)assert.equal(height.at(384,z),oldHeight.at(384,z))
+ for(let x=384;x<=1664;x+=2)assert.equal(height.at(x,-128),oldHeight.at(x,-128))
+ const paths=new Sidewalks({heights:height,solid:()=>false},data,[],[],[])
+ assert.equal(paths.free(2172,-1914),false)
+ assert.equal(paths.free(1254.89,-2627.01),true)
+ const markers=[[0,40],[2172,-1914],[2134,-2981],[1255,-2627]]
+ const pools=lampPools({},markers).image
+ assert.deepEqual([pools.width,pools.height],[2496,2880])
+ for(const [x,z] of markers)assert(pools.data[Math.floor((z+3968)/2)*pools.width+Math.floor((x+2304)/2)]>190)
+ const fog=light.uniforms.coreDist.value.image
+ assert.deepEqual([fog.width,fog.height],[624,576])
+ const distance=(x,z)=>fog.data[Math.floor((z+3968)/10)*fog.width+Math.floor((x+3328)/10)]*2
+ assert.equal(distance(-31,130),0)
+ assert.equal(distance(-3000,-2850),510)
+ const land=new Land(adjustEastbank(height),{patch(){}},light.uniforms,read('public/world/sectors.json'),new T.Texture())
+ const sections=new Map(land.sections.map(s=>[s.key,s]))
+ assert.equal(land.sections.length,sections.size)
+ assert.equal(land.h.at(2172,-1914),12.5)
+ const keys=new Set()
+ let samples=0,peak=0,now=0
+ async function settle(x,z){
+  for(let pass=0;pass<30;pass++){
+   land.update(x,z,now+=500)
+   if(!land.active&&land.revision===land.settledRevision)break
+   await new Promise(done=>setImmediate(done))
+  }
+  const s=sections.get(tileKey(x,z))
+  assert(s?.material?.defines.NEAR_GROUND&&s.mesh.geometry===s.near,s?.key+' failed to load')
+  assert(land.loaded<=(phone?8:15)&&!land.active)
+  assert.equal(land.revision,land.settledRevision)
+  assert.equal(decoded-disposed,2*land.loaded)
+  assert(!land.sections.some(t=>t.failed))
+ }
+ // Check all road-centreline samples and settled near ground on every tile of
+ // the actual walk. Traverse in order so this exercises eviction and re-entry.
+ for(const [index,line] of [city.outward,city.returning,...walks.map(r=>r.flat())].entries()){
+  let previous,priorKey
+  for(let k=2;k<line.length;k+=2){
+   const x0=line[k-2],z0=line[k-1],dx=line[k]-x0,dz=line[k+1]-z0,n=Math.ceil(Math.hypot(dx,dz)/.2)
+   for(let j=0;j<=n;j++){
+    const x=x0+dx*j/n,z=z0+dz*j/n,key=tileKey(x,z),h=land.h.at(x,z)
+    assert(sections.has(key),key+' missing')
+    assert(h>.12&&distance(x,z)<=36,'Coverage '+[x,z,h,distance(x,z)])
+    if(index<2)assert(data[roadIndex(x,z)]>=140,'Off road at '+[x,z])
+    else if(key!==priorKey)await settle(x,z)
+    if(previous!==undefined)peak=Math.max(peak,Math.abs(h-previous))
+    previous=h;priorKey=key;keys.add(key);samples++
+   }
+  }
+ }
+ assert(peak<=.16&&disposed>0)
+ console.log({phone,sections:sections.size,routeTiles:keys.size,samples,peak,decoded,disposed,resident:land.loaded})
+}finally{
+ T.TextureLoader.prototype.loadAsync=originalImage
+ globalThis.fetch=originalFetch
+ globalThis.createImageBitmap=originalBitmap
+ await server.close()
+}

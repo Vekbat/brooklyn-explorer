@@ -5,14 +5,14 @@ import type {XZ} from './kit'
 // Two metres per texel. Store illuminance, not colour, so one texture works
 // across twilight and night. The mast arm projects 2.68 m toward the road.
 export function lampPools(tiles:Record<string,Furnishing>,lanterns:XZ[]) {
- const size=2048,light=new Uint8Array(size*size)
+ const width=2496,depth=2880,light=new Uint8Array(width*depth)
  const pool=(x:number,z:number,r:number,power:number)=>{
-  const u=(x+2304)/2-.5,v=(z+2304)/2-.5
-  for(let j=Math.max(0,Math.floor(v-r));j<=Math.min(size-1,v+r);j++)
-   for(let i=Math.max(0,Math.floor(u-r));i<=Math.min(size-1,u+r);i++){
+  const u=(x+2304)/2-.5,v=(z+3968)/2-.5
+  for(let j=Math.max(0,Math.floor(v-r));j<=Math.min(depth-1,v+r);j++)
+   for(let i=Math.max(0,Math.floor(u-r));i<=Math.min(width-1,u+r);i++){
     const d=((i-u)**2+(j-v)**2)/(r*r)
     if(d>=1)continue
-    const idx=i+j*size
+    const idx=i+j*width
     light[idx]=Math.min(255,light[idx]+Math.round(power*(1-d)**2/(1+d*3)))
    }
  }
@@ -23,7 +23,7 @@ export function lampPools(tiles:Record<string,Furnishing>,lanterns:XZ[]) {
  for(const [x,z] of lanterns)pool(x,z,5.35,232)
  // The canopy carries its own ring of bulbs above the turntable.
  pool(-793.35,-1492.1,9.5,248)
- const tex=new T.DataTexture(light,size,size,T.RedFormat)
+ const tex=new T.DataTexture(light,width,depth,T.RedFormat)
  tex.minFilter=tex.magFilter=T.LinearFilter
  tex.needsUpdate=true;tex.generateMipmaps=false
  return tex

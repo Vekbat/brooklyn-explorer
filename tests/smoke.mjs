@@ -149,7 +149,7 @@ try{
  await T.home()
  await id('speed');await id('pace-1')
  mark('speed, north, orbit about a visible target, walk and fly at same heading')
- for(const text of ['7 DeKalb','Fort Greene Park','The Promenade','Boerum Hill','Brooklyn Heights','DUMBO','Cobble Hill','Vinegar Hill','Bridge Plaza','Fulton Ferry','Brooklyn Bridge','Skyline']){
+ for(const text of ['7 DeKalb','Fort Greene Park','The Promenade','Boerum Hill','Brooklyn Heights','DUMBO','Cobble Hill','Vinegar Hill','Wallabout','South Williamsburg','Williamsburg','Bridge Plaza','Fulton Ferry','Brooklyn Bridge','Skyline']){
   const state=await to(text)
   assert.equal(state.label,text)
   assert.equal(state.mode,text==='Skyline'?'fly':'walk')
@@ -164,7 +164,7 @@ try{
   assert.ok(await p.locator('.empty').isVisible(),outside+' is outside the neighborhood union')
  }
  await id('close')
- mark('all seven districts, overlapping destinations and address aliases')
+ mark('all ten districts, overlapping destinations and address aliases')
  // Put a ray through the park path from above and land with an actual pointer.
  await p.evaluate(()=>window.bk.place(610,-68,33,0,-87))
  await tick(160)
