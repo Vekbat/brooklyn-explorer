@@ -131,12 +131,12 @@ try{
   const lanterns=street.palette.lanterns
   if(data.width!==2496||data.height!==2880||data.data.byteLength!==2496*2880)throw Error('Expected one 2496 × 2880 R8 map')
   const intensity=(x,z)=>data.data[Math.floor((z+3968)/2)*data.width+Math.floor((x+2304)/2)]
-  if(road.byteLength!==4096*2048*4)throw Error('Expected four R8 road pages')
+  if(road.byteLength!==4096*2048*3)throw Error('Expected three R8 road pages')
   const roadAt=(x,z)=>{
    const north=x>=640&&x<2688&&z>=-3968&&z< -128
    const east=x>=1408&&x<2688&&z>=-128&&z<1664
-   const layer=east?3:north?2:z< -256?0:1
-   const u=Math.floor(east?x-1408:north?z+3968:x+2304)
+   const layer=east?(x<2464?0:2):north?2:z< -256?0:1
+   const u=Math.floor(east?(layer===0?x-1408+3000:x-2464+3841):north?z+3968:x+2304)
    const v=Math.floor(east?z+128:north?x-640:z+(layer?257:2303))
    if(u<0||u>=4096||v<0||v>=2048)throw Error('Outside street data at '+x+','+z)
    return road[(layer*2048+v)*4096+u]

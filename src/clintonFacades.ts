@@ -3,7 +3,7 @@
  * in the three frontage packs. All dimensions in local metres. */
 import * as T from 'three'
 import {type Block,type HeightField,touch} from './data'
-import {type Finishes,type Front,type XZ,Kit} from './kit'
+import {type Finishes,type Front,type XZ,Kit,random} from './kit'
 
 // BIN, edge in the outer footprint ring, stone, entry paint, porch type.
 // Each selected porch has at least 10 m of setback to the NYC walk layer.
@@ -115,7 +115,28 @@ function garden(f:Front,door:number,depth:number,stone:number){
   f.tube(mid,base-.25,d,.19,2.29,0x584634,'bark','rod')
   for(let j=0;j<4;j++){
    const r=1.94-.27*j
-   f.kit.put('hedge',...f.at(mid,base+1.44+j*.56,d),r,1.91,r,0x344d37,'foliage',j*1.2)
+   f.kit.shrub(...f.at(mid,base+1.44+j*.56,d),r*1.2,2.2,r*1.2,j%2?0x445638:0x334b38,j*1.2)
+  }
+ }
+}
+
+// Dress the smaller gardens with pairs of fluted urns or low hedges.
+// Keep the cut through each turf plot clear all the way to the stoop.
+function border(f:Front,door:number,kind:number,stone:number){
+ for(const side of [-1,1]){
+  const end=side===1?f.l-.63:.63
+  const inner=door+side*(kind===2?2.36:1.94)
+  if((end-inner)*side<0)continue
+  const ground=f.h(inner,3.25)
+  f.box(inner,ground+.05,3.25,.68,.35,.68,stone)
+  f.tube(inner,ground+.215,3.25,.39,.22,iron,'metal','rod')
+  f.tube(inner,ground+.414,3.25,.64,.31,iron,'metal','frustum')
+  f.tube(inner,ground+.7,3.25,.69,.067,slate,'metal','rod')
+  f.kit.shrub(...f.at(inner,ground+1,3.25),1,.83,1,0x52613b,side)
+  const count=Math.ceil(Math.abs(end-inner)/.81)
+  for(let i=0;i<count;i++){
+   const u=inner+(end-inner)*(i+.5)/count,d=7.8+.22*Math.sin(i*2)
+   f.kit.shrub(...f.at(u,f.h(u,d)+.38,d),1.42,1+Math.sin(i)*.21,1.6,i%3?0x42502d:0x616333,i)
   }
  }
 }
@@ -144,6 +165,7 @@ function house(f:Front,b:Block,stone:number,door:number,kind:number){
  }
  if(door)porch(f,(center+.5)*pitch,stone,door,kind===2,unit)
  if(b[0]===3055033||b[0]===3055034)garden(f,(center+.5)*pitch,12.6,stone)
+ else if(door)border(f,(center+.5)*pitch,kind,stone)
 }
 
 // The narrow southeast belfry of 520 Clinton drops out of the broad
@@ -176,6 +198,36 @@ function belfry(k:Kit){
  k.pole(cx,57.37,cz,.15,.62,brass)
 }
 
+// Tawny winter grass and low shrubs flank the Naval Cemetery meadow loop.
+// Fixed drifts avoid the diagonal path and leave the drive at z=-863 open.
+function meadow(materials:Finishes,height:HeightField){
+ const k=new Kit(materials,height),rand=random(392)
+ for(const [x,z,length] of [
+  [1706,-882,4],[1709,-894,5],[1696,-870,3],[1682,-865,4],
+  [1681,-884,5],[1671,-886,4],[1655,-899,6],[1650,-920,8],
+  [1669,-937,5],[1686,-909,6],[1690,-923,5],[1702,-928,4],[1720,-945,5]
+ ]){
+  for(let j=-length;j<=length;j++){
+   const a=x+j*.82,b=z+j*.26+rand()*1.6,y=height.at(a,b)
+   const size=.72+rand()*.94
+   k.shrub(a,y+size*.33,b,1.9,size,2.1,j%3?0x978045:0x646438,rand()*6)
+   if(touch&&j%2)continue
+   for(let t=0;t<5;t++){
+    const xx=a+rand()-.5,zz=b+rand()-.5
+    const top=y+size*(.63+rand()*.5)
+    k.beam([xx,y,zz],[xx+.21,top,zz+.05],.023,0xa18852,'foliage','box')
+    k.put('hedge',xx+.21,top,zz+.05,.09,.29,.09,0xd5b378,'foliage')
+   }
+  }
+ }
+ const lod=new T.LOD(),detail=k.flush('Naval Cemetery Landscape · winter meadow',false)
+ lod.position.set(1688,6,-910)
+ detail.position.copy(lod.position).negate()
+ lod.addLevel(detail,0)
+ lod.addLevel(new T.Group(),touch?165:255,.08)
+ return lod
+}
+
 export function clintonFacades(materials:Finishes,height:HeightField,rows:Block[]){
  const group=new T.Group(),k=new Kit(materials,height)
  group.name='Clinton Hill · recessed fronts and belfry'
@@ -193,7 +245,7 @@ export function clintonFacades(materials:Finishes,height:HeightField,rows:Block[
  detail.position.copy(lod.position).negate()
  lod.addLevel(detail,0)
  lod.addLevel(new T.Group(),touch?300:425,.06)
- group.add(lod)
+ group.add(lod,meadow(materials,height))
  const tower=new Kit(materials,height)
  belfry(tower)
  group.add(tower.flush('Clinton Avenue · bell tower'))

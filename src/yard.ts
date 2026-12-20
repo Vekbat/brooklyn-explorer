@@ -4,7 +4,8 @@ import {Kit,type XZ,type Finishes} from './kit'
 import type {HeightField} from './data'
 import {touch} from './data'
 import {yardWest} from './wallabout'
-import {loadingFace} from './yardAccess'
+import {loadingFace,yardSigns} from './yardAccess'
+import {homeport,pierEdges,pierHardware} from './yardHarbor'
 import {yardActivity} from './yardLife'
 import access from '../data/yardAccess.json'
 
@@ -51,28 +52,43 @@ function lanes(group:T.Group,materials:Finishes,height:HeightField){
 }
 
 // Short route signs beside each fork.
-function sign(k:Kit,a:XZ,b:XZ,top:string,lower:string){
- const f=k.face(a,b),y=f.h(f.l/2)
+function wayfinding(k:Kit,[a,b,top,lower,exit,street]:typeof yardSigns[number]){
+ const f=k.face(a,b),y=f.h(f.l/2),m=f.l/2
  for(const u of [.17,f.l-.17])f.box(u,y+1.43,0,.095,3.12,.11,steel)
- f.box(f.l/2,y+2.32,0,f.l,1.32,.14,navy)
- f.box(f.l/2,y+2.92,.08,f.l,.115,.07,0x38af9f)
- k.text(f,f.l/2,y+2.54,.08,f.l-.19,.455,top,'#fff3c7')
- k.text(f,f.l/2,y+1.98,.08,f.l-.2,.37,lower,'#a1ead5')
- k.palette.lanterns.push(f.xz(f.l/2,1.1))
-}
-function wayfinding(k:Kit){
- sign(k,[259,-960],[259,-956],'VISITOR LOOP','MORRIS AVE   ↑')
- sign(k,[613,-1002],[617,-999],'DRY DOCK   ↖','BLDG 77   ↗')
- sign(k,[890,-945],[890,-941],'DOCK 72   ↖','KENT GATE   ↑')
- sign(k,[1193,-931],[1193,-926],'KENT GATE   ←','PAULDING ST   ↓')
- sign(k,[1106,-793],[1110,-793],'MARKET ST   ↑','DOCK 72   ←')
- sign(k,[968,-923],[968,-919],'BUILDING 77','CLINTON   ↑')
- sign(k,[1311,-1401],[1307,-1401],'MARKET ST   ↑','VISITOR LOOP')
+ f.box(m,y+2.32,0,f.l,1.32,.14,navy)
+ for(const [face,title,sub] of [[f,top,lower],[k.face(b,a),exit,street]] as const){
+  face.box(m,y+2.92,.08,f.l,.115,.07,0x38af9f)
+  k.text(face,m,y+2.54,.08,f.l-.19,.455,title,'#fff3c7',null,undefined,0,64)
+  k.text(face,m,y+1.98,.08,f.l-.2,.37,sub,'#a1ead5',null,undefined,0,64)
+ }
+ k.palette.lanterns.push(f.xz(m,1.1))
 }
 
 // The gatehouses are existing municipal footprints. Face both booths toward
 // the entry lane and keep their glass outside the clear walking envelope.
 function gatehouses(k:Kit){
+ // Continue the service windows and cornice around the two Yard-facing
+ // returns. These faces follow the surveyed corners, not axis-aligned boxes.
+ for(const [a,b,label] of [
+  [[242.06,-972.15],[242.39,-978.78],'SANDS  ·  01'],
+  [[240.79,-954.65],[241.14,-961.43],'SANDS  ·  02']
+ ] as [XZ,XZ,string][]){
+  const f=k.face(a,b),m=f.l/2,y=f.h(m)
+  f.box(m,y+2.1,.03,f.l,5.31,.18,0xb8ad98)
+  f.box(m,y+.46,.12,f.l,1.05,.16,0x777168)
+  f.box(m,y+2.14,.15,f.l-.54,1.95,.12,navy)
+  for(let j=0;j<4;j++){
+   const u=.32+(j+.5)*(f.l-.64)/4
+   f.box(u,y+2.15,.23,(f.l-.64)/4-.11,1.7,.065,0x375363,'glass')
+   f.box(u,y+2.7,.28,1.36,.086,.05,white,'dusk')
+  }
+  f.box(m,y+1.13,.24,f.l-.42,.15,.37,steel)
+  f.box(m,y+3.24,.36,f.l+.28,.21,.94,navy)
+  f.box(m,y+4.8,.2,f.l+.3,.25,.62,steel)
+  f.box(m,y+4,.14,5.34,.97,.14,navy)
+  k.text(f,m,y+4,.23,4.94,.63,label,'#ffe1a2',null,undefined,3,80)
+  for(const u of [.48,f.l-.48])f.box(u,y+3.24,.85,.61,.1,.06,amber,'dusk')
+ }
  for(const [a,b] of [
   [[229.95,-972.76],[242.06,-972.15]],[[241.14,-961.43],[229.39,-961.62]]
  ] as [XZ,XZ][]){
@@ -198,7 +214,7 @@ function tug(k:Kit){
  }
 }
 
-export function yard(materials:Finishes,height:HeightField){
+export function yard(materials:Finishes,height:HeightField,floor:(x:number,z:number)=>number|undefined){
  const group=new T.Group()
  group.name='Brooklyn Navy Yard · visitor circuit'
  const perimeter=new Kit(materials,height)
@@ -210,9 +226,19 @@ export function yard(materials:Finishes,height:HeightField){
  local(group,court.flush('Yard · 77 loading court'),[1005,-897],245)
  local(group,pier.flush('Yard · landing'),[815,-1168],255)
  lanes(group,materials,height)
- const signs=new Kit(materials,height)
- wayfinding(signs)
- local(group,signs.flush('Yard · wayfinding'),[820,-1040],770)
+ for(const sign of yardSigns){
+  const signs=new Kit(materials,height)
+  wayfinding(signs,sign)
+  local(group,signs.flush('Yard · wayfinding'),sign[0],touch?110:185)
+ }
+ const fleet=new Kit(materials,height)
+ homeport(fleet)
+ local(group,fleet.flush('Yard · ferry homeport'),[550,-1400],touch?610:990)
+ for(const edge of pierEdges){
+  const fittings=new Kit(materials,height)
+  pierHardware(fittings,floor,edge)
+  local(group,fittings.flush('Yard · quay hardware'),edge[0],touch?185:315)
+ }
  const boat=new Kit(materials,height)
  tug(boat)
  local(group,boat.flush('Yard · dry dock tug'),[662,-1038],750)

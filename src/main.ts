@@ -6,6 +6,9 @@ import {connectNorth} from './north'
 import {clintonFacades,clintonSolids} from './clintonFacades'
 import {gardenSolids,pratt} from './pratt'
 import {yard} from './yard'
+import {harborSolids} from './yardHarbor'
+import {yardServiceSolids} from './yardService'
+import {shuttleStop,shuttleStopSolids} from './shuttleStop'
 import {cargoSolids} from './yardAccess'
 import {wallabout,wallaboutSolids} from './wallabout'
 import {lampPools} from './lamps'
@@ -122,7 +125,7 @@ async function start(){
  }
  const materials=new Finishes(light.uniforms)
  const station=fireboat(rows,materials,height)
- const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),...cargoSolids(height),...gardenSolids(height),...clintonSolids(),
+ const streets=new Streets([...shells,...backdrop,...obstacles,...fleetSolids(height),...station.extra,...canalSolids(),...mastEnvelope(),...campusBarriers(),...commonsSolids(height),...archwayCollisions(height),...rinkCollisions(),...juniorsCollisions(rows),...wallaboutSolids(height),...cargoSolids(height),...harborSolids(),...yardServiceSolids(height),...shuttleStopSolids(height),...gardenSolids(height),...clintonSolids(),
   ...dominoSolids(height),...bedfordSolids(height),...williamsburgBridgeSolids(height)],height)
  reserveNorth(streets,furnish,trees,addresses)
  const bld=new Buildings(shells.filter(b=>!customNorth.has(b[0])&&!terminalCustom.has(b[0])&&!brownstoneCustom.has(b[0])&&!vinegarBins.has(b[0])&&!concordBins.has(b[0])&&!fireboatBins.has(b[0])).map(sculptRoof),distant,light.uniforms,height)
@@ -137,8 +140,9 @@ async function start(){
  const fronts=Object.values(furnish).flatMap(t=>t.a)
  const architecture=new Architecture(materials,height,rows,fronts,excluded,atlas.zones)
  const neighborhoods=new Neighborhoods(materials,streets,rows,fronts,excluded,furnish,atlas)
- const navy=yard(materials,height)
- scene.add(clintonFacades(materials,height,rows),pratt(materials,height),navy.group,neighborhoods.group,wallabout(materials,height,rows),williamsburgBridge(materials,height),
+ const shoreFloor=quayFloor(quays)
+ const navy=yard(materials,height,shoreFloor)
+ scene.add(shuttleStop(materials,height),clintonFacades(materials,height,rows),pratt(materials,height),navy.group,neighborhoods.group,wallabout(materials,height,rows),williamsburgBridge(materials,height),
   domino(materials,height,rows),bedford(materials,height,rows))
  const bridgeMotion=new BridgeMotion()
  const shed=temporary(materials,height)
@@ -161,7 +165,7 @@ async function start(){
  // Both counters only advance. Include the settled terrain even if the camera rests.
  const generation=()=>land.settledRevision+life.generation
  const reflect=()=>reflections.capture(cam.position,performance.now(),generation())
- const nav=new Navigation(cam,canvas,streets,(x,z,r)=>landmarkFloor(x,z,r)??bridgeFloor(x,z,r)??rinkFloor(x,z,r),atlas.core,quayFloor(quays))
+ const nav=new Navigation(cam,canvas,streets,(x,z,r)=>landmarkFloor(x,z,r)??bridgeFloor(x,z,r)??rinkFloor(x,z,r),atlas.core,shoreFloor)
  const traffic=new Traffic(life,streets)
  traffic.camera=cam;traffic.enabled=!nav.reduced
  const buses=new Buses(materials,streets,cam)

@@ -120,6 +120,18 @@ def decks(h, dry):
             h[dock] = float(p['elevation'])*ft
 
 
+def steiner_approach(h):
+    # The old scan leaves a roof-shaped mound across the Kent-side driveway.
+    # Interpolate the apron from its street grade, retaining the grade of the
+    # neighbouring blocks. Work in local metres before 2 cm quantisation.
+    patch = h[(-1396-NORTH)//STEP:(-1266-NORTH)//STEP,
+              (1324-WEST)//STEP:(1456-WEST)//STEP]
+    z, x = np.ogrid[-1396:-1266:STEP, 1324:1456:STEP]
+    r = np.minimum.reduce([np.hypot(x-u, z-v) for u, v in
+                           [(1420, -1333), (1373, -1331), (1362, -1350), (1386, -1295)]])
+    patch[:] = np.minimum(patch, 3.35 + np.maximum(r-12, 0)*.045 + np.maximum(r-21, 0)*.32)
+
+
 def build():
     from fetch import get
     (cache/'wburg').mkdir(exist_ok=True)
@@ -157,6 +169,7 @@ def build():
     weight = np.clip(np.minimum(border/24, np.maximum((90-dist)/48, 1-edge/32)), 0, 1)
     weight = weight*weight*(3-2*weight)
     overlap[:] = original + (overlap-original)*weight
+    steiner_approach(h)
     samples = np.rint(h*50).astype('<i2')
     payload = zlib.compress(samples.tobytes(), 9)
     temp = PACK.with_suffix('.part')

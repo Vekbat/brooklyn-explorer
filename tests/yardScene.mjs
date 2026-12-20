@@ -9,7 +9,7 @@ const {p,tick}=t
 try{
  await t.go()
  await p.waitForFunction(()=>window.bk.life.generation)
- const checks=await p.evaluate(({lines,shuttle})=>{
+ const checks=await p.evaluate(({lines,shuttle,navy})=>{
   const {nav,scene,land,chart}=window.bk
   const group=scene.getObjectByName('Brooklyn Navy Yard · visitor circuit')
   if(!group)throw Error('Missing Yard')
@@ -33,6 +33,17 @@ try{
   for(const [x,z] of [[1290,-1454],[1311,-1438],[1622,-1120],[801,-804],[1087,-994]]){
    if(nav.fits(x,z,nav.floor(x,z)+1.72,true))throw Error('Walk through water or solid '+[x,z])
   }
+  const labels=[]
+  for(let i=1;i<navy.length;i++){
+   const [x,z]=navy[i-1],dx=navy[i][0]-x,dz=navy[i][1]-z
+   for(let j=0;j<100;j++){
+    const label=chart.district(x+dx*j/100,z+dz*j/100)
+    if(label!==labels.at(-1))labels.push(label)
+   }
+  }
+  if(labels.join()!=='Vinegar Hill,Fort Greene')throw Error('Navy Street district flicker '+labels)
+  const fleet=scene.getObjectByName('Yard · ferry homeport')
+  if(!fleet||!fleet.children.length)throw Error('Missing moored ferries')
   let faces=0
   group.traverse(o=>{
    if(!o.geometry||o.name==='Yard · shift change')return
@@ -40,7 +51,7 @@ try{
    if(o.instanceMatrix&&!o.instanceMatrix.array.every(Number.isFinite))throw Error(o.name)
   })
   return {samples,faces}
- },JSON.parse(readFileSync('data/yardAccess.json','utf8')))
+ },{...JSON.parse(readFileSync('data/yardAccess.json','utf8')),navy:JSON.parse(readFileSync('data/eastRoutes.json','utf8')).navy})
  console.log(checks)
  const scene=async(x,z,h,yaw,pitch,minute)=>{
   await p.evaluate(args=>{

@@ -49,8 +49,7 @@ const groundFrag=common+river+relief+stoneCourse+/*glsl*/`
  void main(){
    ${bedfordOpening}
    vec3 n=normalize(wn);
-   // Tile skirts share edge vertices with the ground. Use the actual
-   // surface slope for snow so those vertical skirts leave no bare strips.
+   // Use the geometric slope for snow, including the vertical skirts.
    if(uSnow>.0){
     vec3 slope=cross(dFdx(wp),dFdy(wp));
     if(slope.y>0.)n=normalize(slope);
@@ -268,6 +267,19 @@ function grid(h:HeightField,cx:number,cz:number,n:number,patch?:QuayTiles[string
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere()
+ // Skirts share the rim positions, but their vertical faces must not tilt
+ // the lit surface. Both LODs sample the same two-metre terrain gradient.
+ const normal=geo.getAttribute('normal')
+ function rim(i:number){
+  const x=p[3*i],z=p[3*i+2]
+  const dx=h.at(x-2,z)-h.at(x+2,z),dz=h.at(x,z-2)-h.at(x,z+2)
+  const w=1/Math.hypot(dx,4,dz)
+  normal.setXYZ(i,dx*w,4*w,dz*w)
+ }
+ for(let i=0;i<=n;i++){
+  rim(i);rim(n*(n+1)+i)
+  if(i&&i<n){rim(i*(n+1));rim(i*(n+1)+n)}
+ }
  return geo
 }
 interface Section{

@@ -38,7 +38,7 @@ try{
  const light=new Lighting()
  const [height,road]=await Promise.all([HeightField.open(),inkBoundary(),light.load()])
  const {width,height:depth,depth:layers,data}=road.image
- assert.deepEqual([width,depth,layers,data.length],[4096,2048,4,4096*2048*4])
+ assert.deepEqual([width,depth,layers,data.length],[4096,2048,3,4096*2048*3])
  assert.equal(road.format,T.RedFormat)
  const old=inflateSync(readFileSync('public/world/roadmask.bin'))
  for(const x of [-1700,-500,0,400,630])for(const z of [-1352,-258,-257,-256,-255,570]){
@@ -59,8 +59,14 @@ try{
  assert(insideBedfordCut(1920,-1328)&&insideBedfordCut(1950,-1398))
  assert(!insideBedfordCut(1933.45,-1359.13))
  const eastMask=inflateSync(readFileSync('public/world/east-roadmask.bin'))
+ // Both sides of the texture split have a filtering gutter.
+ for(let z=-128;z<1664;z++){
+  const a=roadIndex(2463,z),b=roadIndex(2464,z)
+  assert.equal(data[a+1],data[b])
+  assert.equal(data[b-1],data[a])
+ }
  let painted=0
- for(let i=0;i<eastMask.length;i+=11){
+ for(let i=0;i<eastMask.length;i++){
   const x=1408+i%1280,z=-128+Math.floor(i/1280)
   assert.equal(data[roadIndex(x,z)],eastMask[i])
   if(x>=1792&&z>=0&&eastMask[i]>140)painted++
@@ -96,6 +102,19 @@ try{
   assert.equal(land.revision,land.settledRevision)
   assert.equal(decoded-disposed,2*land.loaded)
   assert(!land.sections.some(t=>t.failed))
+ }
+ // At the Kent lot and cargo apron the shared rim should be lit like
+ // the adjoining surface, even when viewed across a near/far transition.
+ for(const [x,z] of [[1216,-1664],[1180,-1152]]){
+  await settle(x,z+2)
+  for(const side of [-1,1]){
+   const tile=sections.get(tileKey(x,z+side))
+   for(const [g,n] of [[tile.near,128],[tile.far,32]]){
+    const j=side<0?n:0,i=Math.round((x-tile.x+128)*n/256)
+    const v=j*(n+1)+i,a=g.getAttribute('normal')
+    assert(a.getY(v)>.97,'Skirt tilted a surface normal at '+[x,z,n,side,a.getY(v)])
+   }
+  }
  }
  const eastern=read('data/eastRoutes.json'),yard=read('data/yardAccess.json')
  // Tile centres are guaranteed to settle, including the outer context that

@@ -84,7 +84,7 @@ export const destinations:{title:string,point:Shot,sub:string}[]=[
  ['Marcy Avenue',shot([2090,-1939.3,eye,111,4]),'Broadway · J M Z'],
  ['Navy Street',shot([154,-1248,eye,177,2]),'Vinegar Hill · Front Street to Sands Gate'],
  ['Brooklyn Navy Yard',shot([313,-968,eye,85,4]),'Sands Gate · Visitor walk'],
- ['Yard shuttle',shot([828,-917,eye,86,4]),'Brooklyn Navy Yard · Ride the loop'],
+ ['Yard shuttle',shot([861,-922.4,eye,115,0]),'Brooklyn Navy Yard · Ride the loop'],
  ['Dry Dock',shot([605,-1010,eye,33,11]),'Brooklyn Navy Yard · Crane and tug'],
  ['Kent Gate',shot([1335,-1473,eye,-156,4]),'South Williamsburg · Barge Basin'],
  ['Bedford crossing',shot([1920,-1374,eye,140,1]),'South Williamsburg · Over the BQE'],
@@ -239,6 +239,7 @@ export class Navigation{
   this.entry=to===streetEntry||to===narrowEntry||to===tallEntry?to:undefined
   // Saved view titles are user-editable. Keep the lens with the shot and
   // recognize untagged bookmarks made at the opening viewpoint.
+  if(name==='Yard shuttle')this.rides?.shuttle.park()
   this.setLabel(name,target.x,target.z,target.widePortrait??(target.x===reset.x&&target.z===reset.z))
   this.zoom=1;this.lens()
   this.tween=undefined

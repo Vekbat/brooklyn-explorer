@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {yardCargo} from './yardAccess'
+import {serviceCrew,yardFixtures} from './yardService'
+import {craneSite,yardCargo} from './yardAccess'
 import {Kit,type Finishes,type XZ,type V} from './kit'
 import type {StreetLife} from './life'
 import {type HeightField,touch} from './data'
@@ -11,7 +12,7 @@ const axle=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI*.5)
 // and cable transforms so the hook stays attached throughout the lift.
 function crane(group:T.Group,palette:Finishes,h:HeightField){
  const frame=new T.Group(),k=new Kit(palette,h),base=new Kit(palette,h)
- const [x,z]=[665,-1115],grade=h.at(x,z),angle=-.456
+ const {x,z,angle}=craneSite,grade=h.at(x,z)
  const rails=base.face([x-5.28,z+10.77],[x+5.28,z-10.77])
  for(const d of [-3.2,3.2]){
   rails.box(12,grade-.14,d,23,.65,.91,0x978e80)
@@ -69,7 +70,7 @@ function crane(group:T.Group,palette:Finishes,h:HeightField){
  frame.rotation.y=angle
  group.add(frame)
  return (t:number)=>{
-  const depth=15+5*Math.sin(t*.19),travel=4.9*Math.sin(t*.097)
+  const depth=15+5*Math.sin(t*.19),travel=craneSite.travel*Math.sin(t*.097)
   winch.scale.y=depth
   winch.position.set(42,33,0)
   hook.position.set(42,33-depth,0)
@@ -196,9 +197,11 @@ export function yardActivity(group:T.Group,palette:Finishes,h:HeightField){
  const rail=new T.Group(),cargo=new T.Group()
  const hoist=crane(rail,palette,h),truck=freight(cargo,palette,h)
  group.add(rail,cargo)
+ const fixtures=yardFixtures(group,palette,h)
+ let service:ReturnType<typeof serviceCrew>|undefined
  let seconds=0,commute:ReturnType<typeof shift>|undefined
  return {
-  staff(life:StreetLife){commute=shift(group,life)},
+  staff(life:StreetLife){commute=shift(group,life);service=serviceCrew(group,life)},
   update(pos:T.Vector3,dt:number,minute:number,enabled:boolean){
    const d=Math.hypot(pos.x-665,pos.z+1115,pos.y)
    const ambient=Math.hypot(pos.x-1086,pos.z+971,pos.y)
@@ -207,8 +210,10 @@ export function yardActivity(group:T.Group,palette:Finishes,h:HeightField){
    if(enabled)seconds+=Math.min(.08,Math.max(0,dt))
    if(rail.visible)hoist(seconds)
    if(cargo.visible)truck(seconds,pos)
+   fixtures(pos)
+   const active=service?.(pos,seconds,minute)
    const walkers=commute?.(pos,seconds,minute)
-   return enabled&&(d<410||ambient<180||!!walkers)
+   return enabled&&(d<410||ambient<180||!!walkers||!!active)
   }
  }
 }
