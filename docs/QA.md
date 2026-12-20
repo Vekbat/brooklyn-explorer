@@ -2,6 +2,15 @@
 
 Run the [test matrix](../tests/release.mjs) against the built copy using the [reproduction steps](BUILD.md). The project keeps test scripts, inputs and a few [sample views](../README.md) in Git. Browser runs recreate screenshots and logs under `evidence/`. The district notes describe earlier survey comparisons and name captures from those local runs.
 
+## South Williamsburg and Williamsburg
+
+The connected map covers 13.585 km². The two new routes appear first in the route picker. They retain IDs 9 and 10 so existing routes keep their original IDs.
+
+- [District walks](../tests/fullWilliamsburg.mjs) checks all 20 new starts and follows Lee Avenue to Broadway and Bedford to Montrose both ways in 20 cm steps. It also tests search, map fit and starting a reverse walk.
+- [Expressway checks](../tests/bqe.mjs) compare deck heights with reference grades, follow five paths across the cut, check that walkers cannot reach the roadbed, and exercise traffic and pause. [City assembly](../tests/east-city.mjs) also checks for street props left over the openings.
+- [Ground streaming](../tests/wburgGround.mjs) exercises the northern strip of the road mask and repeatedly enters and leaves the eastern overview. To check the horizon in Fly, use `window.bk.place(3850,-2200,140,90,-25)` in the local viewer console. The aerial imagery should fade into haze with no stretched rays at the right edge of the survey.
+- The [ten-minute WebKit run](../tests/williamsburgSoak.mjs) starts in a fresh touch context, follows both walks at 4× with a rotation on each, then jumps between districts. It checks for reloads, lost graphics contexts and excess ground tiles. On a physical iPhone, repeat both walks in Safari, rotate during playback and roam for at least ten minutes. Watch for a tab reload or a graphics recovery prompt.
+
 ## Williamsburg extension
 
 The [December 20 checks](WILLIAMSBURG.md) cover the expanded 7.238 km² world, new terrain, stations, six reversible routes and 61 named stops. The following notes record the earlier releases and their original test inventories.

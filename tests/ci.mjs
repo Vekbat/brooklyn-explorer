@@ -61,11 +61,18 @@ for(const engine of targets)for(const phone of [false,true]){
    assert(await p.evaluate(()=>{
     const {nav:n,hud,chart}=window.bk,{x,y,z}=n.pos
     return n.mode==='walk'&&n.fits(x,z,y,true)&&chart.district(x,z)==='Williamsburg'&&
-      n.validLand(1281,-769)&&n.validLand(1210,-1620)&&!n.validLand(1290,-1454)&&hud.paths.length===9&&n.coverage.inside(165,-1190)&&n.coverage.inside(1550,180)
+      n.validLand(1281,-769)&&n.validLand(1210,-1620)&&!n.validLand(1290,-1454)&&hud.paths.length===11&&n.coverage.inside(3280,-1813)&&n.coverage.inside(2353,-1055)&&n.coverage.inside(165,-1190)&&n.coverage.inside(1550,180)
    }))
    console.log('PASS',width,height,place,'search, map zoom and Williamsburg arrival')
   }
-  await p.waitForFunction(()=>!window.bk.land.active&&!window.bk.life.pending)
+  // A reduced-motion jump can finish one frame before the new ground
+  // has been drawn. Wait for a linked near tile at the destination.
+  await p.waitForFunction(()=>{
+   const {land,life,renderer,nav}=window.bk
+   return !land.active&&!life.pending&&land.sections.some(s=>s.material&&
+    Math.hypot(nav.pos.x-s.x,nav.pos.z-s.z)<380&&
+    renderer.properties.get(s.material).currentProgram?.program)
+  })
   console.log('Ground texture units',JSON.stringify(await groundBudget(p)))
   // Exercise the night controls once per browser, without relying on frame
   // rate or an audio output device on a hosted software renderer.

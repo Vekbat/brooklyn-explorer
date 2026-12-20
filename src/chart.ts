@@ -222,11 +222,14 @@ export class Chart{
    if(!c.lines)return q.length>=2&&c.simple.includes(q)
    const routes=c.lines.toLowerCase().split(/\s+/)
    const line=wanted.length<=4&&[...wanted].every(l=>routes.includes(l))
-   return line||wanted.length>=2&&c.simple.includes(wanted)
+   // MTA uses Av even where the city street index spells out Avenue.
+   return line||wanted.length>=2&&(c.simple.includes(wanted)||
+    normalize(c.name.replace(/\bAv\b/g,'Ave')).includes(wanted))
   }).sort((a,b)=>Number(b.simple===q)-Number(a.simple===q)||
     Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))
   for(const c of nearby){
-   const id=(c.lines?'station':'road')+c.simple
+   // Flushing Av serves two separate stations roughly 700 m apart.
+   const id=c.lines?'station:'+c.simple+':'+c.lines.split(/\s+/).sort().join(','):'road:'+c.simple
    if(matched.has(id))continue
    const p=this.approach(c)
    if(!p)continue
@@ -364,21 +367,21 @@ export class Chart{
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   const ctx=this.context(canvas,w,h),c=this.mapCam
-  const wasOverview=c.scale<=this.mapLow+1e-7&&Math.abs(c.x-175)<.001&&Math.abs(c.z+1140)<.001
-  this.mapLow=Math.min(w/4600,h/4930)
-  if(fit||wasOverview){c.x=175;c.z=-1140;c.scale=this.mapLow}
+  const wasOverview=c.scale<=this.mapLow+1e-7&&Math.abs(c.x-1000)<.001&&Math.abs(c.z+1290)<.001
+  this.mapLow=Math.min(w/6540,h/5600)
+  if(fit||wasOverview){c.x=1000;c.z=-1290;c.scale=this.mapLow}
   else c.scale=clamp(c.scale,this.mapLow,2.65)
   this.base(ctx,w,h,c,false)
   const xp=(x:number)=>(x-c.x)*c.scale+w/2,yp=(z:number)=>(z-c.z)*c.scale+h/2
   this.spots=[]
-  const poi=['City Point','Fort Greene Park','Brooklyn Navy Yard','Clinton Hill','Williamsburg','Domino Park','Wallabout','South Williamsburg','DUMBO','Boerum Hill','Brooklyn Heights','Cobble Hill','Vinegar Hill','Fulton Ferry','Bridge Plaza','The Promenade','Brooklyn Bridge','BAM','Borough Hall','Brooklyn Paramount','Fulton Mall','Flatbush & DeKalb','7 DeKalb','Williamsburgh Savings Bank']
+  const poi=['City Point','Fort Greene Park','Brooklyn Navy Yard','Clinton Hill','Williamsburg','Domino Park','Wallabout','South Williamsburg','Graham Avenue','Lee Avenue','McCarren Park','DUMBO','Boerum Hill','Brooklyn Heights','Cobble Hill','Vinegar Hill','Fulton Ferry','Bridge Plaza','The Promenade','Brooklyn Bridge','BAM','Borough Hall','Brooklyn Paramount','Fulton Mall','Flatbush & DeKalb','7 DeKalb','Williamsburgh Savings Bank']
   for(const p of destinations)if(p.point.mode==='walk'&&!poi.includes(p.title))poi.push(p.title)
   const selected=poi.map(title=>destinations.find(p=>p.title===title)!).filter(Boolean)
   ctx.font='560 '+(w<460?'10':'12')+'px "Inter Variable",sans-serif'
   ctx.textBaseline='middle';ctx.textAlign='center'
   let order=0
   for(const place of selected){
-   const important=order++<11
+   const important=order++<14
    const x=xp(place.point.x),y=yp(place.point.z)
    if(x<0||x>w||y<0||y>h)continue
    const text=place.title,ww=ctx.measureText(text).width+16,hh=w<460?21:24
@@ -403,8 +406,8 @@ export class Chart{
   const c=this.mapCam
   const before=c.scale
   c.scale=clamp(c.scale*f,this.mapLow,2.65)
-  c.x=clamp(c.x+(px-canvas.clientWidth/2)*(1/before-1/c.scale),-2560,2480)
-  c.z=clamp(c.z+(py-canvas.clientHeight/2)*(1/before-1/c.scale),-3650,1420)
+  c.x=clamp(c.x+(px-canvas.clientWidth/2)*(1/before-1/c.scale),-2560,4160)
+  c.z=clamp(c.z+(py-canvas.clientHeight/2)*(1/before-1/c.scale),-4010,1420)
   this.full(canvas)
  }
  attach(canvas:HTMLCanvasElement,select:(spot:Place)=>void){
@@ -437,12 +440,12 @@ export class Chart{
      const px=(a.x+b.x-r.width)*.5-r.left,py=(a.y+b.y-r.height)*.5-r.top
      const prev=c.scale
      c.scale=clamp(prev*distance()/old,this.mapLow,2.65)
-     c.x=clamp(c.x+(px-dx*.5)/prev-px/c.scale,-2560,2480)
-     c.z=clamp(c.z+(py-dy*.5)/prev-py/c.scale,-3650,1420)
+     c.x=clamp(c.x+(px-dx*.5)/prev-px/c.scale,-2560,4160)
+     c.z=clamp(c.z+(py-dy*.5)/prev-py/c.scale,-4010,1420)
     }
    }else{
-    c.x=clamp(c.x-dx/c.scale,-2560,2480)
-    c.z=clamp(c.z-dy/c.scale,-3650,1420)
+    c.x=clamp(c.x-dx/c.scale,-2560,4160)
+    c.z=clamp(c.z-dy/c.scale,-4010,1420)
    }
    schedule()
   }

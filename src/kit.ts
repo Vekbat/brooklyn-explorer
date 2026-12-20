@@ -96,7 +96,9 @@ const frag=common+/*glsl*/`
  // Same page selection and two-row overlap as roadIndex in data.ts.
  vec3 paintUV(vec2 p){
   vec3 uv;
-  if(p.x>=640.&&p.x<2688.&&p.y>=-3968.&&p.y< -128.)uv=vec3(min(p.y+3968.,3839.5),p.x-640.,2.);
+  if(p.x>=2688.&&p.x<4480.&&p.y>=-4224.&&p.y< -128.)uv=vec3(p.y+4224.,min(p.x-2688.,1791.5),3.);
+  else if(p.x>=1152.&&p.x<2688.&&p.y>=-4224.&&p.y< -3968.)uv=vec3(min(p.x-1152.,1535.5),max(1792.5,1792.+p.y+4224.),3.);
+  else if(p.x>=640.&&p.x<2688.&&p.y>=-3968.&&p.y< -128.)uv=vec3(min(p.y+3968.,3839.5),p.x-640.,2.);
   else if(p.x>=1408.&&p.x<2688.&&p.y>=-128.&&p.y<1664.){
    vec2 e=clamp(p-vec2(1408.,-128.),vec2(.5),vec2(1279.5,1791.5));
    uv=e.x<1056.?vec3(3000.+e.x,e.y,0.):vec3(3841.+e.x-1056.,e.y,2.);

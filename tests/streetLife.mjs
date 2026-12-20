@@ -129,10 +129,14 @@ try{
   const {life,light,streets,scene,street,traffic}=window.bk
   const data=light.uniforms.lampMap.value.image,road=light.uniforms.paintable.value.image.data
   const lanterns=street.palette.lanterns
-  if(data.width!==2496||data.height!==2880||data.data.byteLength!==2496*2880)throw Error('Expected one 2496 × 2880 R8 map')
+  if(data.width!==3392||data.height!==2880||data.data.byteLength!==3392*2880)throw Error('Expected one 3392 × 2880 R8 map')
   const intensity=(x,z)=>data.data[Math.floor((z+3968)/2)*data.width+Math.floor((x+2304)/2)]
-  if(road.byteLength!==4096*2048*3)throw Error('Expected three R8 road pages')
+  if(road.byteLength!==4096*2048*4)throw Error('Expected four R8 road pages')
   const roadAt=(x,z)=>{
+   if(x>=2688&&x<4480&&z>=-4224&&z< -128)
+    return road[(3*2048+Math.floor(x-2688))*4096+Math.floor(z+4224)]
+   if(x>=1152&&x<2688&&z>=-4224&&z< -3968)
+    return road[(3*2048+1792+Math.floor(z+4224))*4096+Math.floor(x-1152)]
    const north=x>=640&&x<2688&&z>=-3968&&z< -128
    const east=x>=1408&&x<2688&&z>=-128&&z<1664
    const layer=east?(x<2464?0:2):north?2:z< -256?0:1

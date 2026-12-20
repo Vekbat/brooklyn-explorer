@@ -4,7 +4,7 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 
 **[Explore Brooklyn Live →](https://brooklyn-explorer-3bhkj.vercel.app/)**
 
-[Wallabout to Williamsburg](docs/WILLIAMSBURG.md) · [Navy Yard and Clinton Hill](docs/EAST.md) · [72 Starting Views](docs/PLACES.md) · [Sources & Credits](docs/SOURCES.md) · [Releases](https://github.com/Vekbat/brooklyn-explorer/releases) · [Licenses](#licenses)
+[Wallabout to Williamsburg](docs/WILLIAMSBURG.md) · [Navy Yard and Clinton Hill](docs/EAST.md) · [South Williamsburg](docs/southWilliamsburg.md) · [Bedford to Montrose](docs/northWilliamsburg.md) · [92 Starting Views](docs/PLACES.md) · [Sources & Credits](docs/SOURCES.md) · [Releases](https://github.com/Vekbat/brooklyn-explorer/releases) · [Licenses](#licenses)
 
 ![City Point and the clock above Dime Savings Bank, seen from Albee Square](evidence/final-00-CityPoint.jpg)
 
@@ -14,11 +14,11 @@ Walk out of City Point, fly over the brownstones, then catch the last light on t
 
 ## Highlights
 
-- **Explore a 9.53 km² map.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walk Clinton Hill’s mansion row, explore the Pratt sculpture garden, ride the Yard shuttle past the floodlit loading bays or cross from Vinegar Hill to Kent Gate on the marked visitor path. Leave the painted path to explore the piers, container stacks and Kent freight lot. Follow Flushing Avenue through Wallabout and Kent Avenue into South Williamsburg and Williamsburg. Walk the streets and bridge paths, or fly up to 160 m beyond the neighborhoods. Over the East River, Fly and Orbit stop short of Manhattan and Governors Island.
+- **Explore a 13.59 km² map.** Downtown Brooklyn connects to Fort Greene, Boerum Hill, Brooklyn Heights, DUMBO, Cobble Hill and Vinegar Hill. Walk Clinton Hill’s mansion row, explore the Pratt sculpture garden, ride the Yard shuttle past the floodlit loading bays or cross from Vinegar Hill to Kent Gate on the marked visitor path. Leave the painted path to explore the piers, container stacks and Kent freight lot. Follow Flushing Avenue into South Williamsburg, cross the BQE on Lee Avenue and walk beneath the elevated tracks on Broadway. From Bedford Avenue, head to the waterfront parks, McCarren Park or Graham Avenue. Walk the streets and bridge paths, or fly up to 160 m beyond the neighborhoods. Over the East River, Fly and Orbit stop short of Manhattan and Governors Island.
 - **Move the winter sun as you walk.** Open the sun menu and slide from 7:30 AM to 6:30 PM EST. Watch the clocks at Dime Savings Bank, DUMBO’s Clocktower and One Hanson Place follow the time. Try blue hour over the East River, then switch on city sounds for bells, traffic and the ferry horn.
 - **Take the D train over the Manhattan Bridge.** Choose Manhattan Bridge path in Places, board the Brooklyn-bound train and look out over the East River. Disembark on the walkway. Flying stays within the same boundary.
 - **Ride the river or Fulton Mall.** Board the looping [LUNCH BOX ferry](https://brooklyn-explorer-3bhkj.vercel.app/#nyc-ferry) and head to the upper deck, or catch a [B25 or B52 bus](https://brooklyn-explorer-3bhkj.vercel.app/#fulton-mall-buses) at Hoyt Street.
-- **Take a detour.** Nine guided routes run in both directions. Look sideways and the camera holds your gaze. Step away, then choose **Rejoin** to pick up where you left off. Hit **Home** by accident? You have four seconds to undo it.
+- **Take a detour.** Eleven guided routes run in both directions. Look sideways and the camera holds your gaze. Step away, then choose **Rejoin** to pick up where you left off. Hit **Home** by accident? You have four seconds to undo it.
 - **Find a familiar block.** Search by street, address, subway station or train line. Select a landmark to orbit it, fly over it or save the view. The map shades neighborhoods as you visit them.
 - **Try *Chasing Last Light*.** Open **Routes → Last Light** and choose Downtown Sunrise or Waterfront Sunset. You have 90 seconds to frame three photos and save your favorite views.
 - **Play offline.** The local build includes the world, textures and fonts. No API keys or telemetry. Saved views, field notes progress and photos stay in your browser. Opening external sources requires a connection.
@@ -56,7 +56,7 @@ In the **sun menu**, switch between winter, snow, river fog and June foliage. Ju
 
 ## Run locally
 
-Use Node.js 24, npm and a WebGL 2 browser. The roughly 100 MB clone includes the assets needed for offline playback. From the project directory, run
+Use Node.js 24, npm and a WebGL 2 browser. The repository includes the assets needed for offline playback. From the project directory, run
 
 ```sh
 npm ci && npm run build && npm start

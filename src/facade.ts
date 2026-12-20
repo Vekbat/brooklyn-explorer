@@ -9,7 +9,7 @@ export const facadeVert=/*glsl*/`
  varying vec4 cell;
  varying vec4 kind;
  void main(){
-  wp=position;wn=normal;cell=spec;kind=surface;baseSlope=grade*.01;
+  wp=position;wn=normal;cell=spec*(1./128.);kind=surface;baseSlope=grade*.01;
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
  }`
 export const facadeFrag=common+/*glsl*/`

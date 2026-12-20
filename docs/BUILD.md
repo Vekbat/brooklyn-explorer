@@ -61,6 +61,8 @@ cmp docs/asset-sha256.json /tmp/brooklyn-assets.json
 
 The [reference hashes](asset-sha256.json) cover files under `public/` and `data/`. Third-party terms and source credits are in [SOURCES.md](SOURCES.md), [THIRD-PARTY.txt](THIRD-PARTY.txt) and [BOUNDARIES.md](../data/BOUNDARIES.md).
 
+When a survey changes, rebuild the affected packs and review the asset diff before refreshing the reference with `python3 scripts/rebuild.py --hashes docs/asset-sha256.json`. The offline release check compares every included public asset and data file with the manifest.
+
 ## Recheck the release
 
 The tests use local Chrome when available and fall back to Playwright Chromium. Set `BUNDLED_CHROMIUM=1` to select it explicitly. Leave `npm start` running in a separate terminal. Default tests use the release server. Set `APP` if using another address. These tests write captures and logs into `evidence/`. Use a copy if you want to retain the original evidence.
@@ -69,6 +71,11 @@ The tests use local Chrome when available and fall back to Playwright Chromium. 
 npm run check:release
 node tests/playback.mjs
 npx playwright install chromium webkit
+# Williamsburg routes, rotation and streaming
+node tests/fullWilliamsburg.mjs
+node tests/fullWilliamsburg.mjs phone
+node tests/duoViewport.mjs
+node tests/williamsburgSoak.mjs
 npm test
 APP=http://127.0.0.1:4178 .venv/bin/python scripts/bridges.py --check
 node tests/release.mjs --soak --measure

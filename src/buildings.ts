@@ -65,7 +65,12 @@ class WallBatch {
   g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
   g.setAttribute('normal',new T.Int16BufferAttribute(this.n.map(x=>Math.round(x*32767)),3,true))
   g.setAttribute('grade',new T.Int16BufferAttribute(this.grades,1))
-  g.setAttribute('spec',new T.Float32BufferAttribute(this.spec,4))
+  // Wall-local distances only. Quantize to 1/128 m (under 4 mm error)
+  // and retain floating point for long roof axes or very tall towers.
+  const compact=this.spec.every(v=>Math.abs(v)<255.99)
+  const spec=compact?new Int16Array(this.spec.length):new Float32Array(this.spec.length)
+  for(let i=0;i<spec.length;i++)spec[i]=compact?Math.round(this.spec[i]*128):this.spec[i]*128
+  g.setAttribute('spec',new T.BufferAttribute(spec,4))
   g.setAttribute('surface',new T.Uint16BufferAttribute(this.surface,4))
   g.setIndex(this.idx);g.computeBoundingSphere()
   return g

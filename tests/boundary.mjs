@@ -15,7 +15,7 @@ try{
   const checks=[]
   function check(value,reason){if(!value)throw Error(reason);checks.push(reason)}
   const field=light.uniforms.coreDist.value.image
-  check(field.width===624&&field.height===576&&field.data.length===624*576,'single-channel field')
+  check(field.width===800&&field.height===640&&field.data.length===800*640,'single-channel field')
   check(n.coverage.inside(-31,130)&&n.coverage.inside(1320,0)&&!n.coverage.inside(1920,0),'exact core')
   check(n.validLand(1920,0)&&!n.validLand(1940,0)&&!n.validLand(2120,0),'street-width margin')
   for(const x of [1914,1940,1980,2020,2060]){
@@ -168,14 +168,14 @@ try{
  console.log('inventory',results.inventory)
  // Exclude the Yard's South Street. Directional aliases now share a
  // single index entry, e.g. 94 North 1 Street and 94 N 1 St.
- assert.equal(results.inventory.streets,253)
- assert.equal(results.inventory.stations,14)
+ assert.equal(results.inventory.streets,323)
+ assert.equal(results.inventory.stations,22)
  assert.equal(results.inventory.lines,17)
- assert.equal(results.inventory.addresses,exhaustive?16430:715)
+ assert.equal(results.inventory.addresses,exhaustive?24267:1056)
  // Numeric train-line queries also match house numbers. Count only the
  // address-query phase here, then verify the combined inventory separately.
- assert.equal(results.inventory.addressResults,exhaustive?13742:589)
- assert.equal(results.inventory.landings,exhaustive?14186:1033)
+ assert.equal(results.inventory.addressResults,exhaustive?21601:952)
+ assert.equal(results.inventory.landings,exhaustive?22165:1516)
  for(const outside of ['1140 Bedford Avenue','556 Baltic Street']){
   await q.fill(outside)
   assert.equal(await p.locator('#results .place').count(),0)

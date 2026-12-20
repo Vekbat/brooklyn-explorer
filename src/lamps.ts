@@ -5,7 +5,7 @@ import type {XZ} from './kit'
 // Two metres per texel. Store illuminance, not colour, so one texture works
 // across twilight and night. The mast arm projects 2.68 m toward the road.
 export function lampPools(tiles:Record<string,Furnishing>,lanterns:XZ[]) {
- const width=2496,depth=2880,light=new Uint8Array(width*depth)
+ const width=3392,depth=2880,light=new Uint8Array(width*depth)
  const pool=(x:number,z:number,r:number,power:number)=>{
   const u=(x+2304)/2-.5,v=(z+3968)/2-.5
   for(let j=Math.max(0,Math.floor(v-r));j<=Math.min(depth-1,v+r);j++)

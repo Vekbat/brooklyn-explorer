@@ -1,10 +1,10 @@
-# Brooklyn Explorer · December 20, 2026
+# Brooklyn Explorer · December 21, 2026
 
 The [hosted viewer](https://brooklyn-explorer-3bhkj.vercel.app/) (or local copy at `http://127.0.0.1:4178/`) opens on Albee Square. [7 DeKalb](https://brooklyn-explorer-3bhkj.vercel.app/#7-dekalb) opens at the public Fleet Street entrance. Use the illustrated guide (separate release attachment) to choose a view by sight.
 
 ## Source build
 
-The [Wallabout to Williamsburg expansion](docs/WILLIAMSBURG.md) connects Fort Greene Park to Domino Park and the Bedford Avenue L station on foot. The source build now has 72 named stops, nine reversible routes and a 9.53 km² map including the [Navy Yard and Clinton Hill](docs/EAST.md). The original release downloads below retain the December 13 survey.
+The [Wallabout to Williamsburg expansion](docs/WILLIAMSBURG.md) connects Fort Greene Park to Domino Park and the Bedford Avenue L station on foot. The connected 13.59 km² map includes the [Navy Yard and Clinton Hill](docs/EAST.md), [South Williamsburg](docs/southWilliamsburg.md) and [Williamsburg through Montrose Avenue](docs/northWilliamsburg.md). There are 92 named stops and 11 reversible routes. Open Routes to start the 2.37 km Lee Avenue to Broadway walk or the 3.65 km Bedford to Montrose walk. The original release downloads below retain the December 13 survey.
 
 The sun menu now reaches 6:30 PM EST. Use it to turn on city sounds or change the weather. The location menu includes **Discover** for the [field notes](docs/FIELD-NOTES.md) and photo roll. Try **Manhattan Bridge path** to board the Brooklyn-bound D train.
 

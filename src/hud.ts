@@ -1,3 +1,5 @@
+import {route as southRoute,routeTitle as southTitle} from './southWilliamsburg'
+import {route as northRoute,routeTitle as northTitle} from './northWilliamsburg'
 import {northWalks} from './north'
 import {CitySound} from './sound'
 import {Discover} from './discover'
@@ -48,7 +50,9 @@ const labels=[
  ['Back to Fort Greene','Bedford Avenue to the monument via Clymer Street'],
  ['The Bedford loop','Kent Gate, the BQE underpass, Flushing Avenue and Bedford Avenue'],
  ['Clinton Hill to the Yard','Fulton Street via Clinton Avenue, Pratt and Myrtle Plaza'],
- ['Through the Navy Yard','Hudson Avenue to Kent Gate via Navy Street and the working waterfront']
+ ['Through the Navy Yard','Hudson Avenue to Kent Gate via Navy Street and the working waterfront'],
+ [southTitle,'From the Bedford loop across the BQE to the elevated tracks at Lorimer Street'],
+ [northTitle,'From North 7th Street through the waterfront parks and under Meeker Avenue']
 ]
 const pretty=(v:number)=>v.toLocaleString('en-US',{maximumFractionDigits:0})
 const steps=(n:number)=>(n/1000).toFixed(1)+' km'
@@ -87,7 +91,7 @@ export class Hud{
  activity=''
  showWorks=true
  constructor(public nav:Navigation,public chart:Chart,public paths:number[][][],public works:(v:boolean)=>void,public traffic:{enabled:boolean},public light:Lighting,public setTime:(minute:number,align?:boolean)=>void,private setWeather:(mode:WeatherMode)=>void){
-  this.paths=[...paths,flight,...northWalks]
+  this.paths=[...paths,flight,...northWalks,southRoute,northRoute]
   this.readSaved()
   window.addEventListener('storage',e=>{
    if((e.key===key||e.key===null)&&this.persistent&&this.panel==='saved'){
@@ -758,7 +762,10 @@ export class Hud{
    this.page=this.saved.slice()
    this.renderPlaces(true)
   }else if(kind==='routes'){
-   area.innerHTML='<div class="list journeys">'+this.paths.map((p,i)=>{
+   // Feature the two Williamsburg walks without changing saved route IDs.
+   const routes=Array.from(this.paths.keys())
+   area.innerHTML='<div class="list journeys">'+routes.slice(9).concat(routes.slice(0,9)).map(i=>{
+    const p=this.paths[i]
     let len=0
     for(let j=1;j<p.length;j++)len+=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1])
     const rev='Reverse '+labels[i][0]
@@ -825,8 +832,10 @@ export class Hud{
  renderPlaces(saved:boolean){
   const rows=this.page.map((v,i)=>{
    const title=clean(v.title),sub=clean(v.sub)
+   const label=sub.startsWith('Subway · ')&&this.page.some(other=>other!==v&&other.title===v.title)
+    ?title+' · '+sub:title
    const k=v.point.mode==='walk'?MapPin:icons[v.point.mode]
-   return '<div class="row"><button data-action="place-'+i+'" class="place" aria-label="'+title+'"><span class="chip">'+glyph(saved?Bookmark:k,18)+'</span><span><strong>'+title+'</strong><small>'+sub+'</small></span>'+
+   return '<div class="row"><button data-action="place-'+i+'" class="place" aria-label="'+label+'"><span class="chip">'+glyph(saved?Bookmark:k,18)+'</span><span><strong>'+title+'</strong><small>'+sub+'</small></span>'+
     (saved?'':glyph(ChevronRight,17))+'</button>'+(saved?button('delete-'+i,'Remove '+title,Trash2,'plain','',18):'')+'</div>'
   })
   $('results').innerHTML=rows.length?markup(rows):'<div class="empty">'+glyph(saved?Bookmark:Search,26)+'<h3>'+(saved?'No saved views yet':'No matching places')+'</h3><p>'+(saved?'Save a view to return to this camera position.':'Try a landmark, street, subway line or numbered address.')+'</p></div>'
