@@ -201,10 +201,11 @@ async function start(){
  }
  function resize(){
   if(lost||hud.discover.indoors)return
-  cam.aspect=innerWidth/innerHeight;nav.lens();nav.fitEntry()
+  cam.aspect=canvas.clientWidth/canvas.clientHeight;nav.lens();nav.fitEntry()
   timing.resize()
  }
  resize();addEventListener('resize',resize)
+ new ResizeObserver(resize).observe(canvas)
  bindPlaceLinks(hud)
  const pos=cam.position
  let prev=performance.now(),raf=0,resumeAudio=false

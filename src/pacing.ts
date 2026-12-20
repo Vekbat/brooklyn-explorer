@@ -22,9 +22,10 @@ export class FramePacing {
  constructor(private renderer:T.WebGLRenderer,private cam:T.PerspectiveCamera){}
  resize(){
   const budget=touch?1_080_000:4_250_000
-  const cap=Math.min(devicePixelRatio,touch?1.55:1.36,Math.sqrt(budget/(innerWidth*innerHeight)))
+  const {clientWidth:w,clientHeight:h}=this.renderer.domElement
+  const cap=Math.min(devicePixelRatio,touch?1.55:1.36,Math.sqrt(budget/(w*h)))
   this.ratio=cap*this.scale
-  this.renderer.setDrawingBufferSize(innerWidth,innerHeight,this.ratio)
+  this.renderer.setDrawingBufferSize(w,h,this.ratio)
   this.activeUntil=performance.now()+950;this.resumed=true
   this.window=this.count=this.misses=0
  }

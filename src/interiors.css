@@ -24,3 +24,11 @@ dialog.interior[open]{
  .interior-exit{min-height:44px;padding:0 14px}
  #interior-hint{font-size:11px;padding:9px 12px;gap:10px}
 }
+:root[data-duo] dialog.interior[open]{
+ width:var(--world-w);height:var(--world-h);
+ --l:calc(var(--play-x) + var(--p));
+ --r:calc(var(--world-w) - var(--play-w) - var(--play-x) + var(--p));
+ --b:calc(var(--world-h) - var(--play-h) + var(--p))
+}
+:root[data-duo=tall] .interior-name{padding:8px 12px}
+:root[data-duo=tall] #interior-hint{font-size:11px;padding:9px 12px}
